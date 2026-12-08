@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "migrations": [
+    "20260606000000_init_project_workspace",
+    "20260606010000_p5_capture_review_parity",
+    "20260606020000_p6_truth_updates_operating_log",
+    "20260606030000_p7_current_state_handoff_codex",
+    "20260606040000_p8_docs_knowledge_memory",
+    "20260609070000_v52_blueprint_persistence",
+    "20260609120000_v68_brainstorm_cpu_persistence",
+    "20260609130000_v72_initiatives_persistence",
+    "20260624150000_rc39_release_evidence_records",
+    "20260729000000_v1_authentication",
+    "20260821000000_gitea_mcp_ecosystem",
+    "20260821010000_entra_oidc_login",
+    "20260825000000_unified_delivery_core",
+    "20260826020000_delivery_review_feedback",
+    "20260826030000_async_repository_analysis",
+    "20260826040000_closed_loop_findings",
+    "20260826050000_portfolio_control_plane",
+    "20260829211000_partial_analysis_status",
+    "20260830000000_git_source_library",
+    "20260902000000_attention_provenance_cleanup",
+    "20260902130000_autonomy_executor_heartbeat",
+    "20260912190000_autonomous_operating_system_foundation",
+    "20260913090000_portfolio_project_pins"
+  ],
+  "hashes": {
+    "backend/prisma/schema.prisma": "732782755683059eb783c7b24e7c4e1e152ad7c05e6adfd247c35c2e4cb4e876",
+    "packages/contracts/index.js": "94076de904edfb58ae0457c1da536c9b75e71a08239ef318b0ed78f900803594",
+    "packages/contracts/index.d.ts": "a41e4e2ea6eec5187e00dc5978e3b1ab83233156154f9f613f06f9510ebf1c7f",
+    "docs/openapi/projectbrain-v1.json": "03b028346617c694ec4723c89135cb97d3287bd22ed0f2e0620bd2869a84cef4"
+  }
+}

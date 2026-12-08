@@ -1,0 +1,35 @@
+node_modules
+backend/node_modules
+dist
+backend/dist
+.git
+.gitea
+.dyad
+.codex
+.claude
+.agents
+.idea
+.vscode
+.vs
+tmp
+coverage
+playwright-report
+test-results
+release-artifacts
+*.log
+*.zip
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+checkpoints
+.env
+.env.*
+!.env.example
+!backend/.env.example
+
+# Obsolete duplicate init migration removed in V60/V81. Keep it out of Docker builds
+# even when an older update overlay left the directory on disk.
+backend/prisma/migrations/20260606200000_init_project_workspace

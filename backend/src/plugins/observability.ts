@@ -1,0 +1,73 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { performance } from "node:perf_hooks";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    observationStartedAt: number;
+    operationId?: string;
+  }
+}
+
+type RouteMetric = { count: number; errors: number; durationMs: number; maxDurationMs: number };
+const routeMetrics = new Map<string, RouteMetric>();
+
+const safeSegment = (value: unknown): string | undefined =>
+  typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : undefined;
+
+const routeLabel = (request: FastifyRequest): string =>
+  (request.routeOptions?.url ?? request.url.split("?")[0] ?? "unknown").replaceAll('"', "");
+
+export const observabilityPlugin = async (app: FastifyInstance) => {
+  app.addHook("onRequest", async (request) => {
+    request.observationStartedAt = performance.now();
+    request.operationId = safeSegment(request.headers["x-operation-id"] ?? request.headers["idempotency-key"]);
+  });
+
+  app.addHook("onResponse", async (request, reply) => {
+    if (request.url.startsWith("/api/metrics")) return;
+    const durationMs = Math.max(0, performance.now() - request.observationStartedAt);
+    const route = routeLabel(request);
+    const key = `${request.method} ${route}`;
+    const current = routeMetrics.get(key) ?? { count: 0, errors: 0, durationMs: 0, maxDurationMs: 0 };
+    current.count += 1;
+    current.errors += reply.statusCode >= 500 ? 1 : 0;
+    current.durationMs += durationMs;
+    current.maxDurationMs = Math.max(current.maxDurationMs, durationMs);
+    routeMetrics.set(key, current);
+    const params = request.params as { projectId?: unknown } | undefined;
+    request.log.info({
+      event: "http_request_completed",
+      requestId: request.requestId,
+      operationId: request.operationId,
+      projectId: safeSegment(params?.projectId),
+      method: request.method,
+      route,
+      statusCode: reply.statusCode,
+      durationMs: Number(durationMs.toFixed(2)),
+    }, "Request completed");
+  });
+};
+
+export const renderHttpMetrics = (): string => {
+  const lines = [
+    "# HELP projectbrain_http_requests_total Completed HTTP requests.",
+    "# TYPE projectbrain_http_requests_total counter",
+    "# HELP projectbrain_http_errors_total Completed HTTP requests with a 5xx response.",
+    "# TYPE projectbrain_http_errors_total counter",
+    "# HELP projectbrain_http_request_duration_ms_sum Sum of request duration in milliseconds.",
+    "# TYPE projectbrain_http_request_duration_ms_sum counter",
+    "# HELP projectbrain_http_request_duration_ms_max Maximum observed request duration in milliseconds.",
+    "# TYPE projectbrain_http_request_duration_ms_max gauge",
+  ];
+  for (const [key, metric] of [...routeMetrics.entries()].sort(([left], [right]) => left.localeCompare(right))) {
+    const separator = key.indexOf(" ");
+    const method = key.slice(0, separator);
+    const route = key.slice(separator + 1);
+    const labels = `method="${method}",route="${route}"`;
+    lines.push(`projectbrain_http_requests_total{${labels}} ${metric.count}`);
+    lines.push(`projectbrain_http_errors_total{${labels}} ${metric.errors}`);
+    lines.push(`projectbrain_http_request_duration_ms_sum{${labels}} ${metric.durationMs.toFixed(3)}`);
+    lines.push(`projectbrain_http_request_duration_ms_max{${labels}} ${metric.maxDurationMs.toFixed(3)}`);
+  }
+  return `${lines.join("\n")}\n`;
+};

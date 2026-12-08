@@ -1,0 +1,146 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, Copy, FileCode2, GitBranch, GitPullRequest, Loader2, RotateCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Textarea } from "@/components/ui";
+import { Progress } from "@/components/ui/progress";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { getInitiativesForProject } from "@/shared/lib/projectbrainSelectors";
+import { useProjectInitiativeData } from "@/shared/hooks/useProjectData";
+import { projectBrainClientMode } from "@/shared/api/projectBrainClient";
+import { realClient } from "@/shared/api/realClient";
+import { showError, showSuccess } from "@/utils/toast";
+import type { FeatureDelivery, FeatureDeliverySpec } from "@/shared/lib/featureDeliveryModel";
+import { getDeliveryUserPresentation } from "@/shared/lib/userExperience";
+
+const InitiativeDetail = () => {
+  const { projectId, initiativeId } = useParams();
+  const navigate = useNavigate();
+  const [isApproving, setIsApproving] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const localInitiative = useMemo(() => projectId && initiativeId ? getInitiativesForProject(projectId).find((item) => item.id === initiativeId) : undefined, [initiativeId, projectId]);
+  const initiativeData = useProjectInitiativeData(projectId, initiativeId, localInitiative);
+  const initiative = projectBrainClientMode === "real" ? initiativeData.data : initiativeData.data ?? localInitiative;
+  const deliverySpec = initiative?.sourceType === "chatgpt_feature_delivery" && typeof initiative.metadata === "object" && initiative.metadata ? initiative.metadata as FeatureDeliverySpec : undefined;
+
+  const delivery = useMemo<FeatureDelivery | undefined>(() => {
+    if (!initiative || !deliverySpec || !projectId) return undefined;
+    return {
+      id: initiative.id,
+      projectId,
+      title: initiative.title,
+      intent: initiative.intent,
+      priority: initiative.priority,
+      approvalState: initiative.approvalState ?? "approved",
+      spec: deliverySpec,
+      createdAt: initiative.createdAt ?? deliverySpec.updatedAt,
+      updatedAt: initiative.updatedAt ?? deliverySpec.updatedAt,
+    };
+  }, [deliverySpec, initiative, projectId]);
+  const presentation = delivery ? getDeliveryUserPresentation(delivery) : undefined;
+  const explicitDecisionNeeded = Boolean(delivery && presentation?.userActionRequired);
+
+  const copyChatGptPrompt = async () => {
+    if (!initiative || !projectId) return;
+    const prompt = deliverySpec
+      ? `Gebruik ProjectBrain om opdracht '${initiative.id}' voor project '${projectId}' verder uit te voeren. Laad de actuele delivery en projectcontext. Werk autonoom verder wanneer de delivery geautoriseerd is: gebruik alleen de toegewezen veilige branch, respecteer scope en acceptatiecriteria, valideer de exacte branch-head en lever controleerbaar op. Onderbreek mij alleen voor een echte productkeuze, hoog risico, destructieve/onherroepelijke actie of niet-oplosbare ambiguïteit.`
+      : `Gebruik ProjectBrain voor project '${projectId}' en werk deze opdracht verder uit: '${initiative.title}'. Gewenste uitkomst: ${initiative.intent}. Onderzoek zelf de repository en projectcontext, maak een afgebakende delivery en werk autonoom verder wanneer ProjectBrain dit volgens het risicobeleid autoriseert.`;
+    try { await navigator.clipboard.writeText(prompt); showSuccess("Vervolgopdracht gekopieerd."); }
+    catch { showError("De vervolgopdracht kon niet worden gekopieerd."); }
+  };
+
+  const approveDelivery = async () => {
+    if (!projectId || !initiativeId) return;
+    setIsApproving(true);
+    try {
+      await realClient.initiatives.approveFeatureDelivery(projectId, initiativeId);
+      await initiativeData.reload();
+      showSuccess("Beslissing vastgelegd. ProjectBrain kan verder.");
+    } catch (cause) { showError(cause instanceof Error ? cause.message : "De beslissing kon niet worden opgeslagen."); }
+    finally { setIsApproving(false); }
+  };
+
+  const rejectDelivery = async () => {
+    if (!projectId || !initiativeId || feedback.trim().length < 3) return;
+    setIsRejecting(true);
+    try {
+      await realClient.initiatives.rejectFeatureDelivery(projectId, initiativeId, feedback.trim());
+      await initiativeData.reload();
+      setFeedback("");
+      showSuccess("Je feedback is opgeslagen. ProjectBrain kan het plan herwerken.");
+    } catch (cause) { showError(cause instanceof Error ? cause.message : "De feedback kon niet worden opgeslagen."); }
+    finally { setIsRejecting(false); }
+  };
+
+  if (initiativeData.isLoading && initiativeData.data === undefined) return <div className="space-y-6"><PageHeader title="Opdracht laden" subtitle="ProjectBrain haalt de actuele toestand op." /><Card className="border-dashed"><CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" />Actuele opdracht laden…</CardContent></Card></div>;
+  if (initiativeData.error) return <div className="space-y-6"><PageHeader title="Opdracht niet beschikbaar" subtitle="ProjectBrain toont geen verouderde gegevens van een ander project." /><Card className="border-destructive/40"><CardContent className="space-y-3 p-5"><p className="text-sm text-destructive">{initiativeData.error.message}</p><Button onClick={() => initiativeData.reload()}><RotateCw size={14} className="mr-2" />Opnieuw proberen</Button></CardContent></Card></div>;
+  if (!initiative) return <div className="space-y-6"><PageHeader title="Opdracht niet gevonden" subtitle="Deze opdracht bestaat niet meer of is niet beschikbaar." /><Button variant="outline" onClick={() => navigate(`/projects/${projectId}/attention`)}><ArrowLeft size={14} />Terug naar jouw aandacht</Button></div>;
+
+  const passedChecks = deliverySpec?.validationResults.filter((item) => item.status === "passed").length ?? 0;
+  const failedChecks = deliverySpec?.validationResults.filter((item) => item.status === "failed").length ?? 0;
+  const complete = deliverySpec ? ["verified", "released"].includes(deliverySpec.status) : initiative.status === "complete";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={initiative.title}
+        subtitle="Bekijk de gewenste uitkomst, wat ProjectBrain ermee doet en alleen de beslissing die eventueel nog van jou nodig is."
+        actions={<div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/attention`)}><ArrowLeft size={14} />Jouw aandacht</Button><Button size="sm" variant="outline" onClick={() => void copyChatGptPrompt()}><Copy size={14} />Vervolgopdracht</Button></div>}
+      />
+
+      <Card className={presentation?.state === "blocked" ? "border-destructive/50" : explicitDecisionNeeded ? "border-amber-400" : complete ? "border-emerald-300" : "border-primary/30"}>
+        <CardContent className="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2"><Badge>{presentation?.label ?? (complete ? "Klaar" : "ProjectBrain werkt")}</Badge>{presentation ? <Badge variant="outline">{presentation.phase}</Badge> : null}<Badge variant="outline">{initiative.priority}</Badge></div>
+            <h2 className="mt-3 text-xl font-semibold">{presentation?.headline ?? initiative.intent}</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{presentation?.description ?? initiative.intent}</p>
+            {presentation ? <div className="mt-4 flex max-w-xl items-center gap-3"><Progress value={presentation.progress ?? 0} className="h-2 flex-1" /><span className="text-xs text-muted-foreground">{presentation.progress ?? 0}%</span></div> : null}
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {complete ? <Button onClick={() => navigate(`/projects/${projectId}/results`)}>Resultaat bekijken</Button> : null}
+            {!explicitDecisionNeeded && !complete ? <Button onClick={() => navigate(`/projects/${projectId}/workspace`)}>Opdrachtcockpit</Button> : null}
+          </div>
+        </CardContent>
+      </Card>
+
+      {explicitDecisionNeeded && deliverySpec ? (
+        <Card className="border-amber-400 bg-amber-50/30">
+          <CardHeader><div className="flex items-center gap-2"><ShieldAlert size={18} className="text-amber-700" /><CardTitle className="text-lg">Jouw beslissing is nodig</CardTitle></div><CardDescription>Dit item is expliciet niet automatisch geautoriseerd. Controleer vooral de gewenste uitkomst en risico's; technische implementatiedetails staan eronder als naslag.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 lg:grid-cols-2"><div className="rounded-lg border bg-background p-4"><p className="text-xs font-semibold uppercase text-muted-foreground">Probleem</p><p className="mt-2 text-sm">{deliverySpec.problem}</p></div><div className="rounded-lg border bg-background p-4"><p className="text-xs font-semibold uppercase text-muted-foreground">Gewenste uitkomst</p><p className="mt-2 text-sm">{deliverySpec.desiredOutcome}</p></div></div>
+            {deliverySpec.risks.length ? <div className="rounded-lg border border-amber-300 bg-background p-4"><p className="font-semibold">Waarom dit aandacht verdient</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{deliverySpec.risks.map((risk) => <li key={risk}>{risk}</li>)}</ul></div> : null}
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end"><div className="flex-1"><label htmlFor="decision-feedback" className="text-sm font-medium">Wat moet anders? <span className="font-normal text-muted-foreground">Alleen nodig als je niet akkoord gaat.</span></label><Textarea id="decision-feedback" value={feedback} onChange={(event) => setFeedback(event.target.value)} className="mt-2 min-h-24 bg-background" placeholder="Beschrijf de gewenste wijziging in gewone taal…" /></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={isRejecting || isApproving || feedback.trim().length < 3} onClick={() => void rejectDelivery()}>{isRejecting ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}Aanpassen</Button><Button disabled={isApproving || isRejecting} onClick={() => void approveDelivery()}>{isApproving ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}Akkoord en verder</Button></div></div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader><CardTitle>Opdracht</CardTitle><CardDescription>De uitkomst waarop ProjectBrain de uitvoering afstemt.</CardDescription></CardHeader>
+        <CardContent className="space-y-4"><p className="text-sm leading-6">{initiative.intent}</p>{deliverySpec ? <div className="grid gap-3 md:grid-cols-2"><div className="rounded-lg border p-4"><p className="text-xs font-semibold uppercase text-muted-foreground">Gewenst resultaat</p><p className="mt-2 text-sm">{deliverySpec.desiredOutcome}</p></div><div className="rounded-lg border p-4"><p className="text-xs font-semibold uppercase text-muted-foreground">Acceptatie</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{deliverySpec.acceptanceCriteria.slice(0, 6).map((item) => <li key={item}>{item}</li>)}</ul></div></div> : null}</CardContent>
+      </Card>
+
+      {deliverySpec ? (
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 size={18} />Uitvoering en bewijs</CardTitle><CardDescription>Wat ProjectBrain heeft gewijzigd en hoe het resultaat wordt gecontroleerd.</CardDescription></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Gewijzigde bestanden</p><p className="mt-1 text-xl font-semibold">{deliverySpec.changedFiles.length}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Controles geslaagd</p><p className="mt-1 text-xl font-semibold">{passedChecks}</p></div><div className={`rounded-lg border p-3 ${failedChecks ? "border-destructive/40" : ""}`}><p className="text-xs text-muted-foreground">Controles mislukt</p><p className="mt-1 text-xl font-semibold">{failedChecks}</p></div></div>
+            {deliverySpec.validationEvidence ? <a href={deliverySpec.validationEvidence.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900"><CheckCircle2 size={17} />Automatische controle geslaagd voor de exacte wijziging.</a> : null}
+            {deliverySpec.pullRequest ? <a href={deliverySpec.pullRequest.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg border p-4 text-sm"><GitPullRequest size={17} />Codewijziging #{deliverySpec.pullRequest.number}: {deliverySpec.pullRequest.title}</a> : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <details className="rounded-xl border bg-card">
+        <summary className="cursor-pointer list-none p-4 text-sm font-medium">Technische details</summary>
+        <div className="space-y-4 border-t p-4">
+          <div className="flex flex-wrap gap-2"><Badge variant="outline">status: {deliverySpec?.status ?? initiative.status}</Badge><Badge variant="outline">autorisatie: {initiative.approvalState ?? "niet van toepassing"}</Badge><Badge variant="outline">bron: {initiative.sourceType ?? "project"}</Badge></div>
+          {deliverySpec ? <><div><p className="flex items-center gap-2 text-sm font-semibold"><GitBranch size={15} />Branch</p><p className="mt-1 break-all font-mono text-xs text-muted-foreground">{deliverySpec.branch ?? "nog niet toegewezen"}</p></div><div><p className="flex items-center gap-2 text-sm font-semibold"><FileCode2 size={15} />Implementatieplan</p><ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-muted-foreground">{deliverySpec.implementationPlan.map((item) => <li key={item}>{item}</li>)}</ol></div><div><p className="text-sm font-semibold">Validatie</p><div className="mt-2 space-y-1">{deliverySpec.validationCommands.map((item) => <code key={item} className="block rounded bg-muted px-2 py-1 text-xs">{item}</code>)}</div></div></> : null}
+        </div>
+      </details>
+    </div>
+  );
+};
+
+export default InitiativeDetail;

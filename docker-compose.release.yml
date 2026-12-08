@@ -1,0 +1,18 @@
+services:
+  frontend:
+    image: projectbrain-web:${PROJECTBRAIN_RELEASE_SHA:?set PROJECTBRAIN_RELEASE_SHA}
+    build: null
+    container_name: projectbrain-${PROJECTBRAIN_DEPLOY_SLOT:-stage}-frontend
+
+  backend:
+    image: projectbrain-api:${PROJECTBRAIN_RELEASE_SHA:?set PROJECTBRAIN_RELEASE_SHA}
+    build: null
+    container_name: projectbrain-${PROJECTBRAIN_DEPLOY_SLOT:-stage}-api
+
+  analysis-worker:
+    image: projectbrain-api:${PROJECTBRAIN_RELEASE_SHA:?set PROJECTBRAIN_RELEASE_SHA}
+    build: null
+    container_name: projectbrain-${PROJECTBRAIN_DEPLOY_SLOT:-stage}-analysis-worker
+
+  postgres:
+    container_name: projectbrain-${PROJECTBRAIN_DEPLOY_SLOT:-stage}-postgres
