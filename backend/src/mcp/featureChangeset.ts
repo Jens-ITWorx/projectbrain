@@ -2,7 +2,7 @@ import { z } from "zod";
 import { assertFileSize, assertWritablePath } from "../integrations/gitea/policy.js";
 
 export const featureChangesetOperationSchema = z.discriminatedUnion("operation", [
-  z.object({ operation: z.literal("create"), path: z.string().min(1), content: z.string(), expected_sha: z.undefined().optional() }),
+  z.object({ operation: z.literal("create"), path: z.string().min(1), content: z.string(), expected_sha: z.never().optional() }),
   z.object({ operation: z.literal("update"), path: z.string().min(1), content: z.string(), expected_sha: z.string().min(1).max(200) }),
   z.object({ operation: z.literal("delete"), path: z.string().min(1), expected_sha: z.string().min(1).max(200) }),
 ]);

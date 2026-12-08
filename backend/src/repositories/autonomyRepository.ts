@@ -2,9 +2,11 @@ import { autonomyProfileSettings, type AutonomyProfile } from "@projectbrain/con
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../db/prisma.js";
+import { hasAutonomyDeliveryCompletionEvidence, isAutonomyDeliveryAssignmentAllowed } from "./autonomyCompletionEvidence.js";
 import { autonomyRetryDelayMinutes, classifyAutonomyBlocker, recoverStoredBlockerKind } from "../services/autonomyRecovery.js";
 import { addDiscoveredTasks, hasOpenAutonomyExecutionItems, isAutonomyItemInExecutionScope, orderAutonomyRepairs, workPrompt } from "../services/autonomyWork.js";
 import { getFeatureDelivery } from "./featureDeliveryRepository.js";
+import { getGiteaAutonomyExecutionTarget } from "../services/giteaAutonomyExecution.js";
 import { createBrainstormForProject } from "./brainstormRepository.js";
 import { parseRoadmapMarkdown } from "../services/autonomyRoadmap.js";
 import { decideRecovery } from "../services/recoveryPolicy.js";
@@ -630,18 +632,21 @@ export const reportAutonomyWork = async (projectIdOrSlug: string, input: Autonom
   if (!phase) throw new Error("AUTO_MODE_PHASE_NOT_FOUND");
   const item = lease.itemId ? phase.items.find((entry) => entry.id === lease.itemId) : undefined;
   const deliveryId = input.deliveryId ?? item?.deliveryId;
-  const reconciledGiteaCompletion = item ? hasGiteaAutonomyCompletionEvidence(item.completionEvidence) : false;
-  if (lease.kind === "implement" && input.outcome === "success" && !deliveryId && !reconciledGiteaCompletion) throw new Error("AUTO_MODE_DELIVERY_REQUIRED");
+  if (lease.kind === "implement" && input.outcome === "success" && !deliveryId) throw new Error("AUTO_MODE_DELIVERY_REQUIRED");
   if (deliveryId) {
     const delivery = await getFeatureDelivery(project.slug, deliveryId);
     if (item?.deliveryId && item.deliveryId !== delivery.id) throw new Error("AUTO_MODE_DELIVERY_ALREADY_LINKED");
-    if (input.outcome === "success" && lease.kind === "implement" && (!['merged', 'verified', 'released'].includes(delivery.spec.status) || !delivery.spec.pullRequest?.mergeCommitSha || !delivery.spec.validationEvidence)) throw new Error("AUTO_MODE_DELIVERY_NOT_MERGED");
+    if (item && lease.kind === "implement" && !item.deliveryId
+        && !isAutonomyDeliveryAssignmentAllowed(item, delivery, await getGiteaAutonomyExecutionTarget(project.id, item.id))) {
+      throw new Error("AUTO_MODE_DELIVERY_SCOPE_MISMATCH");
+    }
+    if (input.outcome === "success" && lease.kind === "implement" && !hasAutonomyDeliveryCompletionEvidence(delivery.spec)) throw new Error("AUTO_MODE_DELIVERY_NOT_MERGED");
     if (item) item.deliveryId = delivery.id;
   }
   if (lease.kind === "validate_phase" && input.outcome === "success") {
     for (const completed of phase.items.filter((entry) => entry.deliveryId && isAutonomyItemInExecutionScope(entry))) {
       const delivery = await getFeatureDelivery(project.slug, completed.deliveryId!);
-      if (!["merged", "verified", "released"].includes(delivery.spec.status) || !delivery.spec.validationEvidence || !delivery.spec.pullRequest?.mergeCommitSha) throw new Error("AUTO_MODE_DELIVERY_NOT_MERGED");
+      if (!hasAutonomyDeliveryCompletionEvidence(delivery.spec)) throw new Error("AUTO_MODE_DELIVERY_NOT_MERGED");
     }
   }
   const repairTasks = input.outcome === "success" ? [] : input.discoveredTasks ?? [];

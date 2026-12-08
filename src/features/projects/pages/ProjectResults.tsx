@@ -8,7 +8,7 @@ import { ProjectRouteFallback } from "@/shared/components/ProjectRouteFallback";
 import { realClient } from "@/shared/api/realClient";
 import { projectBrainClientMode } from "@/shared/api/projectBrainClient";
 import { useProject } from "@/shared/contexts/ProjectContext";
-import type { FeatureDelivery } from "@/shared/lib/featureDeliveryModel";
+import { getCurrentValidationResults, type FeatureDelivery } from "@/shared/lib/featureDeliveryModel";
 import { isAwaitingResultVerification, isProvenProjectResult, sortNewestDeliveryFirst } from "@/shared/lib/projectResultSemantics";
 import { getDeliveryUserPresentation } from "@/shared/lib/userExperience";
 import { EvidenceGraphSummary } from "@/features/projects/components/EvidenceGraphSummary";
@@ -35,7 +35,7 @@ const ProjectResults = () => {
   const awaitingVerification = useMemo(() => deliveries.filter(isAwaitingResultVerification).sort(sortNewestDeliveryFirst), [deliveries]);
   const released = completed.filter((delivery) => delivery.spec.status === "released").length;
   const verified = completed.filter((delivery) => delivery.spec.status === "verified").length;
-  const totalChecks = completed.reduce((total, delivery) => total + delivery.spec.validationResults.filter((item) => item.status === "passed").length, 0);
+  const totalChecks = completed.reduce((total, delivery) => total + (getCurrentValidationResults(delivery.spec)?.filter((item) => item.status === "passed").length ?? 0), 0);
 
   if (!project || !projectId) return <ProjectRouteFallback projectId={projectId} />;
 
@@ -58,14 +58,15 @@ const ProjectResults = () => {
     <section className="space-y-3" aria-label="Geverifieerde resultaten">
       {completed.map((delivery) => {
         const presentation = getDeliveryUserPresentation(delivery);
-        const passed = delivery.spec.validationResults.filter((item) => item.status === "passed").length;
+        const currentResults = getCurrentValidationResults(delivery.spec);
+        const passed = currentResults?.filter((item) => item.status === "passed").length;
         const stages = [
-          ["Validated", passed > 0],
+          ["Validated", Boolean(passed)],
           ["Merged", Boolean(delivery.spec.pullRequest?.mergeCommitSha)],
           ["Deployed", delivery.spec.status === "released"],
           ["Verified", delivery.spec.status === "verified" || delivery.spec.status === "released"],
         ] as const;
-        return <Card key={delivery.id} className="overflow-hidden"><CardContent className="p-5"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Badge className="gap-1"><CheckCircle2 size={13} />{presentation.label}</Badge>{delivery.spec.pullRequest?.number ? <Badge variant="outline">PR #{delivery.spec.pullRequest.number}</Badge> : null}</div><h2 className="mt-3 text-xl font-semibold">{delivery.title}</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{delivery.spec.desiredOutcome || delivery.intent}</p><div className="mt-4 flex flex-wrap gap-2">{stages.map(([label, done]) => <Badge key={label} variant={done ? "secondary" : "outline"}>{done ? "✓ " : "○ "}{label}</Badge>)}</div><p className="mt-3 text-xs text-muted-foreground">{passed} geslaagde controles{delivery.spec.changedFiles.length ? ` · ${delivery.spec.changedFiles.length} gewijzigde bestanden` : ""}</p></div><Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/initiatives/${delivery.id}`)}>Bewijs bekijken <ArrowRight size={14} /></Button></div></CardContent></Card>;
+        return <Card key={delivery.id} className="overflow-hidden"><CardContent className="p-5"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Badge className="gap-1"><CheckCircle2 size={13} />{presentation.label}</Badge>{delivery.spec.pullRequest?.number ? <Badge variant="outline">PR #{delivery.spec.pullRequest.number}</Badge> : null}</div><h2 className="mt-3 text-xl font-semibold">{delivery.title}</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{delivery.spec.desiredOutcome || delivery.intent}</p><div className="mt-4 flex flex-wrap gap-2">{stages.map(([label, done]) => <Badge key={label} variant={done ? "secondary" : "outline"}>{done ? "✓ " : "○ "}{label}</Badge>)}</div><p className="mt-3 text-xs text-muted-foreground">{passed === undefined ? "Controles op huidige wijziging: onbekend" : `${passed} geslaagde controles op huidige wijziging`}{delivery.spec.changedFiles.length ? ` · ${delivery.spec.changedFiles.length} gewijzigde bestanden` : ""}</p></div><Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/initiatives/${delivery.id}`)}>Bewijs bekijken <ArrowRight size={14} /></Button></div></CardContent></Card>;
       })}
     </section>
 

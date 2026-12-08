@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { formatRunnerBytes, formatRunnerDuration, runnerStatisticsCoverageLabel, runnerStatisticsFreshnessLabel, runnerStatisticsSparklinePath } from "@/shared/lib/runnerStatisticsPresentation";
+import { classifySnapshotFreshness, formatRunnerBytes, formatRunnerDuration, isLatestSnapshotRequest, runnerStatisticsCoverageLabel, runnerStatisticsFreshnessLabel, runnerStatisticsSparklinePath } from "@/shared/lib/runnerStatisticsPresentation";
 
 describe("runner statistics presentation", () => {
+  it("classifies initial failure, current data, failed refresh, stale source time, and clock skew", () => {
+    const now = Date.parse("2026-10-19T10:00:00.000Z");
+    expect(classifySnapshotFreshness({ failed: true }, now)).toBe("unknown");
+    expect(classifySnapshotFreshness({ generatedAt: "2026-10-19T09:59:00.000Z", receivedAt: now }, now)).toBe("current");
+    expect(classifySnapshotFreshness({ generatedAt: "2026-10-19T09:59:00.000Z", receivedAt: now, failed: true }, now)).toBe("last-known");
+    expect(classifySnapshotFreshness({ generatedAt: "2026-10-19T09:57:59.000Z", receivedAt: now }, now)).toBe("last-known");
+    expect(classifySnapshotFreshness({ generatedAt: "2026-10-19T10:01:00.000Z", receivedAt: now }, now)).toBe("unknown");
+    expect(classifySnapshotFreshness({ generatedAt: "2026-10-19T10:00:00.000Z", receivedAt: now, unavailable: true }, now)).toBe("unknown");
+    expect(classifySnapshotFreshness({ generatedAt: "2026-10-19T10:00:00.000Z", receivedAt: now, stale: true }, now)).toBe("last-known");
+    expect(classifySnapshotFreshness({ generatedAt: "2026-10-19T10:01:00.001Z", receivedAt: now, stale: true }, now)).toBe("unknown");
+    expect(classifySnapshotFreshness({ generatedAt: "invalid", receivedAt: now, failed: true }, now)).toBe("unknown");
+    expect(classifySnapshotFreshness({ generatedAt: "2026-10-19T10:00:00.000Z", receivedAt: now, notConfigured: true }, now)).toBe("unknown");
+    expect(isLatestSnapshotRequest(2, 3)).toBe(false);
+    expect(isLatestSnapshotRequest(3, 3)).toBe(true);
+  });
   it("keeps unknown measurements distinct from zero and formats observed units", () => {
     expect(formatRunnerDuration(null)).toBe("?");
     expect(formatRunnerDuration(0)).toBe("0 s");

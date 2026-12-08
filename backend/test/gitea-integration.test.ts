@@ -330,7 +330,7 @@ describe("portfolio onboarding policy", () => {
     expect(giteaRepositoryNameCandidate("my-project", 2)).toBe("my-project-2");
   });
 
-  it("enables automatic reconciliation with a one-minute default", () => {
+  it("enables automatic reconciliation with a five-minute default (webhooks deliver changes)", () => {
     const configured = loadEnv({
       NODE_ENV: "test",
       DATABASE_URL: "postgresql://example.invalid/projectbrain",
@@ -340,7 +340,8 @@ describe("portfolio onboarding policy", () => {
       PROJECTBRAIN_AUTH_SECRET: "test-secret-with-at-least-thirty-two-characters",
     });
     expect(configured.PROJECTBRAIN_AUTO_ONBOARD_REPOSITORIES).toBe(true);
-    expect(configured.PROJECTBRAIN_REPOSITORY_RECONCILE_SECONDS).toBe(60);
+    expect(configured.PROJECTBRAIN_REPOSITORY_RECONCILE_SECONDS).toBe(300);
+    expect(configured.PROJECTBRAIN_ANALYSIS_POLL_MS).toBe(5_000);
   });
 
   it("accepts a separate least-privilege token for issue writes", () => {

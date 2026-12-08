@@ -12,6 +12,7 @@ import { ApiError } from "@/shared/api/httpClient";
 import { realClient } from "@/shared/api/realClient";
 import { projectBrainClientMode } from "@/shared/api/projectBrainClient";
 import type { FeatureDelivery } from "@/shared/lib/featureDeliveryModel";
+import { getValidationSyncMessage } from "@/shared/lib/validationSyncPresentation";
 import { ProjectRouteFallback } from "@/shared/components/ProjectRouteFallback";
 import { useProject } from "@/shared/contexts/ProjectContext";
 import { showError, showSuccess } from "@/utils/toast";
@@ -99,7 +100,7 @@ const DevelopmentWorkbench = () => {
   }, [dirty]);
   React.useEffect(() => {
     if (!selectedDelivery || actionBusy || !["executing", "validating", "pull_request_open"].includes(selectedDelivery.spec.status)) return;
-    const timer = window.setInterval(() => { void loadWorkspace(path, ref, repositoryId); }, 30_000);
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void loadWorkspace(path, ref, repositoryId); }, 30_000);
     return () => window.clearInterval(timer);
   }, [actionBusy, loadWorkspace, path, ref, repositoryId, selectedDelivery]);
   React.useEffect(() => {
@@ -182,7 +183,11 @@ const DevelopmentWorkbench = () => {
 
   const syncValidation = async () => {
     if (!deliveryId) return; setActionBusy(true);
-    try { await giteaApi.syncValidation(resolvedProjectId, deliveryId); showSuccess("Gitea Actions-bewijs geverifieerd"); await loadWorkspace(path, ref, repositoryId); }
+    try {
+      const result = await giteaApi.syncValidation(resolvedProjectId, deliveryId);
+      showSuccess(getValidationSyncMessage(result));
+      await loadWorkspace(path, ref, repositoryId);
+    }
     catch (cause) { showError(cause instanceof Error ? cause.message : "Validatie kon niet worden geverifieerd"); }
     finally { setActionBusy(false); }
   };
@@ -268,7 +273,7 @@ const DevelopmentWorkbench = () => {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card><CardHeader><CardTitle className="flex items-center gap-2"><GitPullRequest size={18} />Pull requests voor deze branch</CardTitle><CardDescription>Wijzigingen blijven controleerbaar in Gitea voor ze {workspace.link.defaultBranch} bereiken.</CardDescription></CardHeader><CardContent className="space-y-2">{activePullRequests.map((pullRequest) => <a key={pullRequest.id} href={pullRequest.html_url} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-lg border p-3 hover:border-primary/50"><div><p className="font-medium">#{pullRequest.number} {pullRequest.title}</p><p className="text-xs text-muted-foreground">{pullRequest.head.ref} → {pullRequest.base.ref}</p></div><ExternalLink size={14} /></a>)}{!activePullRequests.length ? <p className="text-sm text-muted-foreground">Geen open pull request voor {ref}.</p> : null}</CardContent></Card>
-        <Card><CardHeader><CardTitle className="flex items-center gap-2"><GitCommitHorizontal size={18} />Deze branch opleveren</CardTitle><CardDescription>ProjectBrain controleert automatisch elke 30 seconden. Je kunt de exacte head valideren, een PR openen en die daarna gecontroleerd mergen en opruimen.</CardDescription></CardHeader><CardContent className="space-y-3"><div className="space-y-2"><Label>Pull-requesttitel</Label><Input value={pullRequestTitle} onChange={(event) => setPullRequestTitle(event.target.value)} /></div><div className="space-y-2"><Label>Beschrijving</Label><Textarea value={pullRequestBody} onChange={(event) => setPullRequestBody(event.target.value)} className="min-h-28" /></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void syncValidation()} disabled={!editable || actionBusy}>Actions verifiëren</Button><Button onClick={() => void createPullRequest()} disabled={!editable || selectedDelivery?.spec.status !== "validating" || actionBusy || pullRequestTitle.trim().length < 3}><GitPullRequest size={15} className="mr-2" />Pull request maken</Button><Button onClick={() => void mergePullRequest()} disabled={selectedDelivery?.spec.status !== "pull_request_open" || !activePullRequests.some((item) => item.number === selectedDelivery.spec.pullRequest?.number) || actionBusy}><GitMerge size={15} className="mr-2" />PR mergen en branch opruimen</Button></div>{!editable && selectedDelivery?.spec.status !== "pull_request_open" ? <p className="text-xs text-muted-foreground">Selecteer de branch en het deliveryplan dat deze branch bezit.</p> : null}</CardContent></Card>
+        <Card><CardHeader><CardTitle className="flex items-center gap-2"><GitCommitHorizontal size={18} />Deze branch opleveren</CardTitle><CardDescription>ProjectBrain synchroniseert het bewijs dat bij het repositorybeleid hoort. ci_v1 controleert een echte Actions-run op de exacte head; protected_source koppelt lokale rapportage aan branchbescherming en native PR-review. Lokale checks gelden nooit als Actions-pass.</CardDescription></CardHeader><CardContent className="space-y-3"><div className="space-y-2"><Label>Pull-requesttitel</Label><Input value={pullRequestTitle} onChange={(event) => setPullRequestTitle(event.target.value)} /></div><div className="space-y-2"><Label>Beschrijving</Label><Textarea value={pullRequestBody} onChange={(event) => setPullRequestBody(event.target.value)} className="min-h-28" /></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void syncValidation()} disabled={!editable || actionBusy}>Validatiebron synchroniseren</Button><Button onClick={() => void createPullRequest()} disabled={!editable || selectedDelivery?.spec.status !== "validating" || actionBusy || pullRequestTitle.trim().length < 3}><GitPullRequest size={15} className="mr-2" />Pull request maken</Button><Button onClick={() => void mergePullRequest()} disabled={selectedDelivery?.spec.status !== "pull_request_open" || !activePullRequests.some((item) => item.number === selectedDelivery.spec.pullRequest?.number) || actionBusy}><GitMerge size={15} className="mr-2" />PR mergen en branch opruimen</Button></div>{!editable && selectedDelivery?.spec.status !== "pull_request_open" ? <p className="text-xs text-muted-foreground">Selecteer de branch en het deliveryplan dat deze branch bezit.</p> : null}</CardContent></Card>
       </div>
     </> : null}
   </div>;

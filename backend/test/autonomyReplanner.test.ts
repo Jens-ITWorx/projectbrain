@@ -6,10 +6,38 @@ const state = () => normalizeAutonomyState({ enabled: true, roadmap: { id: "road
 
 describe("autonomy reality reconciliation", () => {
   it("preserves work completed by an external merge", () => {
-    const result = reconcileAutonomyPlan(state(), [{ itemId: "item-1", deliveryId: "delivery-1", status: "pull_request_open", mergeCommitSha: "abc123", validationEvidence: "head123" }]);
+    const result = reconcileAutonomyPlan(state(), [{ itemId: "item-1", deliveryId: "delivery-1", status: "merged",
+      headSha: "a".repeat(40), mergeCommitSha: "c".repeat(40), pullRequestNumber: 12, mergedAt: "2026-10-19T12:00:00.000Z",
+      validationEvidence: { provider: "gitea_actions", conclusion: "success", headSha: "a".repeat(40) } }]);
     const item = result.state.roadmap?.phases[0]?.items[0];
     expect(item?.status).toBe("completed");
-    expect(item?.completionEvidence).toEqual(expect.arrayContaining(["delivery:delivery-1", "merge:abc123", "head123"]));
+    expect(item?.completionEvidence).toEqual(expect.arrayContaining(["delivery:delivery-1", `gitea:auto:merge:${"c".repeat(40)}`, `gitea:auto:validation:${"a".repeat(40)}`]));
+  });
+
+  it("does not complete from a terminal delivery status without trusted completion evidence", () => {
+    const result = reconcileAutonomyPlan(state(), [{ itemId: "item-1", deliveryId: "delivery-1", status: "merged", mergeCommitSha: "a".repeat(40) }]);
+    const item = result.state.roadmap?.phases[0]?.items[0];
+    expect(item?.status).not.toBe("completed");
+    expect(item?.waitingExternal).toBe(true);
+    expect(item?.completionEvidence).toBeUndefined();
+  });
+
+  it("completes an external protected-source merge only with its exact receipt", () => {
+    const sourceReviewEvidence = {
+      provider: "protected_source" as const, repositoryId: 42, policySha256: "b".repeat(64),
+      branch: "projectbrain/change", defaultBranch: "main", baseSha: "d".repeat(40), pullRequestNumber: 12,
+      headSha: "a".repeat(40), mergeCommitSha: "c".repeat(40), mergedAt: "2026-10-19T12:00:00.000Z",
+      verifiedAt: "2026-10-19T12:00:01.000Z",
+    };
+    const signal = { itemId: "item-1", deliveryId: "delivery-1", status: "merged", headSha: "a".repeat(40),
+      branch: sourceReviewEvidence.branch, baseBranch: sourceReviewEvidence.defaultBranch,
+      mergeCommitSha: "c".repeat(40), pullRequestNumber: 12, mergedAt: sourceReviewEvidence.mergedAt, sourceReviewEvidence };
+    const result = reconcileAutonomyPlan(state(), [signal]);
+    expect(result.state.roadmap?.phases[0]?.items[0]).toMatchObject({ status: "completed" });
+    expect(result.state.roadmap?.phases[0]?.items[0]?.completionEvidence).toContain(`gitea:auto:validation:${sourceReviewEvidence.policySha256}`);
+
+    const mismatched = reconcileAutonomyPlan(state(), [{ ...signal, sourceReviewEvidence: { ...sourceReviewEvidence, pullRequestNumber: 13 } }]);
+    expect(mismatched.state.roadmap?.phases[0]?.items[0]).toMatchObject({ status: "pending", waitingExternal: true });
   });
 
   it("adds bounded recovery work for superseded delivery state", () => {

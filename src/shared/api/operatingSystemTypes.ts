@@ -77,7 +77,7 @@ export type DiagnosticReport = {
 };
 export type DiagnosticHistoryEntry = { id: string; generatedAt: string; scope: "platform" | "project"; status: "healthy" | "degraded" | "unavailable"; summary: string };
 
-export type AttentionItem = { id: string; rootCauseKey: string; kind: string; title: string; summary: string; severity: "info" | "warning" | "critical"; route: string; actions: string[]; createdAt: string };
+export type AttentionItem = { id: string; rootCauseKey: string; kind: string; title: string; summary: string; severity: "info" | "warning" | "critical"; route: string; actions: string[]; actionable?: boolean; createdAt: string };
 export type AttentionResponse = { projectId: string; generatedAt: string; items: AttentionItem[]; total: number; summary: string };
 export type ProjectPulse = { generatedAt: string; windowMs: number; counts: { meaningful: number; completed: number; active: number; blockers: number }; completed: Array<{ at: string; kind: string; title: string; summary: string }>; active: Array<{ at: string; kind: string; title: string; summary: string }>; blockers: Array<{ at: string; kind: string; title: string; summary: string }>; nextLikelyAction: string };
 export type SavedView = { id: string; ownerKey: string; projectId?: string; name: string; scope: "portfolio" | "project"; filtersJson: Record<string, unknown>; isPinned: boolean; createdAt: string; updatedAt: string };

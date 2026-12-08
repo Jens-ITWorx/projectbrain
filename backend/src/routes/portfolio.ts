@@ -33,14 +33,14 @@ const portfolioError = (error: unknown, request: FastifyRequest, reply: FastifyR
 export const registerPortfolioRoutes = async (app: FastifyInstance, options: { env: AppEnv }) => {
   app.post("/api/portfolio/sources/sync-git", async (request, reply) => {
     if (requireOwner(request, reply)) return reply;
-    try { return reply.status(202).send(successEnvelope(await syncGitSources(options.env), getRequestId(request))); }
+    try { return reply.status(202).send(successEnvelope(await syncGitSources(options.env, { force: true }), getRequestId(request))); }
     catch (error) { return portfolioError(error, request, reply); }
   });
 
   app.post("/api/projects/:projectId/sources/sync-git", async (request, reply) => {
     if (requireOwner(request, reply)) return reply;
     const { projectId } = request.params as { projectId: string };
-    try { return reply.status(202).send(successEnvelope(await syncGitSources(options.env, { projectId }), getRequestId(request))); }
+    try { return reply.status(202).send(successEnvelope(await syncGitSources(options.env, { projectId, force: true }), getRequestId(request))); }
     catch (error) { return portfolioError(error, request, reply); }
   });
   app.get("/api/portfolio/control-plane", async (request, reply) => {

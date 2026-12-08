@@ -48,6 +48,8 @@ type SystemReadinessResponse = {
   generatedAt: string;
 };
 
+const READINESS_CACHE_MS = 10_000;
+
 const toSafeError = (error: unknown): string => {
   if (error instanceof Error) return error.message;
   return String(error);
@@ -57,7 +59,21 @@ export const registerSystemReadinessRoutes = async (
   app: FastifyInstance,
   options: { env: AppEnv },
 ) => {
+  // Readiness runs ~10 queries and parses every project's autonomy state. The
+  // UI and deploy scripts may poll it, so one snapshot is shared for a short TTL
+  // and concurrent callers await the same in-flight computation.
+  let cached: { data: SystemReadinessResponse; expiresAt: number } | undefined;
+  let inFlight: Promise<SystemReadinessResponse> | undefined;
   app.get("/api/system/readiness", async (request) => {
+    if (cached && cached.expiresAt > Date.now()) return successEnvelope(cached.data, getRequestId(request));
+    inFlight ??= computeReadiness().then((data) => {
+      cached = { data, expiresAt: Date.now() + READINESS_CACHE_MS };
+      return data;
+    }).finally(() => { inFlight = undefined; });
+    return successEnvelope(await inFlight, getRequestId(request));
+  });
+
+  const computeReadiness = async (): Promise<SystemReadinessResponse> => {
     const checks: ReadinessCheck[] = [];
     const databaseRequired = options.env.PROJECTBRAIN_DATA_SOURCE === "database";
     const database = {
@@ -232,6 +248,6 @@ export const registerSystemReadinessRoutes = async (
       generatedAt: new Date().toISOString(),
     };
 
-    return successEnvelope(data, getRequestId(request));
-  });
+    return data;
+  };
 };

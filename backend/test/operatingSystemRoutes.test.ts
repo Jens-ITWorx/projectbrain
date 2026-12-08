@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadEnv } from "../src/config/env.js";
 import { registerOperatingSystemRoutes } from "../src/routes/operatingSystem.js";
 
-const mocks = vi.hoisted(() => ({ updateWorkDependencies: vi.fn() }));
+const mocks = vi.hoisted(() => ({ updateWorkDependencies: vi.fn(), findView: vi.fn(), updateView: vi.fn() }));
+
+vi.mock("../src/db/prisma.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/db/prisma.js")>();
+  return { ...actual, prisma: { ...actual.prisma, projectSavedView: { findFirst: mocks.findView, update: mocks.updateView } } };
+});
 
 vi.mock("../src/services/workGraph.js", () => ({
   claimReadyWork: vi.fn(),
@@ -27,6 +32,27 @@ const env = loadEnv({
 describe("operating-system work-graph routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("renames a saved view without resetting omitted scope, filters or pin", async () => {
+    const saved = { id: "view-1", name: "Original", ownerKey: "owner", scope: "project", filtersJson: { state: "open" }, isPinned: true };
+    mocks.findView.mockResolvedValue(saved);
+    mocks.updateView.mockImplementation(async ({ data }) => ({ ...saved, ...data }));
+    const app = Fastify();
+    app.decorateRequest("authUser", null);
+    app.addHook("onRequest", async (request) => {
+      request.authUser = { id: "owner-id", username: "owner", role: "owner", credentialVersion: 1 };
+    });
+    await registerOperatingSystemRoutes(app, { env });
+
+    try {
+      const response = await app.inject({ method: "PATCH", url: "/api/portfolio/views/view-1", payload: { name: "Renamed" } });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().data).toEqual({ ...saved, name: "Renamed" });
+      expect(mocks.updateView).toHaveBeenCalledWith({ where: { id: "view-1" }, data: { name: "Renamed" } });
+    } finally {
+      await app.close();
+    }
   });
 
   it("maps an active work-graph lease conflict to 409 with the authenticated actor", async () => {

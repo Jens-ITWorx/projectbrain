@@ -11,6 +11,7 @@ export type AuthUser = { id: string; username: string; role: "owner" | "member" 
 export type AuthSessionData = { user: AuthUser; csrfToken: string; expiresAt?: string };
 export type EntraPublicConfig = { enabled: boolean; provider: "microsoft-entra" };
 export type EntraLinkStatus = { enabled: boolean; linked: boolean; displayName?: string; preferredUsername?: string };
+type EnumEntries<Value extends string> = { [Key in Value]: Key };
 
 export const requestIdSchema: z.ZodString;
 export const timestampSchema: z.ZodString;
@@ -20,12 +21,12 @@ export const apiErrorEnvelopeSchema: z.ZodType<ApiErrorResponse>;
 export const successEnvelopeSchema: <T extends z.ZodTypeAny>(dataSchema?: T) => z.ZodType<ApiResponse<z.infer<T>>>;
 export const apiEnvelopeSchema: z.ZodType<ApiResponse<unknown> | ApiErrorResponse>;
 export const canonicalLifecycleValues: readonly CanonicalLifecycle[];
-export const canonicalLifecycleSchema: z.ZodEnum<["ready", "running", "waiting", "needs_user", "recovering", "failed", "done"]>;
-export const autonomyProfileSchema: z.ZodEnum<["conservative", "normal", "autonomous", "custom"]>;
+export const canonicalLifecycleSchema: z.ZodEnum<EnumEntries<CanonicalLifecycle>>;
+export const autonomyProfileSchema: z.ZodEnum<EnumEntries<AutonomyProfile>>;
 export const autonomyProfileSettings: Readonly<Record<AutonomyProfile, AutonomyProfileSettings | undefined>>;
 export const summarizeHumanBlocker: (reason?: string) => string;
 export const summarizeTechnicalBlocker: (reason?: string) => string;
-export const userRoleSchema: z.ZodEnum<["owner", "member"]>;
+export const userRoleSchema: z.ZodEnum<EnumEntries<AuthUser["role"]>>;
 export const authUserSchema: z.ZodType<AuthUser>;
 export const loginCredentialsSchema: z.ZodType<{ username: string; password: string }>;
 export const rotatePasswordSchema: z.ZodType<{ currentPassword: string; newPassword: string }>;

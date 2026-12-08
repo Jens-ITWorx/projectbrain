@@ -10,4 +10,6 @@ Include the affected release/commit, component, minimal reproduction conditions 
 
 ProjectBrain manages project context and governed repository delivery. Source material imported from private projects does not become public merely because ProjectBrain can index or package it. Session-pack exports must preserve their documented bounded scope and must not silently become repository backups.
 
+The project catalogue and its repository summaries are scoped to current project memberships for non-owner users. Removing a membership takes effect on the next catalogue request and on direct project reads, including evidence reads.
+
 Repository writes, merges and other external effects must remain attributable, validated and policy-controlled. Never commit live `.env` files, service credentials, private project archives or unredacted operational data.

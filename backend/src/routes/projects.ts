@@ -156,9 +156,13 @@ export const registerProjectRoutes = async (
 ) => {
   const useDatabase = options.dataSource === "database";
 
-  app.get("/api/projects", async (request) => {
-    if (!useDatabase) return successEnvelope(listFixtureProjects(), getRequestId(request));
-    const projects = await listDatabaseProjects();
+  app.get("/api/projects", async (request, reply) => {
+    const user = request.authUser;
+    if (!user) {
+      return reply.status(401).send(errorEnvelope("AUTHENTICATION_REQUIRED", "Authentication required", getRequestId(request)));
+    }
+    if (!useDatabase) return successEnvelope(user.role === "owner" ? listFixtureProjects() : [], getRequestId(request));
+    const projects = await listDatabaseProjects(user.role === "owner" ? undefined : user.id);
     const evidence = await repositoryEvidenceForProjects(projects.map((project) => project.id));
     return successEnvelope(projects.map((project) => withRepositoryEvidence(project, evidence)), getRequestId(request));
   });

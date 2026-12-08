@@ -34,7 +34,27 @@ const ACTIVE_INVESTIGATION_STATUSES = [
 ] as const;
 
 const WEBHOOK_ALIGNMENT_BATCH_SIZE = 10;
-export const PORTFOLIO_CATALOG_CACHE_MS = 5 * 60_000;
+
+// Automatic reconciliation retries failed onboarding/webhook alignment with an
+// exponential backoff (1 min doubling to 24 h) instead of on every pass. Each
+// failed attempt writes audit/outbox rows and costs several Gitea calls.
+const RETRY_BACKOFF_BASE_MS = 60_000;
+const RETRY_BACKOFF_MAX_MS = 24 * 60 * 60_000;
+type RetryState = { failures: number; nextAttemptAt: number };
+const automaticRetryState = new Map<string, RetryState>();
+export const isAutomaticRetryDue = (key: string, now = Date.now()) => (automaticRetryState.get(key)?.nextAttemptAt ?? 0) <= now;
+export const recordAutomaticRetryFailure = (key: string, now = Date.now()) => {
+  const failures = (automaticRetryState.get(key)?.failures ?? 0) + 1;
+  const delay = Math.min(RETRY_BACKOFF_MAX_MS, RETRY_BACKOFF_BASE_MS * 2 ** (failures - 1));
+  automaticRetryState.set(key, { failures, nextAttemptAt: now + delay });
+  return delay;
+};
+export const recordAutomaticRetrySuccess = (key: string) => { automaticRetryState.delete(key); };
+export const resetAutomaticRetryState = () => automaticRetryState.clear();
+// The worker reconciles every PROJECTBRAIN_REPOSITORY_RECONCILE_SECONDS (default 300 s);
+// the read path only refreshes from Gitea when that background refresh is overdue.
+export const PORTFOLIO_CATALOG_CACHE_MS = 10 * 60_000;
+export const PORTFOLIO_SEEN_TOUCH_INTERVAL_MS = 60 * 60_000;
 
 const slugify = (value: string) => value
   .toLowerCase()
@@ -164,6 +184,7 @@ export const listPortfolioProjectPins = async (ownerKey: string) =>
   })).map((pin) => pin.project.slug);
 
 export const setPortfolioProjectPin = async (ownerKey: string, projectIdOrSlug: string, pinned: boolean) => {
+  invalidatePortfolioControlPlaneCache();
   const project = await prisma.project.findFirst({ where: { deletedAt: null, OR: [{ id: projectIdOrSlug }, { slug: projectIdOrSlug }] }, select: { id: true, slug: true } });
   if (!project) throw new Error("PROJECT_NOT_FOUND");
   if (pinned) {
@@ -178,6 +199,31 @@ export const setPortfolioProjectPin = async (ownerKey: string, projectIdOrSlug: 
   return { projectId: project.slug, pinned };
 };
 
+type PortfolioRepositoryFields = {
+  description?: string | null;
+  defaultBranch: string;
+  htmlUrl: string | null;
+  private: boolean;
+  archived: boolean;
+  canPush: boolean;
+  status: PortfolioRepositoryStatus;
+};
+
+export const isPortfolioRepositoryUnchanged = (
+  previous: PortfolioRepositoryFields & { projectId: string | null; onboardedAt: Date | null; exclusionReason: string | null; excludedAt: Date | null },
+  next: PortfolioRepositoryFields,
+  nextProjectId: string | null,
+  linked: boolean,
+) => (next.description === undefined || previous.description === next.description)
+  && previous.defaultBranch === next.defaultBranch
+  && previous.htmlUrl === next.htmlUrl
+  && previous.private === next.private
+  && previous.archived === next.archived
+  && previous.canPush === next.canPush
+  && previous.status === next.status
+  && previous.projectId === nextProjectId
+  && (!linked || (Boolean(previous.onboardedAt) && !previous.exclusionReason && !previous.excludedAt));
+
 export const refreshPortfolioCatalog = async (env: AppEnv) => {
   const startedAt = new Date();
   const [repositories, links, existing] = await Promise.all([
@@ -188,45 +234,61 @@ export const refreshPortfolioCatalog = async (env: AppEnv) => {
   const linkByName = new Map(links.map((link) => [link.fullName.toLowerCase(), link]));
   const existingByName = new Map(existing.map((row) => [`${row.owner}/${row.repository}`.toLowerCase(), row]));
 
+  // Only rows whose Gitea metadata or link status changed are rewritten; every
+  // other seen row is touched with one bulk update. Rewriting all rows on each
+  // reconcile produced constant WAL churn while nothing changed.
+  const presentIds: string[] = [];
+  const staleSeenIds: string[] = [];
+  const seenTouchBefore = startedAt.getTime() - PORTFOLIO_SEEN_TOUCH_INTERVAL_MS;
   for (const repository of repositories) {
     const fullName = repository.full_name.toLowerCase();
     const link = linkByName.get(fullName);
     const previous = existingByName.get(fullName);
     const nextStatus = resolvePortfolioRepositoryStatus(Boolean(link), previous?.status);
     const excluded = nextStatus === PortfolioRepositoryStatus.excluded;
-    await prisma.portfolioRepository.upsert({
+    const fields = {
+      description: repository.description,
+      defaultBranch: repository.default_branch || "main",
+      htmlUrl: repository.html_url,
+      private: repository.private,
+      archived: repository.archived,
+      canPush: Boolean(repository.permissions?.push || repository.permissions?.admin),
+      status: nextStatus,
+    };
+    const nextProjectId = link?.projectId ?? (excluded ? null : previous?.projectId ?? null);
+    if (previous && isPortfolioRepositoryUnchanged(previous, fields, nextProjectId, Boolean(link))) {
+      presentIds.push(previous.id);
+      if (previous.lastSeenAt.getTime() < seenTouchBefore) staleSeenIds.push(previous.id);
+      continue;
+    }
+    const written = await prisma.portfolioRepository.upsert({
       where: { owner_repository: { owner: repository.owner.login, repository: repository.name } },
       create: {
         owner: repository.owner.login,
         repository: repository.name,
         projectId: link?.projectId,
-        description: repository.description,
-        defaultBranch: repository.default_branch || "main",
-        htmlUrl: repository.html_url,
-        private: repository.private,
-        archived: repository.archived,
-        canPush: Boolean(repository.permissions?.push || repository.permissions?.admin),
-        status: nextStatus,
+        ...fields,
         lastSeenAt: startedAt,
         onboardedAt: link ? startedAt : undefined,
       },
       update: {
-        projectId: link?.projectId ?? (excluded ? null : previous?.projectId),
-        description: repository.description,
-        defaultBranch: repository.default_branch || "main",
-        htmlUrl: repository.html_url,
-        private: repository.private,
-        archived: repository.archived,
-        canPush: Boolean(repository.permissions?.push || repository.permissions?.admin),
-        status: nextStatus,
+        projectId: nextProjectId,
+        ...fields,
         lastSeenAt: startedAt,
         ...(link ? { onboardedAt: previous?.onboardedAt ?? startedAt, exclusionReason: null, excludedAt: null } : {}),
       },
     });
+    presentIds.push(written.id);
+  }
+  // "Last seen" is informational, so unchanged rows are touched at most once
+  // per interval instead of on every reconcile. Availability is decided by
+  // presence in this inventory, not by the timestamp.
+  if (staleSeenIds.length) {
+    await prisma.portfolioRepository.updateMany({ where: { id: { in: staleSeenIds } }, data: { lastSeenAt: startedAt } });
   }
 
   await prisma.portfolioRepository.updateMany({
-    where: { lastSeenAt: { lt: startedAt }, status: { not: PortfolioRepositoryStatus.excluded } },
+    where: { id: { notIn: presentIds }, status: { notIn: [PortfolioRepositoryStatus.excluded, PortfolioRepositoryStatus.unavailable] } },
     data: { status: PortfolioRepositoryStatus.unavailable },
   });
 
@@ -236,10 +298,19 @@ export const refreshPortfolioCatalog = async (env: AppEnv) => {
 export const listPortfolioRepositories = async (env: AppEnv) =>
   (await refreshPortfolioCatalog(env)).map(serializeRepository);
 
+// While the analysis worker is alive and owns automatic reconciliation, the
+// read path never refreshes the catalog from Gitea itself; the timestamp rule
+// is only the fallback for a missing or stale worker.
+const workerOwnsCatalogRefresh = async (env: AppEnv) => {
+  if (!env.PROJECTBRAIN_AUTO_ONBOARD_REPOSITORIES || !env.PROJECTBRAIN_GITEA_URL || !env.PROJECTBRAIN_GITEA_TOKEN) return false;
+  const worker = await prisma.analysisWorkerHeartbeat.findUnique({ where: { id: "primary" }, select: { lastSeenAt: true } });
+  return Boolean(worker && Date.now() - worker.lastSeenAt.getTime() < 30_000);
+};
+
 const getPortfolioRepositorySnapshot = async (env: AppEnv) => {
   const persisted = await readPortfolioCatalog();
   const lastSeenAt = persisted.reduce<Date | undefined>((latest, row) => !latest || row.lastSeenAt > latest ? row.lastSeenAt : latest, undefined);
-  if (persisted.length && !shouldRefreshPortfolioCatalog(lastSeenAt)) {
+  if (persisted.length && (!shouldRefreshPortfolioCatalog(lastSeenAt) || await workerOwnsCatalogRefresh(env))) {
     return { repositories: persisted.map(serializeRepository), catalogDegraded: false };
   }
   try {
@@ -349,16 +420,23 @@ const alignPortfolioRepositoryWebhooks = async (env: AppEnv, actor: string, appl
   if (!apply) return { webhookCandidateCount: candidates.length, webhookAlignedCount: 0, webhookFailedCount: 0, webhookRemainingCount: candidates.length };
   let webhookAlignedCount = 0;
   let webhookFailedCount = 0;
-  for (const link of candidates.slice(0, WEBHOOK_ALIGNMENT_BATCH_SIZE)) {
+  const due = candidates.filter((link) => isAutomaticRetryDue(`webhook:${link.fullName.toLowerCase()}`));
+  for (const link of due.slice(0, WEBHOOK_ALIGNMENT_BATCH_SIZE)) {
+    const retryKey = `webhook:${link.fullName.toLowerCase()}`;
     try {
       await linkRepository(env, link.projectId, link.fullName, link.accessMode, actor, { role: link.role, isPrimary: link.isPrimary });
+      recordAutomaticRetrySuccess(retryKey);
       webhookAlignedCount += 1;
-    } catch { webhookFailedCount += 1; }
+    } catch {
+      recordAutomaticRetryFailure(retryKey);
+      webhookFailedCount += 1;
+    }
   }
   return { webhookCandidateCount: candidates.length, webhookAlignedCount, webhookFailedCount, webhookRemainingCount: Math.max(0, candidates.length - webhookAlignedCount) };
 };
 
 export const reconcilePortfolioRepositories = async (env: AppEnv, actor: string, options: PortfolioReconcileOptions = {}) => {
+  invalidatePortfolioControlPlaneCache();
   const catalog = await refreshPortfolioCatalog(env);
   const selected = new Set((options.repositoryFullNames ?? []).map((value) => value.toLowerCase()));
   const candidates = catalog.filter((row) => row.status === PortfolioRepositoryStatus.discovered && (!selected.size || selected.has(`${row.owner}/${row.repository}`.toLowerCase())));
@@ -376,17 +454,23 @@ export const reconcilePortfolioRepositories = async (env: AppEnv, actor: string,
   }
 
   const results: Array<Record<string, unknown>> = [];
+  // An explicit operator selection always runs; automatic passes respect backoff.
+  const explicitSelection = selected.size > 0;
   for (const row of candidates) {
     const fullName = `${row.owner}/${row.repository}`;
+    const retryKey = `onboard:${fullName.toLowerCase()}`;
+    if (!explicitSelection && !isAutomaticRetryDue(retryKey)) continue;
     const started = Date.now();
     try {
       const project = await resolveProjectForRepository(row);
       const link = await linkRepository(env, project.id, fullName, row.canPush ? "read_write" : "read_only", actor, { role: "primary", isPrimary: true });
       await prisma.portfolioRepository.update({ where: { id: row.id }, data: { projectId: project.id, status: PortfolioRepositoryStatus.onboarded, onboardedAt: row.onboardedAt ?? new Date(), exclusionReason: null, excludedAt: null } });
       await recordMcpAudit({ projectId: project.id, actor, toolName: "portfolio.repository.onboard", repository: fullName, outcome: "succeeded", durationMs: Date.now() - started });
+      recordAutomaticRetrySuccess(retryKey);
       results.push({ fullName, status: "onboarded", projectId: project.slug, repositoryId: link.id, accessMode: link.accessMode });
     } catch (error) {
       const code = error instanceof Error ? error.message : "PORTFOLIO_ONBOARD_FAILED";
+      recordAutomaticRetryFailure(retryKey);
       await recordMcpAudit({ actor, toolName: "portfolio.repository.onboard", repository: fullName, outcome: "failed", errorCode: code, durationMs: Date.now() - started }).catch(() => undefined);
       results.push({ fullName, status: "failed", errorCode: code });
     }
@@ -404,6 +488,7 @@ export const reconcilePortfolioRepositories = async (env: AppEnv, actor: string,
 };
 
 export const excludePortfolioRepository = async (repositoryId: string, reason: string) => {
+  invalidatePortfolioControlPlaneCache();
   const row = await prisma.portfolioRepository.findUnique({ where: { id: repositoryId } });
   if (!row) throw new Error("PORTFOLIO_REPOSITORY_NOT_FOUND");
   if (row.status === PortfolioRepositoryStatus.onboarded || row.projectId) throw new Error("PORTFOLIO_REPOSITORY_ALREADY_ONBOARDED");
@@ -411,12 +496,37 @@ export const excludePortfolioRepository = async (repositoryId: string, reason: s
 };
 
 export const restorePortfolioRepository = async (repositoryId: string) => {
+  invalidatePortfolioControlPlaneCache();
   const row = await prisma.portfolioRepository.findUnique({ where: { id: repositoryId } });
   if (!row) throw new Error("PORTFOLIO_REPOSITORY_NOT_FOUND");
   return serializeRepository(await prisma.portfolioRepository.update({ where: { id: repositoryId }, data: { status: PortfolioRepositoryStatus.discovered, exclusionReason: null, excludedAt: null } }));
 };
 
-export const getPortfolioControlPlane = async (env: AppEnv, ownerKey = "owner") => {
+// The control plane assembles ~20 queries plus autonomy runtime. Several pollers
+// (header, command center, multiple tabs) request it at once, so one snapshot per
+// owner is shared for a short TTL and concurrent callers await one computation.
+const CONTROL_PLANE_CACHE_MS = 5_000;
+type ControlPlaneSnapshot = Awaited<ReturnType<typeof computePortfolioControlPlane>>;
+const controlPlaneCache = new Map<string, { value: ControlPlaneSnapshot; expiresAt: number }>();
+const controlPlaneInFlight = new Map<string, Promise<ControlPlaneSnapshot>>();
+export const invalidatePortfolioControlPlaneCache = () => { controlPlaneCache.clear(); };
+
+export const getPortfolioControlPlane = async (env: AppEnv, ownerKey = "owner"): Promise<ControlPlaneSnapshot> => {
+  const cached = controlPlaneCache.get(ownerKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const running = controlPlaneInFlight.get(ownerKey);
+  if (running) return running;
+  const pending = computePortfolioControlPlane(env, ownerKey)
+    .then((value) => {
+      controlPlaneCache.set(ownerKey, { value, expiresAt: Date.now() + CONTROL_PLANE_CACHE_MS });
+      return value;
+    })
+    .finally(() => controlPlaneInFlight.delete(ownerKey));
+  controlPlaneInFlight.set(ownerKey, pending);
+  return pending;
+};
+
+const computePortfolioControlPlane = async (env: AppEnv, ownerKey: string) => {
   const [repositorySnapshot, projects, pinnedProjectIds, findingsBySeverity, findingsByStatus, openIssues, activeInvestigations, deliveriesByStatus, awaitingApprovalCount, pendingReviewCount, topReview, graphAttentionCount, topGraphAttention, latestJob, worker, topCriticalFinding, topRegression, topApproval, autonomyRuntime, signalFindings] = await Promise.all([
     getPortfolioRepositorySnapshot(env),
     listProjects(),

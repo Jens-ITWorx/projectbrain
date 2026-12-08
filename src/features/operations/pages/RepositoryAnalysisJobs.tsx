@@ -51,7 +51,7 @@ const RepositoryAnalysisJobs = () => {
   const hasActiveJobs = jobs.some((job) => activeStatuses.has(job.status));
   useEffect(() => {
     if (!hasActiveJobs) return;
-    const timer = window.setInterval(() => void refresh(), 5_000);
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 5_000);
     return () => window.clearInterval(timer);
   }, [hasActiveJobs, refresh]);
 

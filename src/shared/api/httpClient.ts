@@ -122,12 +122,31 @@ const request = async <T>(
   return envelope;
 };
 
+// Several components poll the same portfolio endpoints (header, page,
+// dashboard). Shared GETs collapse concurrent identical requests and reuse a
+// response for a short window; any mutation clears the window so a reload after
+// a write is always fresh.
+const sharedGetCache = new Map<string, { expiresAt: number; promise: Promise<unknown> }>();
+const clearSharedGets = () => sharedGetCache.clear();
+const mutate = <T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, options?: RequestOptions) => {
+  clearSharedGets();
+  return request<T>(method, path, options).finally(clearSharedGets);
+};
+
 export const httpClient = {
   get: <T>(path: string, options?: RequestOptions) => request<T>("GET", path, options),
-  post: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>("POST", path, { ...options, body }),
-  put: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>("PUT", path, { ...options, body }),
-  patch: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>("PATCH", path, { ...options, body }),
-  delete: <T>(path: string, options?: RequestOptions) => request<T>("DELETE", path, options),
+  sharedGet: <T>(path: string, maxAgeMs = 2_000): Promise<ApiResponse<T>> => {
+    const cached = sharedGetCache.get(path);
+    if (cached && cached.expiresAt > Date.now()) return cached.promise as Promise<ApiResponse<T>>;
+    const promise = request<T>("GET", path);
+    sharedGetCache.set(path, { expiresAt: Date.now() + maxAgeMs, promise });
+    promise.catch(() => { if (sharedGetCache.get(path)?.promise === promise) sharedGetCache.delete(path); });
+    return promise;
+  },
+  post: <T>(path: string, body?: unknown, options?: RequestOptions) => mutate<T>("POST", path, { ...options, body }),
+  put: <T>(path: string, body?: unknown, options?: RequestOptions) => mutate<T>("PUT", path, { ...options, body }),
+  patch: <T>(path: string, body?: unknown, options?: RequestOptions) => mutate<T>("PATCH", path, { ...options, body }),
+  delete: <T>(path: string, options?: RequestOptions) => mutate<T>("DELETE", path, options),
   downloadBlob: async (path: string): Promise<Blob> => {
     const response = await fetch(toUrl(path), { method: "GET", credentials: "include" });
     if (!response.ok) {

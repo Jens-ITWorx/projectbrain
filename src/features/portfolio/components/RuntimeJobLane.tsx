@@ -2,12 +2,12 @@ import { useState } from "react";
 import { ChevronDown, CircleDot, Clock3, ExternalLink, PauseCircle } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { Progress } from "@/components/ui/progress";
-import type { RuntimeJob, RuntimeQueueState } from "@/shared/api/portfolioTypes";
-import { runtimeJobDetail, runtimeJobLabel, runtimeJobTimingLabel, runtimeQueueLabel } from "@/shared/lib/activityRuntimePresentation";
+import type { RunnerClaimDiagnosis, RuntimeJob, RuntimeQueueState } from "@/shared/api/portfolioTypes";
+import { runtimeJobClaimPresentation, runtimeJobDetail, runtimeJobLabel, runtimeJobTimingLabel, runtimeQueueLabel } from "@/shared/lib/activityRuntimePresentation";
 
 const failureStatuses = new Set(["failed", "failure", "denied", "cancelled"]);
 
-export const RuntimeJobCard = ({ job }: { job: RuntimeJob }) => {
+export const RuntimeJobCard = ({ job, claimDiagnosis }: { job: RuntimeJob; claimDiagnosis?: RunnerClaimDiagnosis }) => {
   const conclusion = job.conclusion ?? job.status;
   const failed = job.queueState === "completed" && failureStatuses.has(conclusion);
   const label = job.queueState === "completed" && conclusion === "denied" ? "Geweigerd" : runtimeJobLabel(job);
@@ -20,6 +20,7 @@ export const RuntimeJobCard = ({ job }: { job: RuntimeJob }) => {
     ? Math.max(0, Math.min(100, job.completedSteps / job.totalSteps * 100))
     : 0;
   const timing = runtimeJobTimingLabel(job);
+  const claim = job.queueState === "runnable" ? runtimeJobClaimPresentation(claimDiagnosis) : undefined;
 
   return <a href={job.url} target="_blank" rel="noreferrer" className="block min-w-0 rounded-lg border p-3 transition hover:border-primary/40 hover:bg-muted/30">
     <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:justify-between">
@@ -30,6 +31,7 @@ export const RuntimeJobCard = ({ job }: { job: RuntimeJob }) => {
       <Badge className="max-w-full shrink-0 self-start" variant={failed ? "destructive" : job.queueState === "running" ? "default" : "secondary"}>{label}</Badge>
     </div>
     <p className="mt-2 min-w-0 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{runtimeJobDetail(job)}{job.totalSteps > 0 ? ` · ${job.completedSteps}/${job.totalSteps} stappen` : ""}{timing ? ` · ${timing}` : ""}</p>
+    {claim ? <div aria-label="Dispatchdiagnose" className={`mt-2 min-w-0 rounded-md border p-2 text-xs [overflow-wrap:anywhere] ${claim.state === "polling-stalled" ? "border-amber-400 bg-amber-50/70 text-amber-950" : claim.state === "unknown" || claim.state === "label-blocked" ? "border-amber-300 bg-amber-50/50 text-amber-950" : "bg-muted/30 text-muted-foreground"}`}><p className="font-semibold">{claim.label}</p><p className="mt-1">{claim.detail}</p></div> : null}
     {job.labels?.length ? <div className="mt-2 flex min-w-0 flex-wrap gap-1" aria-label="Vereiste runnerlabels">{job.labels.map((label) => <Badge key={label} variant="outline" className="max-w-full whitespace-normal text-[10px] font-normal [overflow-wrap:anywhere]">{label}</Badge>)}</div> : null}
     {job.queueState === "running" && job.totalSteps > 0 ? <div className="mt-3 space-y-1">
       <Progress value={progress} className="h-1.5" aria-label={`Voortgang ${job.name}`} />
@@ -47,10 +49,12 @@ const laneIcons = {
 export const RuntimeJobLane = ({
   state,
   jobs,
+  claimDiagnoses,
   defaultExpanded = false,
 }: {
   state: Exclude<RuntimeQueueState, "completed">;
   jobs: RuntimeJob[];
+  claimDiagnoses?: ReadonlyMap<number, RunnerClaimDiagnosis>;
   defaultExpanded?: boolean;
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -70,7 +74,7 @@ export const RuntimeJobLane = ({
           <ChevronDown size={15} className="shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
         </span>
       </summary>
-      <div className="mt-2 min-w-0 space-y-2">{jobs.map((job) => <RuntimeJobCard key={job.id} job={job} />)}</div>
+      <div className="mt-2 min-w-0 space-y-2">{jobs.map((job) => <RuntimeJobCard key={job.id} job={job} claimDiagnosis={claimDiagnoses?.get(job.id)} />)}</div>
     </details>
   </section>;
 };

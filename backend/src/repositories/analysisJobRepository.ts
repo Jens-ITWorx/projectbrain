@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { wakeAnalysisWorker } from "../services/analysisWorkerWake.js";
 import type { AppEnv } from "../config/env.js";
 import { prisma } from "../db/prisma.js";
 import { getGiteaClient, listLinkedRepositories, type LinkedRepository } from "../integrations/gitea/service.js";
@@ -162,6 +163,7 @@ export const createPortfolioAnalysisJob = async (
       },
       select: jobSelection,
     });
+    wakeAnalysisWorker(env);
     return { job: serializeAnalysisJob(job), deduplicated: false };
   } catch (error) {
     const raced = await prisma.analysisJob.findUnique({ where: { activeDedupeKey }, select: jobSelection });

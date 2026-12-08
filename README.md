@@ -1,8 +1,14 @@
 # ProjectBrain
 
-**A self-hosted operating workspace for software projects, from durable context to validated delivery.**
+**A self-hosted workspace for turning software requests into traceable delivery.**
 
-ProjectBrain keeps project knowledge, connected repository evidence, work requests, human decisions and delivery results together. Its normal flow starts with a plain-language request and ends with an understandable result and the evidence behind it. Technical work graphs, executors and release details remain available when needed.
+Open a project, describe the outcome you want, and follow the decisions, checks, and delivery evidence in one place. ProjectBrain keeps repository context and prior decisions alongside the work so people can resume a project without reconstructing the history.
+
+[Explore the local demo](#start-with-a-preview) · [Deploy your own instance](#deploy-your-own-instance)
+
+![ProjectBrain catalogue with the current project, next action, and portfolio totals](docs/screenshots/mock-portfolio.png)
+
+*The development demo shows two fictional sample projects, WideFrog and Nebula Console.*
 
 ## The project journey
 
@@ -40,21 +46,19 @@ VITE_PROJECTBRAIN_CLIENT_MODE=mock pnpm dev
 
 Open the Vite URL shown in the terminal. In PowerShell, set `$env:VITE_PROJECTBRAIN_CLIENT_MODE='mock'` before `pnpm dev`. Mock state is synthetic development data and is not production readiness evidence. Production builds reject explicit mock mode.
 
-## Interface preview
+## From a request to a result
 
-These screenshots show the existing synthetic WideFrog/Nebula development fixtures. The current product UI includes Dutch labels; this README is in English. No live project inventory, repository credentials or private runtime data is shown.
+![ProjectBrain request workspace with the request form and connection checklist](docs/screenshots/mock-project-overview.png)
 
-![Synthetic project catalogue and next action](docs/screenshots/mock-portfolio.png)
-
-![Synthetic project overview and execution state](docs/screenshots/mock-project-overview.png)
+The request workspace shows the goal, the part of the project currently in focus, and which connections are ready. The sample workspace uses local fixtures. Real execution uses the configured backend and repository connection.
 
 ## Deploy your own instance
 
 Requirements: **Node.js 24**, **pnpm 11.5.2**, Docker Compose and persistent PostgreSQL storage.
 
 ```bash
-git clone https://gitea.itworx.tech/Jens/projectbrain-Public.git
-cd projectbrain-Public
+git clone https://github.com/Jens-ITWorx/projectbrain.git
+cd projectbrain
 cp .env.example .env
 # Configure independent database, owner-login and authentication secrets.
 docker compose up --build

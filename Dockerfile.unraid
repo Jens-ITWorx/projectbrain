@@ -6,6 +6,15 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 ENV npm_config_fetch_warn_timeout=60000
 RUN corepack enable
 
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY backend/package.json backend/package.json
+COPY packages/contracts/package.json packages/contracts/package.json
+RUN pnpm install --frozen-lockfile --filter projectbrain... > /tmp/pnpm-install.log 2>&1 \
+    || { cat /tmp/pnpm-install.log; exit 1; }; \
+    awk 'index($0, "[W" "ARN] Request took") == 0 { print }' /tmp/pnpm-install.log
+
+# Revision metadata only affects the frontend bundle, so a new release can
+# reuse the verified dependency layer.
 ARG VITE_PROJECTBRAIN_API_URL=""
 ARG VITE_PROJECTBRAIN_CLIENT_MODE="real"
 ARG VITE_PROJECTBRAIN_RELEASE_TAG=""
@@ -21,18 +30,13 @@ ENV VITE_PROJECTBRAIN_BRANCH=$VITE_PROJECTBRAIN_BRANCH
 ENV VITE_PROJECTBRAIN_BUILD_TIME=$VITE_PROJECTBRAIN_BUILD_TIME
 ENV VITE_PROJECTBRAIN_SOURCE=$VITE_PROJECTBRAIN_SOURCE
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY backend/package.json backend/package.json
-COPY packages/contracts/package.json packages/contracts/package.json
-RUN pnpm install --frozen-lockfile --filter projectbrain... > /tmp/pnpm-install.log 2>&1 || (cat /tmp/pnpm-install.log; exit 1); awk 'index($0, "[W" "ARN] Request took") == 0 { print }' /tmp/pnpm-install.log
-
 COPY packages/contracts packages/contracts
 COPY index.html components.json postcss.config.js tailwind.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts ./
 COPY public public
 COPY src src
 RUN pnpm run build
 
-FROM node:24-alpine AS backend-build
+FROM node:24-alpine AS backend-base
 
 WORKDIR /app
 ENV CI=true
@@ -45,17 +49,31 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY backend/package.json backend/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
-RUN pnpm install --frozen-lockfile --filter projectbrain-api... > /tmp/pnpm-install.log 2>&1 || (cat /tmp/pnpm-install.log; exit 1); awk 'index($0, "[W" "ARN] Request took") == 0 { print }' /tmp/pnpm-install.log
+
+FROM backend-base AS backend-build
+RUN pnpm install --frozen-lockfile --filter projectbrain-api... > /tmp/pnpm-install.log 2>&1 \
+    || { cat /tmp/pnpm-install.log; exit 1; }; \
+    awk 'index($0, "[W" "ARN] Request took") == 0 { print }' /tmp/pnpm-install.log
 
 COPY packages/contracts packages/contracts
 COPY backend backend
 WORKDIR /app/backend
 RUN pnpm run prisma:generate && pnpm run build
-WORKDIR /app
-RUN pnpm --filter projectbrain-api deploy --prod --legacy /runtime
-RUN cp -R /app/backend/dist /runtime/dist \
-    && cd /runtime \
-    && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma
+
+FROM backend-base AS backend-production
+# Install the production graph directly from the workspace lockfile. Legacy
+# deploy re-resolves the workspace and can pick dependencies outside that graph.
+RUN pnpm install --prod --frozen-lockfile --filter projectbrain-api... > /tmp/pnpm-install.log 2>&1 \
+    || { cat /tmp/pnpm-install.log; exit 1; }; \
+    awk 'index($0, "[W" "ARN] Request took") == 0 { print }' /tmp/pnpm-install.log
+COPY packages/contracts packages/contracts
+COPY backend/prisma backend/prisma
+# The optional first-start seed loads these fixtures through tsx.
+COPY backend/src/fixtures backend/src/fixtures
+COPY backend/scripts backend/scripts
+COPY --from=backend-build /app/backend/dist /app/backend/dist
+WORKDIR /app/backend
+RUN ./node_modules/.bin/prisma generate --schema prisma/schema.prisma
 
 # trivy:ignore:DS-0002 -- Accepted v1.0 single-container exception: the init
 # process must create/chown the persistent PostgreSQL volume and then starts
@@ -71,14 +89,18 @@ ENV PROJECTBRAIN_DATA_SOURCE=database
 ENV PROJECTBRAIN_SEED_ON_START=true
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
-RUN apk add --no-cache nginx openssl libc6-compat ca-certificates curl postgresql16 postgresql16-client
+# Upgrade the BusyBox packages inherited from the base image (CVE-2026-140044).
+RUN apk add --no-cache 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+    nginx openssl libc6-compat ca-certificates curl postgresql16 postgresql16-client
 RUN rm -rf /usr/local/lib/node_modules/corepack /usr/local/lib/node_modules/npm \
     /usr/local/bin/corepack /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/pnpm /usr/local/bin/pnpx
 
-COPY --from=backend-build /runtime /app/backend
+COPY --from=backend-production /app /app
 COPY --from=frontend-build /app/dist /usr/share/nginx/html
 COPY docker/nginx.single.conf /etc/nginx/http.d/default.conf
+# Two workers serve a single-user control plane; "auto" spawned one per host core.
+RUN sed -i 's/^worker_processes auto;/worker_processes 2;/' /etc/nginx/nginx.conf
 COPY scripts/unraid-single-entrypoint.sh /usr/local/bin/projectbrain-unraid-entrypoint.sh
 
 RUN chmod +x /usr/local/bin/projectbrain-unraid-entrypoint.sh
@@ -86,6 +108,6 @@ RUN chmod +x /usr/local/bin/projectbrain-unraid-entrypoint.sh
 EXPOSE 80
 VOLUME ["/var/lib/projectbrain"]
 
-HEALTHCHECK --interval=15s --timeout=5s --start-period=35s --retries=10 CMD curl -fsS http://127.0.0.1/api/system/readiness >/dev/null || exit 1
+HEALTHCHECK --interval=15s --timeout=5s --start-period=35s --retries=10 CMD curl -fsS http://127.0.0.1/api/health >/dev/null || exit 1
 
 CMD ["sh", "/usr/local/bin/projectbrain-unraid-entrypoint.sh"]

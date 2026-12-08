@@ -34,7 +34,8 @@ if [ ! -s "${PGDATA}/PG_VERSION" ]; then
 fi
 
 echo "[ProjectBrain] Starting embedded PostgreSQL..."
-su postgres -c "pg_ctl -D '${PGDATA}' -o \"-c listen_addresses='127.0.0.1'\" -w start" > "${PG_LOG}" 2>&1
+: > "${PG_LOG}"
+su postgres -c "pg_ctl -D '${PGDATA}' -o \"-c listen_addresses='127.0.0.1'\" -w start" >> "${PG_LOG}" 2>&1
 
 if ! su postgres -c "psql -U '${POSTGRES_USER}' -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='${POSTGRES_DB}'\"" | grep -q 1; then
   echo "[ProjectBrain] Creating database ${POSTGRES_DB}..."
@@ -43,10 +44,14 @@ fi
 
 cd /app/backend
 
+# Logs are opened in append mode so the rotation loop below can truncate them
+# safely; without rotation they grew without bound in the container layer.
+: > "${API_LOG}"
 echo "[ProjectBrain] Starting API inside single-container runtime..."
-NODE_OPTIONS="--max-old-space-size=${PROJECTBRAIN_API_HEAP_MB:-512}" sh scripts/docker-entrypoint.sh > "${API_LOG}" 2>&1 &
+NODE_OPTIONS="--max-old-space-size=${PROJECTBRAIN_API_HEAP_MB:-512}" sh scripts/docker-entrypoint.sh >> "${API_LOG}" 2>&1 &
 API_PID="$!"
 ANALYSIS_WORKER_SUPERVISOR_PID=""
+LOG_ROTATION_PID=""
 NGINX_PID=""
 
 cleanup() {
@@ -56,6 +61,9 @@ cleanup() {
   fi
   if [ -n "${NGINX_PID}" ]; then
     kill "${NGINX_PID}" 2>/dev/null || true
+  fi
+  if [ -n "${LOG_ROTATION_PID}" ]; then
+    kill "${LOG_ROTATION_PID}" 2>/dev/null || true
   fi
   kill "${API_PID}" 2>/dev/null || true
   su postgres -c "pg_ctl -D '${PGDATA}' -m fast stop" >/dev/null 2>&1 || true
@@ -91,7 +99,7 @@ run_analysis_worker() (
   trap stop_worker INT TERM
   while true; do
     echo "[ProjectBrain] Starting bounded repository-analysis worker..." >> "${ANALYSIS_WORKER_LOG}"
-    NODE_OPTIONS="--max-old-space-size=${PROJECTBRAIN_ANALYSIS_WORKER_HEAP_MB:-384}" node dist/workers/analysisWorker.js >> "${ANALYSIS_WORKER_LOG}" 2>&1 &
+    PROJECTBRAIN_DB_CONNECTION_LIMIT="${PROJECTBRAIN_ANALYSIS_DB_CONNECTION_LIMIT:-5}" NODE_OPTIONS="--max-old-space-size=${PROJECTBRAIN_ANALYSIS_WORKER_HEAP_MB:-384}" node dist/workers/analysisWorker.js >> "${ANALYSIS_WORKER_LOG}" 2>&1 &
     child_pid="$!"
     echo 500 > "/proc/${child_pid}/oom_score_adj" 2>/dev/null || true
     wait "${child_pid}" || true
@@ -101,6 +109,24 @@ run_analysis_worker() (
 )
 run_analysis_worker &
 ANALYSIS_WORKER_SUPERVISOR_PID="$!"
+
+rotate_logs() (
+  max_bytes=$(( ${PROJECTBRAIN_LOG_MAX_MB:-20} * 1024 * 1024 ))
+  trap 'exit 0' INT TERM
+  while true; do
+    sleep 600
+    for log_file in "${API_LOG}" "${ANALYSIS_WORKER_LOG}" "${PG_LOG}"; do
+      [ -f "${log_file}" ] || continue
+      size=$(wc -c < "${log_file}" 2>/dev/null || echo 0)
+      if [ "${size}" -gt "${max_bytes}" ]; then
+        cp "${log_file}" "${log_file}.1" 2>/dev/null || true
+        : > "${log_file}"
+      fi
+    done
+  done
+)
+rotate_logs &
+LOG_ROTATION_PID="$!"
 
 echo "[ProjectBrain] API and analysis worker are ready. Starting nginx..."
 nginx -g "daemon off;" &

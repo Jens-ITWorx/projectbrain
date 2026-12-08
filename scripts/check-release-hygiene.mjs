@@ -103,30 +103,20 @@ for (const path of expectedFiles) {
   }
 }
 
-const workflowPaths = ['.gitea/workflows/ci.yml', '.gitea/workflows/release.yml'];
-const workflow = workflowPaths
-  .map((path) => readFileSync(join(root, path), 'utf8'))
-  .join('\n');
-for (const marker of [
-  'file: Dockerfile.unraid',
-  'Record immutable archive digests',
-  'Scan Unraid release image',
-  'archive-sha256.txt',
-  'trivy-unraid.json',
-  'VITE_PROJECTBRAIN_COMMIT=${{ github.sha }}',
-  'org.opencontainers.image.revision=${{ github.sha }}',
-]) {
-  if (!workflow.includes(marker)) failures.push(`Release workflow is missing required artifact evidence marker: ${marker}`);
+// Source hygiene is runnerless. Artifact/scanner/deployment acceptance is a
+// separate exact-release gate, not inferred from strings in a workflow file.
+const workflowDirectory = join(root, '.gitea/workflows');
+if (existsSync(workflowDirectory) && readdirSync(workflowDirectory).some((name) => /\.ya?ml$/i.test(name))) {
+  failures.push('Obsolete source Actions workflows remain; runnerless validation must not dispatch jobs.');
 }
-if (workflow.includes('Dockerfile.backend')) {
-  failures.push('Release workflow references nonexistent Dockerfile.backend; use backend/Dockerfile.');
+for (const path of ['docs/RUNNERLESS_DELIVERY.md', 'config/gitea-merge-policies.phoenix.json']) {
+  if (!existsSync(join(root, path))) failures.push(`Runnerless delivery contract missing: ${path}`);
 }
-if (/aquasec\/trivy(?::[\w.-]+)(?!@sha256:)/.test(workflow) || !workflow.includes('aquasec/trivy@sha256:')) {
-  failures.push('Trivy containers must be pinned to an immutable sha256 digest.');
+const staging = readFileSync(join(root, 'scripts/stage-release-oci.sh'), 'utf8');
+for (const marker of ['archive-sha256.txt', 'sha256sum', 'Digest mismatch', '--pull never', '--no-build']) {
+  if (!staging.includes(marker)) failures.push(`Immutable staging guard missing: ${marker}`);
 }
-if (/uses:\s+(?!docker:\/\/)[^\s@]+@(?![a-f0-9]{40}(?:\s|$))/.test(workflow)) {
-  failures.push('External workflow actions must be pinned to immutable 40-character commit SHAs.');
-}
+console.log('Artifact/image/security/deployment qualification: NOT_RUN by this source hygiene check.');
 
 const maxLargeFileBytes = 5 * 1024 * 1024;
 const ignoredDirs = new Set(['.git', 'node_modules', 'backend/node_modules']);

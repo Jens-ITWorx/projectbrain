@@ -312,7 +312,7 @@ databaseDescribe("autonomy database write isolation", () => {
       steps: [],
       created_at: "2026-10-06T21:33:06Z",
     });
-    vi.spyOn(GiteaClient.prototype, "getPullRequest").mockImplementation(async () => ({ number: 1, title: "Feature", html_url: "https://gitea.example.com/pulls/1", state: remoteMerged ? "closed" : "open", merged: remoteMerged, merge_commit_sha: remoteMerged ? "c".repeat(40) : undefined, head: { ref: "chatgpt/existing", sha: head }, base: { ref: "main", sha: "d".repeat(40) }, mergeable: true }));
+    vi.spyOn(GiteaClient.prototype, "getPullRequest").mockImplementation(async () => ({ number: 1, title: "Feature", html_url: "https://gitea.example.com/pulls/1", state: remoteMerged ? "closed" : "open", merged: remoteMerged, merge_commit_sha: remoteMerged ? "c".repeat(40) : undefined, merged_at: remoteMerged ? "2026-10-19T12:00:00.000Z" : undefined, head: { ref: "chatgpt/existing", sha: head }, base: { ref: "main", sha: "d".repeat(40) }, mergeable: true }));
     vi.spyOn(GiteaClient.prototype, "getBranch").mockResolvedValue({ name: "chatgpt/existing", commit: { id: head, message: "Repair" }, protected: false });
     vi.spyOn(GiteaClient.prototype, "getContents").mockResolvedValue({ type: "file", path: "src/feature.ts", name: "feature.ts", sha: "file-sha", size: 4, encoding: "base64", content: "dGVzdA==" });
     const write = vi.spyOn(GiteaClient.prototype, "updateFile").mockResolvedValue({});
@@ -335,7 +335,10 @@ databaseDescribe("autonomy database write isolation", () => {
     expect(repaired.spec.status).toBe("pull_request_open");
     expect(repaired.spec.pullRequest?.number).toBe(1);
     expect(repaired.spec.validationEvidence).toBeUndefined();
-    expect(repaired.spec.validationResults).toEqual([]);
+    expect(repaired.spec.currentValidationResults).toEqual([]);
+    expect(repaired.spec.validationResults).toEqual(expect.arrayContaining([
+      expect.objectContaining({ provider: "gitea_actions", headSha: "a".repeat(40), scope: "historical" }),
+    ]));
     const synced = await client.callTool({ name: "sync_feature_validation", arguments: { project_id: slug, delivery_id: delivery.id } });
     expect(synced.isError, JSON.stringify(synced.content)).not.toBe(true);
 

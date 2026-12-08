@@ -1,14 +1,16 @@
-import { assertDeliveryWriteAllowed } from "../services/featureDeliveryFlow.js";
+import { validateDeliveryForReview, validateDeliveryForMerge } from "../services/deliveryMergeValidation.js";
+import { resolveDeliveryMergePolicy } from "../integrations/gitea/mergePolicy.js";
+import { assertDeliveryWriteAllowed, cleanupDeliveryBranch } from "../services/featureDeliveryFlow.js";
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { AppEnv } from "../config/env.js";
 import { prisma } from "../db/prisma.js";
 import { GiteaApiError } from "../integrations/gitea/client.js";
-import { assertExpectedFileSha, assertFileSize, assertProjectBrainBranch, assertReadablePath, assertSuccessfulActionRuns, assertSuccessfulPullRequestFullActionRun, assertWritablePath, findReusableDeliveryPullRequest, successfulFullActionRun } from "../integrations/gitea/policy.js";
+import { assertExpectedFileSha, assertFileSize, assertProjectBrainBranch, assertReadablePath, assertSuccessfulActionRuns, assertWritablePath, findReusableDeliveryPullRequest, successfulFullActionRun } from "../integrations/gitea/policy.js";
 import { finishExternalOperation, getGiteaClient, getLinkedRepository, GiteaRepositoryOwnershipConflictError, GiteaRepositoryTransferBlockedError, linkRepository, listLinkedRepositories, listProjectRepositories, markExternalOperationExecuting, prepareExternalOperation, recordMcpAudit, unlinkRepository, unlinkRepositoryById, type LinkedRepository } from "../integrations/gitea/service.js";
 import type { GiteaContent } from "../integrations/gitea/types.js";
-import { assertFeatureDeliveryActionEvidence, getFeatureDelivery, openFeatureDeliveryPullRequest, reconcileFeatureDeliveryPullRequest, recordFeatureDeliveryActionValidation, recordFeatureDeliveryProgress, startFeatureDelivery } from "../repositories/featureDeliveryRepository.js";
+import { getFeatureDelivery, openFeatureDeliveryPullRequest, reconcileFeatureDeliveryPullRequest, recordFeatureDeliveryActionValidation, recordFeatureDeliveryProgress, recordFeatureDeliverySourceReviewEvidence, startFeatureDelivery } from "../repositories/featureDeliveryRepository.js";
 import { queueFindingVerificationForDelivery, reconcileFindingIssueWebhook } from "../repositories/findingRepository.js";
 import { createPortfolioAnalysisJob } from "../repositories/analysisJobRepository.js";
 import { syncGitSources } from "../services/gitSourceSync.js";
@@ -44,7 +46,7 @@ const pullRequestSchema = z.object({
 });
 const deleteFileSchema = z.object({ deliveryId: z.string().min(1), branch: z.string().min(1).max(300), path: z.string().min(1).max(1000), message: z.string().trim().min(3).max(200), expectedSha: z.string().min(1).max(200) });
 const mergePullRequestSchema = z.object({
-  deliveryId: z.string().min(1), expectedHeadSha: z.string().regex(/^[0-9a-f]{40,64}$/i),
+  deliveryId: z.string().min(1), expectedHeadSha: z.string().regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i),
   method: z.enum(["merge", "rebase", "rebase-merge", "squash", "fast-forward-only"]).default("squash"), deleteBranch: z.boolean().default(true),
 });
 const pullRequestWebhookSchema = z.object({
@@ -94,6 +96,9 @@ export const integrationError = (error: unknown): { status: number; code: string
   if (code === "GITEA_LINK_NOT_FOUND") return { status: 404, code, message: "No Gitea repository is linked to this project" };
   if (code === "GITEA_CONTENT_NOT_FILE") return { status: 400, code, message: "The selected repository entry is not a readable text file" };
   if (code === "GITEA_NOT_CONFIGURED") return { status: 503, code, message: "Gitea is not configured on this server" };
+  if (code === "FEATURE_DELIVERY_MERGE_RECEIPT_PERSISTENCE_FAILED") return { status: 502, code, message: "Gitea confirmed the merge, but ProjectBrain could not persist its trusted completion receipt. An authorized operator must reconcile the exact existing PR and delivery; automatic completion is blocked." };
+  if (code === "FEATURE_DELIVERY_MERGE_UNCONFIRMED") return { status: 502, code, message: "The merge request may have changed Gitea, but its exact PR, source head, target branch and merge commit could not be confirmed. Inspect the existing PR and delivery before taking further action." };
+  if (code === "FEATURE_DELIVERY_SOURCE_RECEIPT_MISSING") return { status: 409, code, message: "This PR was merged before ProjectBrain recorded trusted protected-source review evidence. Merge status and webhooks cannot backfill the missing receipt; an authorized operator must reconcile the exact source review evidence." };
   if (code === "GITEA_WRITE_ACCESS_REQUIRED") return { status: 403, code, message: "The configured Gitea identity has no write access" };
   if (["PROJECTBRAIN_BRANCH_FORBIDDEN", "DEFAULT_BRANCH_WRITE_FORBIDDEN", "SENSITIVE_PATH_FORBIDDEN", "REPOSITORY_PATH_FORBIDDEN"].includes(code)) return { status: 403, code, message: "The requested repository operation is outside the ProjectBrain safety policy" };
   if (code === "MCP_FILE_TOO_LARGE") return { status: 413, code, message: "The file is larger than the ProjectBrain editing limit" };
@@ -133,8 +138,8 @@ const beginWorkbenchMutation = async (input: Omit<WorkbenchAuditInput, "outcome"
   return operation;
 };
 
-const finishWorkbenchMutation = async (operationId: string, outcome: "succeeded" | "failed" | "denied", started: number, errorCode?: string) => {
-  const operation = await finishExternalOperation(operationId, { status: outcome === "succeeded" ? "succeeded" : "failed", errorCode });
+const finishWorkbenchMutation = async (operationId: string, outcome: "succeeded" | "failed" | "denied", started: number, errorCode?: string, operationStatus?: "unknown") => {
+  const operation = await finishExternalOperation(operationId, { status: operationStatus ?? (outcome === "succeeded" ? "succeeded" : "failed"), errorCode });
   const target = operation.targetJson && typeof operation.targetJson === "object" && !Array.isArray(operation.targetJson) ? operation.targetJson as Record<string, unknown> : {};
   await recordMcpAudit({ operationId, projectId: operation.projectId, actor: operation.actor, toolName: operation.action, repository: typeof target.repository === "string" ? target.repository : undefined, branch: typeof target.branch === "string" ? target.branch : undefined, outcome, errorCode, durationMs: Date.now() - started });
 };
@@ -368,18 +373,15 @@ export const registerGiteaIntegrationRoutes = async (app: FastifyInstance, optio
       link = await requireWorkbenchLink((request.params as { projectId: string }).projectId, true, delivery.spec.repositoryId);
       const branch = assertProjectBrainBranch(parsed.data.branch, link.defaultBranch);
       if (delivery.approvalState !== "approved" || delivery.spec.branch !== branch || delivery.spec.status !== "validating") throw new Error("FEATURE_DELIVERY_COMPLETION_FORBIDDEN");
-      if (delivery.spec.validationResults.some((result) => result.status === "failed")) throw new Error("FEATURE_DELIVERY_VALIDATION_FAILED");
       const client = getGiteaClient(env); const head = await client.getBranch(link.owner, link.repository, branch);
-      assertFeatureDeliveryActionEvidence(delivery.spec.validationEvidence, head.commit.id);
-      const actionRuns = await client.listActionRuns(link.owner, link.repository, { branch, headSha: head.commit.id, limit: 30 });
-      assertSuccessfulActionRuns(actionRuns.workflow_runs, branch, head.commit.id);
+      const validationPolicy = await validateDeliveryForReview(env, client, link, delivery, branch, head.commit.id);
       auditId = (await beginWorkbenchMutation({ link, actor: request.authUser?.username ?? "owner", toolName: "create_pull_request", branch, started })).operationId;
       const existing = findReusableDeliveryPullRequest(await client.listPullRequests(link.owner, link.repository, "all"), branch, link.defaultBranch, head.commit.id);
       const pullRequest = existing ?? await client.createPullRequest(link.owner, link.repository, { title: parsed.data.title, body: parsed.data.body, head: branch, base: link.defaultBranch });
       let updatedDelivery = await openFeatureDeliveryPullRequest(link.projectId, parsed.data.deliveryId, { number: pullRequest.number, url: pullRequest.html_url, title: pullRequest.title }, request.authUser?.username ?? "owner");
       if (pullRequest.merged) updatedDelivery = await reconcileFeatureDeliveryPullRequest({ owner: link.owner, repository: link.repository, number: pullRequest.number, state: "closed", merged: true, mergeCommitSha: pullRequest.merge_commit_sha, mergedAt: pullRequest.merged_at, headSha: pullRequest.head.sha, actor: request.authUser?.username ?? "owner" }) ?? updatedDelivery;
       await finishWorkbenchMutation(auditId, "succeeded", started);
-      return reply.status(201).send(successEnvelope({ repository: link.fullName, pullRequest, delivery: updatedDelivery }, getRequestId(request)));
+      return reply.status(201).send(successEnvelope({ repository: link.fullName, pullRequest, delivery: updatedDelivery, validationPolicy }, getRequestId(request)));
     } catch (error) {
       const failure = integrationError(error); const deniedOutcome = failure.status === 403 ? "denied" : "failed";
       if (auditId) await finishWorkbenchMutation(auditId, deniedOutcome, started, failure.code).catch(() => undefined);
@@ -405,30 +407,56 @@ export const registerGiteaIntegrationRoutes = async (app: FastifyInstance, optio
       if (pullRequest.merged || pullRequest.state !== "open" || pullRequest.draft === true || pullRequest.mergeable === false) throw new Error("FEATURE_DELIVERY_PULL_REQUEST_NOT_READY");
       const head = await client.getBranch(link.owner, link.repository, branch);
       if (head.commit.id !== parsed.data.expectedHeadSha) throw new Error("FEATURE_DELIVERY_MERGE_HEAD_CONFLICT");
-      assertFeatureDeliveryActionEvidence(delivery.spec.validationEvidence, parsed.data.expectedHeadSha);
-      const actionRuns = await client.listActionRuns(link.owner, link.repository, { branch, headSha: parsed.data.expectedHeadSha, pullRequestNumber: number, limit: 30 });
-      assertSuccessfulPullRequestFullActionRun(actionRuns.workflow_runs, branch, parsed.data.expectedHeadSha, number);
-      await client.waitForRequiredPullRequestChecks(link.owner, link.repository, link.defaultBranch, parsed.data.expectedHeadSha);
+      const validationPolicy = await validateDeliveryForMerge(env, client, link, delivery, branch, parsed.data.expectedHeadSha, number);
       const mergeReadyPullRequest = await client.getPullRequest(link.owner, link.repository, number);
       const mergeReadyHead = await client.getBranch(link.owner, link.repository, branch);
       if (mergeReadyPullRequest.state !== "open" || mergeReadyPullRequest.merged || mergeReadyPullRequest.head.ref !== branch || mergeReadyPullRequest.base.ref !== link.defaultBranch || mergeReadyPullRequest.head.sha !== parsed.data.expectedHeadSha || mergeReadyHead.commit.id !== parsed.data.expectedHeadSha) throw new Error("FEATURE_DELIVERY_MERGE_HEAD_CONFLICT");
       if (mergeReadyPullRequest.draft === true || mergeReadyPullRequest.mergeable === false) throw new Error("FEATURE_DELIVERY_PULL_REQUEST_NOT_READY");
       auditId = (await beginWorkbenchMutation({ link, actor: request.authUser?.username ?? "owner", toolName: "merge_pull_request", branch, started })).operationId;
-      await client.mergePullRequest(link.owner, link.repository, number, { method: parsed.data.method, headCommitId: parsed.data.expectedHeadSha });
-      const merged = await client.getPullRequest(link.owner, link.repository, number);
-      if (!merged.merged) throw new Error("FEATURE_DELIVERY_MERGE_UNCONFIRMED");
-      const reconciled = await reconcileFeatureDeliveryPullRequest({ owner: link.owner, repository: link.repository, number, state: "closed", merged: true, mergedAt: merged.merged_at, mergeCommitSha: merged.merge_commit_sha, headSha: merged.head.sha, actor: request.authUser?.username ?? "owner" });
-      const verification = await queueFindingVerificationForDelivery(env, projectId, parsed.data.deliveryId).catch(() => undefined);
-      let branchDeleted = false; let branchCleanupError: string | undefined;
-      if (parsed.data.deleteBranch) {
-        try { await client.deleteBranch(link.owner, link.repository, branch); branchDeleted = true; }
-        catch (error) { if (error instanceof GiteaApiError && error.status === 404) branchDeleted = true; else branchCleanupError = error instanceof Error ? error.message : "GITEA_BRANCH_DELETE_FAILED"; }
+      if (validationPolicy.validationMode === "protected_source") {
+        const finalPolicy = await validateDeliveryForMerge(env, client, link, delivery, branch, parsed.data.expectedHeadSha, number);
+        if (finalPolicy.policySha256 !== validationPolicy.policySha256 || finalPolicy.baseSha !== validationPolicy.baseSha
+            || finalPolicy.repositoryId !== validationPolicy.repositoryId || finalPolicy.owner !== validationPolicy.owner
+            || finalPolicy.name !== validationPolicy.name || finalPolicy.defaultBranch !== validationPolicy.defaultBranch) throw new Error("FEATURE_DELIVERY_MERGE_HEAD_CONFLICT");
       }
+      let merged: Awaited<ReturnType<typeof client.getPullRequest>>;
+      try {
+        await client.mergePullRequest(link.owner, link.repository, number, { method: parsed.data.method, headCommitId: parsed.data.expectedHeadSha });
+        merged = await client.getPullRequest(link.owner, link.repository, number);
+      } catch {
+        throw new Error("FEATURE_DELIVERY_MERGE_UNCONFIRMED");
+      }
+      const validMergeCommit = typeof merged.merge_commit_sha === "string" && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(merged.merge_commit_sha);
+      if (!merged.merged || merged.number !== number || merged.head.ref !== branch || merged.base.ref !== link.defaultBranch
+          || merged.head.sha !== parsed.data.expectedHeadSha || !validMergeCommit || !merged.merged_at) throw new Error("FEATURE_DELIVERY_MERGE_UNCONFIRMED");
+      let reconciled: Awaited<ReturnType<typeof reconcileFeatureDeliveryPullRequest>>;
+      try {
+        reconciled = await reconcileFeatureDeliveryPullRequest({ owner: link.owner, repository: link.repository, number, state: "closed", merged: true, mergedAt: merged.merged_at, mergeCommitSha: merged.merge_commit_sha!, headSha: merged.head.sha, actor: request.authUser?.username ?? "owner" });
+      } catch {
+        throw new Error("FEATURE_DELIVERY_MERGE_RECEIPT_PERSISTENCE_FAILED");
+      }
+      if (!reconciled) throw new Error("FEATURE_DELIVERY_MERGE_RECEIPT_PERSISTENCE_FAILED");
+      if (validationPolicy.validationMode === "protected_source") {
+        try {
+          if (!validationPolicy.repositoryId || !validationPolicy.policySha256 || !validationPolicy.baseSha) throw new Error("FEATURE_DELIVERY_SOURCE_RECEIPT_INVALID");
+          await recordFeatureDeliverySourceReviewEvidence({
+            owner: link.owner, repository: link.repository, repositoryId: validationPolicy.repositoryId, policySha256: validationPolicy.policySha256,
+            branch, defaultBranch: link.defaultBranch, baseSha: validationPolicy.baseSha, pullRequestNumber: number,
+            headSha: merged.head.sha, mergeCommitSha: merged.merge_commit_sha!, mergedAt: merged.merged_at, actor: request.authUser?.username ?? "owner",
+          });
+          reconciled = await getFeatureDelivery(projectId, parsed.data.deliveryId);
+        } catch {
+          throw new Error("FEATURE_DELIVERY_MERGE_RECEIPT_PERSISTENCE_FAILED");
+        }
+      }
+      const verification = await queueFindingVerificationForDelivery(env, projectId, parsed.data.deliveryId).catch(() => undefined);
+      const { branchDeleted, branchCleanupError } = await cleanupDeliveryBranch(client, link, branch, parsed.data.expectedHeadSha, parsed.data.deleteBranch);
       await finishWorkbenchMutation(auditId, "succeeded", started);
-      return successEnvelope({ repository: link.fullName, pullRequest: merged, delivery: reconciled, branchDeleted, branchCleanupError, verificationQueued: Boolean(verification) }, getRequestId(request));
+      return successEnvelope({ repository: link.fullName, validationPolicy, pullRequest: merged, delivery: reconciled, branchDeleted, branchCleanupError, verificationQueued: Boolean(verification) }, getRequestId(request));
     } catch (error) {
       const failure = integrationError(error); const deniedOutcome = failure.status === 403 ? "denied" : "failed";
-      if (auditId) await finishWorkbenchMutation(auditId, deniedOutcome, started, failure.code).catch(() => undefined);
+      if (auditId) await finishWorkbenchMutation(auditId, deniedOutcome, started, failure.code,
+        ["FEATURE_DELIVERY_MERGE_RECEIPT_PERSISTENCE_FAILED", "FEATURE_DELIVERY_MERGE_UNCONFIRMED"].includes(failure.code) ? "unknown" : undefined).catch(() => undefined);
       else await recordWorkbenchAudit({ link, actor: request.authUser?.username ?? "owner", toolName: "merge_pull_request", outcome: deniedOutcome, errorCode: failure.code, started }).catch(() => undefined);
       return reply.status(failure.status).send(errorEnvelope(failure.code, failure.message, getRequestId(request)));
     }
@@ -468,6 +496,8 @@ export const registerGiteaIntegrationRoutes = async (app: FastifyInstance, optio
       if (!delivery.spec.branch || delivery.approvalState !== "approved" || !["executing", "validating", "pull_request_open"].includes(delivery.spec.status)) throw new Error("FEATURE_DELIVERY_PROGRESS_FORBIDDEN");
       const link = await requireWorkbenchLink(projectId, false, delivery.spec.repositoryId); const client = getGiteaClient(env);
       const branch = assertProjectBrainBranch(delivery.spec.branch, link.defaultBranch); const head = await client.getBranch(link.owner, link.repository, branch);
+      const validationPolicy = await resolveDeliveryMergePolicy(env, client, link);
+      if (validationPolicy.validationMode === "protected_source") return successEnvelope({ validationPolicy, branch, headSha: head.commit.id, runs: [], successful: null, validationWorkflowRequired: false, delivery }, getRequestId(request));
       const response = await client.listActionRuns(link.owner, link.repository, { branch, headSha: head.commit.id, limit: 30 });
       assertSuccessfulActionRuns(response.workflow_runs, branch, head.commit.id);
       const run = successfulFullActionRun(response.workflow_runs, branch, head.commit.id);

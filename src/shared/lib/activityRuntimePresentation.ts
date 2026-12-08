@@ -1,4 +1,4 @@
-import type { RuntimeJob, RuntimeQueueState, RuntimeRunner } from "@/shared/api/portfolioTypes";
+import type { RunnerClaimDiagnosis, RuntimeJob, RuntimeQueueState, RuntimeRunner } from "@/shared/api/portfolioTypes";
 
 export const runtimeQueueLabel: Record<RuntimeQueueState, string> = {
   running: "Bezig",
@@ -120,10 +120,29 @@ const durationLabel = (minutes: number) => {
 export const runtimeJobTimingLabel = (job: RuntimeJob, now = Date.now()) => {
   const minutes = runtimeJobAgeMinutes(job, now);
   if (minutes === undefined) return undefined;
-  if (job.queueState === "runnable") return `Wacht ${durationLabel(minutes)}`;
-  if (job.queueState === "dependency-blocked") return `Geblokkeerd ${durationLabel(minutes)}`;
+  if (job.queueState === "runnable" || job.queueState === "dependency-blocked") {
+    const age = minutes < 1 ? "minder dan 1 min" : durationLabel(minutes);
+    return `Aangemaakt ${age} geleden`;
+  }
   if (job.queueState === "running") return `Bezig ${durationLabel(minutes)}`;
   return undefined;
+};
+
+export type RuntimeJobClaimPresentation = { label: string; detail: string; state: RunnerClaimDiagnosis["state"] };
+
+export const runtimeWaitLabel = (seconds: number) => seconds < 60 ? `${seconds} sec` : seconds < 3_600 ? `${Math.floor(seconds / 60)} min` : `${Math.floor(seconds / 3_600)}u ${Math.floor(seconds % 3_600 / 60)}m`;
+
+export const runtimeJobClaimPresentation = (diagnosis?: RunnerClaimDiagnosis): RuntimeJobClaimPresentation => {
+  if (!diagnosis) return { state: "unknown", label: "Oorzaak onbekend", detail: "Voor deze job is geen claimdiagnose beschikbaar. De ontbrekende diagnose bewijst geen runner- of labelblokkade." };
+  const wait = diagnosis.waitSeconds > 0 ? `Job wacht ${runtimeWaitLabel(diagnosis.waitSeconds)} sinds uitvoerbaar waargenomen` : "Waarnemingsduur nog onbekend.";
+  const claimableWait = diagnosis.claimableWaitSeconds > 0 ? `Geschikt en vrij ${runtimeWaitLabel(diagnosis.claimableWaitSeconds)}` : undefined;
+  switch (diagnosis.state) {
+    case "claimable": return { state: diagnosis.state, label: "Claimbaar", detail: ["Een compatibele vrije runner is beschikbaar.", wait, claimableWait].filter(Boolean).join(" ") };
+    case "capacity-wait": return { state: diagnosis.state, label: "Capaciteit bezet", detail: [diagnosis.compatibleRunnerNames.length ? `Compatibele runner(s): ${diagnosis.compatibleRunnerNames.join(", ")}; momenteel bezet.` : "Compatibele runners zijn momenteel bezet.", wait].join(" ") };
+    case "label-blocked": return { state: diagnosis.state, label: "Geen labelmatch", detail: [`Geen online runner past bij labels: ${diagnosis.requiredLabels.join(", ") || "geen labels gerapporteerd"}.`, wait].join(" ") };
+    case "polling-stalled": return { state: diagnosis.state, label: "Claim blijft uit", detail: ["Een compatibele vrije runner is beschikbaar, maar de job is nog niet geclaimd.", wait, claimableWait].filter(Boolean).join(" ") };
+    case "unknown": return { state: diagnosis.state, label: "Oorzaak onbekend", detail: `De runnerinventaris of queued-jobscan is onvolledig; er is geen betrouwbare oorzaak vastgesteld. ${wait}` };
+  }
 };
 
 export const runtimeRunnerCapacity = (runners: RuntimeRunner[]) => {

@@ -23,12 +23,13 @@
     "20260902000000_attention_provenance_cleanup",
     "20260902130000_autonomy_executor_heartbeat",
     "20260912190000_autonomous_operating_system_foundation",
-    "20260913090000_portfolio_project_pins"
+    "20260913090000_portfolio_project_pins",
+    "20261115000000_resource_efficiency_indexes"
   ],
   "hashes": {
-    "backend/prisma/schema.prisma": "732782755683059eb783c7b24e7c4e1e152ad7c05e6adfd247c35c2e4cb4e876",
+    "backend/prisma/schema.prisma": "8e3a6b9b8cd9a0b877a1a2c3c895c5e9f8e7828d20d77e4bde9b1fdcbac09c2a",
     "packages/contracts/index.js": "94076de904edfb58ae0457c1da536c9b75e71a08239ef318b0ed78f900803594",
-    "packages/contracts/index.d.ts": "a41e4e2ea6eec5187e00dc5978e3b1ab83233156154f9f613f06f9510ebf1c7f",
+    "packages/contracts/index.d.ts": "546b71504e46fa915cc1f2048f3def157764c2f00c92ac4444870483605f3fc5",
     "docs/openapi/projectbrain-v1.json": "03b028346617c694ec4723c89135cb97d3287bd22ed0f2e0620bd2869a84cef4"
   }
 }

@@ -1,11 +1,18 @@
 import type { AutonomyRoadmapItem, AutonomyState } from "../repositories/autonomyRepository.js";
+import { hasAutonomyDeliveryCompletionEvidence, type ProtectedSourceReviewEvidence } from "../repositories/autonomyCompletionEvidence.js";
 
 export type DeliveryRealitySignal = {
   itemId: string;
   deliveryId: string;
   status: string;
+  headSha?: string;
+  branch?: string;
+  baseBranch?: string;
   mergeCommitSha?: string;
-  validationEvidence?: string;
+  validationEvidence?: { provider?: string; conclusion?: string; headSha?: string };
+  sourceReviewEvidence?: ProtectedSourceReviewEvidence;
+  pullRequestNumber?: number;
+  mergedAt?: string;
   supersededBy?: string;
   externalUnavailable?: boolean;
   branchMissing?: boolean;
@@ -53,16 +60,40 @@ export const reconcileAutonomyPlan = (state: AutonomyState, signals: DeliveryRea
       changed = true;
       continue;
     }
-    const externallyComplete = terminalDelivery.has(signal.status) || Boolean(signal.mergeCommitSha && signal.validationEvidence);
+    const completionEvidence = {
+      status: signal.status,
+      headSha: signal.headSha,
+      branch: signal.branch,
+      baseBranch: signal.baseBranch,
+      validationEvidence: signal.validationEvidence,
+      sourceReviewEvidence: signal.sourceReviewEvidence,
+      pullRequest: { number: signal.pullRequestNumber, mergeCommitSha: signal.mergeCommitSha, mergedAt: signal.mergedAt },
+    };
+    const externallyComplete = hasAutonomyDeliveryCompletionEvidence(completionEvidence);
     if (externallyComplete) {
       item.status = "completed";
-      item.lastResult = `Delivery ${signal.deliveryId} was already merged and validated outside the current executor lease.`;
-      item.completionEvidence = [...new Set([...(item.completionEvidence ?? []), `delivery:${signal.deliveryId}`, ...(signal.mergeCommitSha ? [`merge:${signal.mergeCommitSha}`] : []), ...(signal.validationEvidence ? [signal.validationEvidence] : [])])];
+      item.lastResult = `Delivery ${signal.deliveryId} has an exact-head trusted merge receipt outside the current executor lease.`;
+      const proofReference = signal.sourceReviewEvidence?.policySha256 ?? signal.validationEvidence?.headSha;
+      item.completionEvidence = [...new Set([...(item.completionEvidence ?? []), `delivery:${signal.deliveryId}`, `gitea:auto:head:${signal.headSha}`, `gitea:auto:merge:${signal.mergeCommitSha}`, ...(proofReference ? [`gitea:auto:validation:${proofReference}`] : [])])];
       delete item.lastError;
+      delete item.waitingExternal;
       completedExternally.push(item.id);
       reasons.push(`${item.title} was preserved as completed from repository/delivery evidence.`);
       changed = true;
       if (next.activeLease?.itemId === item.id) delete next.activeLease;
+      continue;
+    }
+    if (terminalDelivery.has(signal.status)) {
+      const message = `Delivery ${signal.deliveryId} is merged but has no trusted exact-head completion receipt; it will not be retried or marked complete.`;
+      if (!item.waitingExternal || item.lastError !== message || item.status !== "pending") {
+        item.waitingExternal = true;
+        item.lastError = message;
+        item.status = "pending";
+        if (next.activeLease?.itemId === item.id) delete next.activeLease;
+        changed = true;
+      }
+      waitingItems.push(item.id);
+      reasons.push(`${item.title} is waiting for trusted merge-completion evidence.`);
       continue;
     }
     if (signal.externalUnavailable) {

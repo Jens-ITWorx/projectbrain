@@ -16,6 +16,8 @@ allowBuilds:
   prisma: true
 
 overrides:
+  '@modelcontextprotocol/sdk>cross-spawn': 7.1.0
+  'express>body-parser': 2.4.0
   caniuse-lite: ^1.0.30001799
   esbuild: 0.28.2
   hono: ^4.13.5

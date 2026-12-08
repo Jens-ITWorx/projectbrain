@@ -1,4 +1,4 @@
-import type { CreateGiteaRepositoryInput, GiteaActionJobList, GiteaActionRunnerList, GiteaActionRun, GiteaActionRunList, GiteaBranch, GiteaContent, GiteaIssue, GiteaIssueComment, GiteaLabel, GiteaPullRequest, GiteaRepository, GiteaSearchResult, GiteaWebhook } from "./types.js";
+import type { CreateGiteaRepositoryInput, GiteaActionJobList, GiteaActionRunnerList, GiteaActionRun, GiteaActionRunList, GiteaBranch, GiteaBranchProtection, GiteaContent, GiteaIssue, GiteaIssueComment, GiteaLabel, GiteaPullRequest, GiteaPullRequestReview, GiteaRepository, GiteaSearchResult, GiteaWebhook } from "./types.js";
 
 export class GiteaApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string) {
@@ -7,7 +7,6 @@ export class GiteaApiError extends Error {
 }
 
 type RequestOptions = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; query?: Record<string, string | number | undefined>; body?: unknown; allowEmptyResponse?: boolean };
-type GiteaBranchProtection = { enable_status_check?: boolean; status_check_contexts?: string[] };
 type GiteaCombinedStatus = { state?: string; statuses?: Array<{ context?: string; status?: string }> };
 
 import { GITEA_TESTED_MERGE_RANGE, giteaMergeCompatibility } from "./compatibility.js";
@@ -96,6 +95,25 @@ export class GiteaClient {
 
   getBranchProtection(owner: string, repository: string, branch: string) {
     return this.request<GiteaBranchProtection>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/branch_protections/${encodeURIComponent(branch)}`);
+  }
+
+  async listPullRequestReviews(owner: string, repository: string, number: number) {
+    const reviews: GiteaPullRequestReview[] = [];
+    const identities = new Set<number>();
+    for (let page = 1; page <= 11; page += 1) {
+      const batch = await this.request<GiteaPullRequestReview[]>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/pulls/${number}/reviews`, { query: { limit: 100, page } });
+      if (!Array.isArray(batch) || batch.length > 100) throw new GiteaApiError(502, "GITEA_REVIEW_INVALID", "Review pagination is invalid.");
+      // Servers may clamp the requested limit. Only an empty page proves
+      // exhaustion; a short page must not hide an outstanding blocking review.
+      if (batch.length === 0) return reviews;
+      if (reviews.length + batch.length > 500) throw new GiteaApiError(502, "GITEA_REVIEW_TRUNCATED", "Review history exceeds the bounded verification window.");
+      for (const review of batch) {
+        if (!review || !Number.isSafeInteger(review.id) || review.id <= 0 || identities.has(review.id)) throw new GiteaApiError(502, "GITEA_REVIEW_INVALID", "Review pagination returned invalid or repeated identities.");
+        identities.add(review.id);
+      }
+      reviews.push(...batch);
+    }
+    throw new GiteaApiError(502, "GITEA_REVIEW_TRUNCATED", "Review pagination did not reach a complete bounded result.");
   }
 
   getCombinedCommitStatus(owner: string, repository: string, sha: string) {

@@ -2,8 +2,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { loadEnv } from "../src/config/env.js";
 import { prisma } from "../src/db/prisma.js";
 import { createProject } from "../src/repositories/projectsRepository.js";
-import { reconcilePortfolioRepositories } from "../src/services/portfolioControlPlane.js";
+import { reconcilePortfolioRepositories, refreshPortfolioCatalog } from "../src/services/portfolioControlPlane.js";
 import { PROJECT_REPOSITORY_PROVISION_ACTION, provisionProjectRepository } from "../src/services/projectRepositoryProvisioning.js";
+import { syncGitSources } from "../src/services/gitSourceSync.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
@@ -148,5 +149,84 @@ databaseDescribe("bidirectional ProjectBrain and Gitea repository sync", () => {
     expect(await prisma.externalOperation.count({ where: { projectId: project.id, action: PROJECT_REPOSITORY_PROVISION_ACTION, status: "failed" } })).toBe(1);
     expect(await prisma.externalOperation.count({ where: { projectId: project.id, action: PROJECT_REPOSITORY_PROVISION_ACTION, status: "succeeded" } })).toBe(1);
     expect(await prisma.giteaRepositoryLink.count({ where: { projectId: project.id } })).toBe(1);
+  }, 15_000);
+  it("does not rewrite unchanged catalog rows and marks missing repositories unavailable by presence", async () => {
+    const names = [`catalog-a-${Date.now().toString(36)}`, `catalog-b-${Date.now().toString(36)}`];
+    const payload = (name: string, index: number) => ({ ...repositoryPayload(name), id: 900_000 + index });
+    let inventory = names.map(payload);
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("/api/v1/user/repos")) {
+        const page = new URL(url).searchParams.get("page");
+        return new Response(JSON.stringify(page === "1" ? inventory : []), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response(JSON.stringify({ message: "not found" }), { status: 404, headers: { "content-type": "application/json" } });
+    }));
+    const rows = () => prisma.portfolioRepository.findMany({ where: { owner, repository: { in: names } }, orderBy: { repository: "asc" } });
+
+    await refreshPortfolioCatalog(env());
+    const first = await rows();
+    expect(first.map((row) => row.status)).toEqual(["discovered", "discovered"]);
+
+    await refreshPortfolioCatalog(env());
+    const second = await rows();
+    expect(second.map((row) => row.updatedAt.getTime())).toEqual(first.map((row) => row.updatedAt.getTime()));
+
+    inventory = [payload(names[0]!, 0)];
+    await refreshPortfolioCatalog(env());
+    expect((await rows()).map((row) => row.status)).toEqual(["discovered", "unavailable"]);
+
+    inventory = names.map(payload);
+    await refreshPortfolioCatalog(env());
+    expect((await rows()).map((row) => row.status)).toEqual(["discovered", "discovered"]);
+  }, 15_000);
+  it("skips unchanged git source syncs and never refetches or rewrites unchanged documents", async () => {
+    const slug = `git-sources-${Date.now().toString(36)}`;
+    const repo = `sources-${Date.now().toString(36)}`;
+    createdProjectSlugs.push(slug);
+    await createProject({ id: slug, name: "Git sources proof", description: "Verifies incremental git source sync.", primaryGoal: "Sync only changes" });
+    const project = await prisma.project.findUniqueOrThrow({ where: { slug } });
+    const link = await prisma.giteaRepositoryLink.create({ data: { projectId: project.id, owner, repository: repo, defaultBranch: "main", linkedBy: "database:git-source-proof", syncStatus: "ready" } });
+    const files: Record<string, { sha: string; text: string }> = { "README.md": { sha: "a1", text: "# Readme" }, "AGENTS.md": { sha: "b1", text: "Agents" } };
+    let head = "commit-1";
+    const fileRequests: string[] = [];
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input instanceof Request ? input.url : input));
+      const base = `/api/v1/repos/${owner}/${repo}`;
+      if (url.pathname === `${base}/branches/main`) return json({ name: "main", commit: { id: head } });
+      if (url.pathname === `${base}/contents`) return json(Object.entries(files).map(([path, file]) => ({ type: "file", path, name: path, sha: file.sha, size: file.text.length, html_url: `https://gitea.example.com/${repo}/${path}` })));
+      const path = decodeURIComponent(url.pathname.slice(`${base}/contents/`.length));
+      if (files[path]) {
+        fileRequests.push(path);
+        return json({ type: "file", path, name: path, sha: files[path]!.sha, size: files[path]!.text.length, html_url: `https://gitea.example.com/${repo}/${path}`, content: Buffer.from(files[path]!.text).toString("base64") });
+      }
+      return new Response(JSON.stringify({ message: "not found" }), { status: 404, headers: { "content-type": "application/json" } });
+    }));
+    const rows = () => prisma.projectSource.findMany({ where: { repositoryLinkId: link.id }, orderBy: { path: "asc" } });
+
+    expect(await syncGitSources(env(), { repositoryLinkId: link.id })).toMatchObject({ created: 2, updated: 0, errors: [] });
+    expect(fileRequests).toHaveLength(2);
+    const first = await rows();
+
+    expect(await syncGitSources(env(), { repositoryLinkId: link.id })).toMatchObject({ created: 0, updated: 0, errors: [] });
+    expect(fileRequests).toHaveLength(2);
+    expect((await rows()).map((row) => row.updatedAt.getTime())).toEqual(first.map((row) => row.updatedAt.getTime()));
+
+    head = "commit-2";
+    files["README.md"] = { sha: "a2", text: "# Readme v2" };
+    expect(await syncGitSources(env(), { repositoryLinkId: link.id })).toMatchObject({ created: 0, updated: 1, errors: [] });
+    // Only the changed file is fetched; AGENTS.md is recognised from its directory sha.
+    expect(fileRequests).toEqual(["README.md", "AGENTS.md", "README.md"]);
+    const third = await rows();
+    expect(third.map((row) => [row.path, row.content, row.commitSha, row.status])).toEqual([
+      ["AGENTS.md", "Agents", "commit-2", "processed"],
+      ["README.md", "# Readme v2", "commit-2", "processed"],
+    ]);
+
+    delete files["AGENTS.md"];
+    head = "commit-3";
+    expect(await syncGitSources(env(), { repositoryLinkId: link.id })).toMatchObject({ archived: 1, errors: [] });
+    expect((await rows()).map((row) => [row.path, row.status])).toEqual([["AGENTS.md", "archived"], ["README.md", "processed"]]);
   }, 15_000);
 });

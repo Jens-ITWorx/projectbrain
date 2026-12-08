@@ -26,6 +26,16 @@ export type GiteaWorkspace = {
   link: GiteaRepositoryLink; path: string; ref: string; entries: GiteaTreeEntry[]; branches: GiteaBranch[]; pullRequests: GiteaPullRequest[];
 };
 export type GiteaFile = { path: string; ref: string; sha: string; size: number; content: string; htmlUrl?: string };
+export type GiteaValidationSyncResult = {
+  delivery: FeatureDelivery;
+  validationPolicy?: { validationMode: "ci_v1" | "protected_source"; repositoryId?: number; policySha256?: string; defaultBranch?: string };
+  branch?: string;
+  headSha?: string;
+  run?: { id: number; run_number: number; html_url: string; path: string; head_branch: string; head_sha: string; status: string; conclusion: string | null };
+  runs?: Array<{ id: number; run_number: number; html_url: string; path: string; head_branch: string; head_sha: string; status: string; conclusion: string | null }>;
+  successful?: boolean | null;
+  validationWorkflowRequired?: boolean;
+};
 
 export const giteaApi = {
   status: async () => (await httpClient.get<GiteaStatus>("/api/integrations/gitea/status")).data,
@@ -46,7 +56,7 @@ export const giteaApi = {
   createBranch: async (projectId: string, deliveryId: string, branch: string, sourceBranch?: string, repositoryId?: string) => (await httpClient.post<{ branch: GiteaBranch; repository: string; delivery: FeatureDelivery }>(`/api/projects/${encodeURIComponent(projectId)}/gitea/branches`, { deliveryId, branch, sourceBranch, repositoryId })).data,
   saveFile: async (projectId: string, input: { deliveryId: string; branch: string; path: string; content: string; message: string; expectedSha?: string }) => (await httpClient.put<{ repository: string; branch: string; path: string; action: "created" | "updated"; delivery: FeatureDelivery }>(`/api/projects/${encodeURIComponent(projectId)}/gitea/file`, input)).data,
   deleteFile: async (projectId: string, input: { deliveryId: string; branch: string; path: string; message: string; expectedSha: string }) => (await httpClient.delete<{ repository: string; branch: string; path: string; delivery: FeatureDelivery }>(`/api/projects/${encodeURIComponent(projectId)}/gitea/file`, { body: input })).data,
-  syncValidation: async (projectId: string, deliveryId: string) => (await httpClient.post<{ delivery: FeatureDelivery }>(`/api/projects/${encodeURIComponent(projectId)}/feature-deliveries/${encodeURIComponent(deliveryId)}/validation/sync`, {})).data,
+  syncValidation: async (projectId: string, deliveryId: string) => (await httpClient.post<GiteaValidationSyncResult>(`/api/projects/${encodeURIComponent(projectId)}/feature-deliveries/${encodeURIComponent(deliveryId)}/validation/sync`, {})).data,
   createPullRequest: async (projectId: string, input: { deliveryId: string; branch: string; title: string; body: string }) => (await httpClient.post<{ repository: string; pullRequest: GiteaPullRequest; delivery: FeatureDelivery }>(`/api/projects/${encodeURIComponent(projectId)}/gitea/pull-requests`, input)).data,
   mergePullRequest: async (projectId: string, number: number, input: { deliveryId: string; expectedHeadSha: string; method?: "merge" | "rebase" | "rebase-merge" | "squash" | "fast-forward-only"; deleteBranch?: boolean }) => (await httpClient.post<{ repository: string; pullRequest: GiteaPullRequest; delivery: FeatureDelivery; branchDeleted: boolean; branchCleanupError?: string; verificationQueued: boolean }>(`/api/projects/${encodeURIComponent(projectId)}/gitea/pull-requests/${number}/merge`, input)).data,
   reconcileDelivery: async (projectId: string, deliveryId: string) => (await httpClient.post<{ delivery: FeatureDelivery; pullRequest: GiteaPullRequest }>(`/api/projects/${encodeURIComponent(projectId)}/feature-deliveries/${encodeURIComponent(deliveryId)}/reconcile`, {})).data,

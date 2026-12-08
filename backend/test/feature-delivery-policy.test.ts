@@ -29,7 +29,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("../src/db/prisma.js", () => ({ prisma: mocks.prisma }));
 vi.mock("../src/repositories/initiativesRepository.js", () => ({ createInitiativeForProject: mocks.createInitiativeForProject }));
 
-import { createFeatureDelivery, startFeatureDelivery, recordFeatureDeliveryActionValidation, reportedValidationResult, type FeatureDeliveryInput } from "../src/repositories/featureDeliveryRepository.js";
+import { createFeatureDelivery, startFeatureDelivery, recordFeatureDeliveryActionValidation, recordFeatureDeliveryProgress, getFeatureDelivery, reportedValidationResult, type FeatureDeliveryInput } from "../src/repositories/featureDeliveryRepository.js";
 
 const baseInput = (riskLevel: FeatureDeliveryInput["riskLevel"]): FeatureDeliveryInput => ({
   title: "Intent-first onboarding",
@@ -150,6 +150,32 @@ describe("feature delivery risk authorization", () => {
 });
 
 describe("Actions evidence scope", () => {
+  it("never presents head A evidence as current after the delivery advances to B", async () => {
+    const validation = { id: "validation-a", command: "Gitea Actions: managed-validation.yml", status: DeliveryValidationStatus.passed,
+      provider: "gitea_actions", headSha: "a".repeat(40), externalRunId: "12", externalUrl: "https://example.test/runs/12",
+      checkName: "run-12", summary: "managed-validation.yml", createdAt: new Date("2026-10-19T00:00:00Z"), verifiedAt: new Date("2026-10-19T00:00:00Z") };
+    const run = { id: "run-1", headSha: "a".repeat(40), changes: [], validations: [validation] };
+    const current = { ...plan(ApprovalState.approved, DeliveryStatus.validating), runs: [run] };
+    mocks.prisma.deliveryPlan.findFirst.mockResolvedValue(current);
+    expect((await getFeatureDelivery("projectbrain", "delivery-1")).spec.validationEvidence?.headSha).toBe(run.headSha);
+    run.headSha = "b".repeat(40);
+    const refreshed = await getFeatureDelivery("projectbrain", "delivery-1");
+    expect(refreshed.spec.validationEvidence).toBeUndefined();
+    expect(run.validations).toEqual([validation]);
+  });
+
+  it("retains history and binds a local report to the observed head", async () => {
+    const current = { ...plan(ApprovalState.approved, DeliveryStatus.executing),
+      runs: [{ id: "run-1", headSha: "a".repeat(40), validations: [], changes: [] }] };
+    mocks.prisma.deliveryPlan.findFirst.mockResolvedValue(current);
+    mocks.tx.deliveryPlan.update.mockResolvedValue(current);
+    await recordFeatureDeliveryProgress("projectbrain", "delivery-1", {
+      headSha: "b".repeat(40), readyForReview: true,
+      validationResults: [{ command: "local contract tests", status: "passed" }],
+    });
+    expect(mocks.tx.deliveryValidation.deleteMany).not.toHaveBeenCalled();
+    expect(mocks.tx.deliveryValidation.create).toHaveBeenCalledWith({ data: expect.objectContaining({ headSha: "b".repeat(40), provider: null, command: "local contract tests" }) });
+  });
   it("records only the observed workflow, preserving separately reported checks", async () => {
     const current = { ...plan(ApprovalState.approved, DeliveryStatus.validating),
       validationCommandsJson: ["dotnet test", "CI / build-test (pull_request)", "Live disposable provider smoke"],
@@ -165,7 +191,7 @@ describe("Actions evidence scope", () => {
     expect(mocks.tx.deliveryValidation.create).toHaveBeenCalledWith({ data: expect.objectContaining({
       command: "Gitea Actions: managed-validation.yml@refs/heads/chatgpt/work", status: "passed", headSha: "a".repeat(40),
     }) });
-    expect(mocks.tx.deliveryValidation.deleteMany).toHaveBeenCalledWith({ where: { deliveryRunId: "run-1", provider: "gitea_actions" } });
+    expect(mocks.tx.deliveryValidation.deleteMany).not.toHaveBeenCalled();
   });
 
   it.each(["CI / build-test (pull_request)", "Live provider smoke", "dotnet test"])("does not present legacy inferred %s as execution", (command) => {

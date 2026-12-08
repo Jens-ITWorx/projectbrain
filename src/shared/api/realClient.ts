@@ -784,8 +784,8 @@ export const realClient = {
   health: healthApi,
   operatingSystem: operatingSystemApi,
   portfolio: {
-    getControlPlane: () => httpClient.get<PortfolioControlPlane>(apiPaths.portfolioControlPlane),
-    getRuntime: () => httpClient.get<PortfolioRuntime>(apiPaths.portfolioRuntime),
+    getControlPlane: () => httpClient.sharedGet<PortfolioControlPlane>(apiPaths.portfolioControlPlane),
+    getRuntime: () => httpClient.sharedGet<PortfolioRuntime>(apiPaths.portfolioRuntime),
     syncSources: () => httpClient.post<GitSourceSyncResult>(apiPaths.portfolioSourceSync, {}),
     listRepositories: () => httpClient.get<PortfolioRepositoryRecord[]>(apiPaths.portfolioRepositories),
     reconcile: (request: { dryRun: boolean; repositoryFullNames?: string[] }) =>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Initiative, ReviewQueueItem } from "@/shared/lib/model";
-import { getProjectAttentionSummary } from "@/shared/lib/projectAttention";
+import { getCurrentProjectHumanBlocker, getProjectAttentionSummary } from "@/shared/lib/projectAttention";
 
 const initiative = (approvalState: string, status: Initiative["status"] = "proposed"): Initiative => ({
   id: `${approvalState}-${status}`,
@@ -32,6 +32,12 @@ const review = (approvalState: string, reviewStatus?: string) => ({
 }) as ReviewQueueItem & { reviewStatus?: string };
 
 describe("project attention", () => {
+  it("does not carry an Auto Mode human blocker across project changes", () => {
+    const previousProject = { projectId: "project-a", state: { blocker: { kind: "human", reason: "Choose a recovery action" } } };
+    expect(getCurrentProjectHumanBlocker(previousProject, "project-b")).toBeUndefined();
+    expect(getCurrentProjectHumanBlocker(previousProject, "project-a")?.reason).toBe("Choose a recovery action");
+  });
+
   it("contains only unresolved, actionable records", () => {
     const result = getProjectAttentionSummary({
       initiatives: [

@@ -7,7 +7,7 @@ import { enqueueAutonomyTask } from "../services/autonomyAssignments.js";
 import { claimAutonomyWork } from "../services/autonomyRuntimeControl.js";
 import { reconcileRepositoryAutonomyRoadmap } from "../services/repositoryAutonomy.js";
 import { syncGitSources } from "../services/gitSourceSync.js";
-import { reconcileGiteaAutonomyExecution } from "../services/giteaAutonomyExecution.js";
+import { reconcileGiteaAutonomyExecution, readReconciledAutonomyState } from "../services/giteaAutonomyExecution.js";
 import { getRequestId } from "../plugins/requestId.js";
 import { errorEnvelope, successEnvelope } from "../utils/envelope.js";
 
@@ -100,7 +100,7 @@ export const registerAutonomyRoutes = async (app: FastifyInstance, options: { da
     try {
       if (env) {
         try {
-          return successEnvelope((await reconcileGiteaAutonomyExecution(env, parsed.projectId, "system:autonomy-read")).state, getRequestId(request));
+          return successEnvelope(await readReconciledAutonomyState(env, parsed.projectId, "system:autonomy-read"), getRequestId(request));
         } catch (error) {
           request.log.warn({ error }, "Gitea Auto execution reconciliation failed during state read; returning durable controller state");
         }

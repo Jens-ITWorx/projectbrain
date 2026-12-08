@@ -8,7 +8,7 @@ import { evaluateRunnerClaimHealth } from "../services/runnerClaimHealth.js";
 import { compactAutonomyState, recordAutonomyExecutorHeartbeat, touchAutonomyExecutorHeartbeat } from "../services/autonomyRuntime.js";
 import { syncGitSources } from "../services/gitSourceSync.js";
 import { reconcileRepositoryAutonomyRoadmap } from "../services/repositoryAutonomy.js";
-import { reconcileGiteaAutonomyExecution } from "../services/giteaAutonomyExecution.js";
+import { reconcileGiteaAutonomyExecution, readReconciledAutonomyState } from "../services/giteaAutonomyExecution.js";
 import { createProjectBrainMcpServer as createBaseProjectBrainMcpServer } from "./server.js";
 
 const result = (data: Record<string, unknown>, text: string) => ({
@@ -202,7 +202,7 @@ export const createProjectBrainMcpServer = (env: AppEnv, actor: string) => {
   }, async ({ project_id, view, item_limit, event_limit }) => {
     let state = await getAutonomyState(project_id);
     try {
-      state = (await reconcileGiteaAutonomyExecution(env, project_id, "system:mcp-auto-read")).state;
+      state = await readReconciledAutonomyState(env, project_id, "system:mcp-auto-read");
     } catch {
       // Durable ProjectBrain state remains readable during a transient Gitea read failure.
     }

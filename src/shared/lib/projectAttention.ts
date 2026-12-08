@@ -19,6 +19,9 @@ export const getReviewAttentionReason = (item: ReviewItemWithRuntimeStatus) => {
   return "Bevestiging nodig voordat dit voorstel als blijvende projectwaarheid wordt gebruikt.";
 };
 
+export const getCurrentProjectHumanBlocker = (autoState: { projectId: string; state: { blocker?: { kind: string; reason: string } | null } } | undefined, projectId: string | undefined) =>
+  autoState?.projectId === projectId && autoState.state.blocker?.kind === "human" ? autoState.state.blocker : undefined;
+
 export const getInitiativeAttentionReason = (initiative: Initiative) =>
   initiative.approvalState === "blocked"
     ? "Herstelkeuze nodig: ProjectBrain kan deze opdracht niet veilig zelfstandig vervolgen."

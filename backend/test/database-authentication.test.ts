@@ -53,6 +53,7 @@ databaseDescribe("database authentication persistence", () => {
   });
 
   afterAll(async () => {
+    await prisma.project.deleteMany({ where: { slug: "catalogue-scope-unassigned" } });
     await prisma.oidcLoginAttempt.deleteMany({ where: { user: { username: { in: ["database-owner", "database-member"] } } } });
     await prisma.externalIdentity.deleteMany({ where: { user: { username: { in: ["database-owner", "database-member"] } } } });
     const markedTasks = await prisma.codexTask.findMany({ where: { goal: "Execute the database core-loop proof" }, select: { id: true } });
@@ -165,8 +166,20 @@ databaseDescribe("database authentication persistence", () => {
   it("returns 403 until a member receives project access", async () => {
     const app = await buildApp({ env: testEnv() });
     const member = await prisma.user.create({ data: { username: "database-member", passwordHash: await hashPassword("database-member-password"), role: "member" } });
+    await prisma.project.create({ data: {
+      slug: "catalogue-scope-unassigned",
+      name: "Unassigned catalogue fixture",
+      description: "Synthetic project without a grant to the catalogue reader.",
+      domain: "test",
+      health: 100,
+      healthStatus: "healthy",
+    } });
     const session = await createSession(testEnv(), { id: member.id, username: member.username, role: "member", credentialVersion: member.credentialVersion });
     const cookie = `projectbrain_session=${app.signCookie(session.token)}`;
+    const list = () => app.inject({ method: "GET", url: "/api/projects", headers: { cookie } });
+    const unassigned = await list();
+    expect(unassigned.statusCode).toBe(200);
+    expect(unassigned.json().data).toEqual([]);
 
     const projectCreateDenied = await app.inject({
       method: "POST",
@@ -183,11 +196,18 @@ databaseDescribe("database authentication persistence", () => {
 
     const project = await prisma.project.findUniqueOrThrow({ where: { slug: "widefrog" } });
     await prisma.projectMembership.create({ data: { projectId: project.id, userId: member.id, role: "reader" } });
+    const listed = await list();
+    expect(listed.statusCode).toBe(200);
+    expect(listed.json().data.map((entry: { id: string }) => entry.id)).toEqual(["widefrog"]);
     const allowed = await app.inject({ method: "GET", url: "/api/projects/widefrog", headers: { cookie } });
     expect(allowed.statusCode).toBe(200);
+    const evidence = await app.inject({ method: "GET", url: "/api/projects/widefrog/evidence", headers: { cookie } });
+    expect(evidence.statusCode).toBe(200);
 
     const writeDenied = await app.inject({ method: "PATCH", url: "/api/projects/widefrog", headers: { cookie, "x-csrf-token": session.csrfToken }, payload: { name: "Forbidden update" } });
     expect(writeDenied.statusCode).toBe(403);
+    await prisma.projectMembership.delete({ where: { projectId_userId: { projectId: project.id, userId: member.id } } });
+    expect((await list()).json().data).toEqual([]);
     await app.close();
   });
 

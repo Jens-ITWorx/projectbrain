@@ -26,7 +26,15 @@ const reconcileKnownDeliveryReality = async (state: AutonomyState, projectSlug: 
   const signals = (await Promise.all(items.map(async (item): Promise<DeliveryRealitySignal | undefined> => {
     try {
       const delivery = await getFeatureDelivery(projectSlug, item.deliveryId!);
-      return { itemId: item.id, deliveryId: delivery.id, status: delivery.spec.status, mergeCommitSha: delivery.spec.pullRequest?.mergeCommitSha, validationEvidence: delivery.spec.validationEvidence?.headSha, ...(delivery.spec.status === "superseded" ? { supersededBy: delivery.spec.reviewFeedback ?? "replacement delivery" } : {}) };
+      return {
+        itemId: item.id, deliveryId: delivery.id, status: delivery.spec.status, headSha: delivery.spec.headSha,
+        branch: delivery.spec.branch, baseBranch: delivery.spec.baseBranch,
+        mergeCommitSha: delivery.spec.pullRequest?.mergeCommitSha, pullRequestNumber: delivery.spec.pullRequest?.number,
+        mergedAt: delivery.spec.pullRequest?.mergedAt,
+        ...(delivery.spec.validationEvidence ? { validationEvidence: delivery.spec.validationEvidence } : {}),
+        ...(delivery.spec.sourceReviewEvidence ? { sourceReviewEvidence: delivery.spec.sourceReviewEvidence } : {}),
+        ...(delivery.spec.status === "superseded" ? { supersededBy: delivery.spec.reviewFeedback ?? "replacement delivery" } : {}),
+      };
     } catch (error) {
       const code = error instanceof Error ? error.message : "DELIVERY_READ_FAILED";
       if (code === "FEATURE_DELIVERY_NOT_FOUND") return { itemId: item.id, deliveryId: item.deliveryId!, status: "missing", branchMissing: true };

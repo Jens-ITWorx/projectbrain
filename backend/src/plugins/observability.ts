@@ -10,12 +10,14 @@ declare module "fastify" {
 
 type RouteMetric = { count: number; errors: number; durationMs: number; maxDurationMs: number };
 const routeMetrics = new Map<string, RouteMetric>();
+const QUIET_ROUTES = new Set(["/api/health", "/api/system/readiness", "/api/metrics"]);
 
 const safeSegment = (value: unknown): string | undefined =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : undefined;
 
+// Unmatched requests (404s, scanners) share one label so the metrics map stays bounded.
 const routeLabel = (request: FastifyRequest): string =>
-  (request.routeOptions?.url ?? request.url.split("?")[0] ?? "unknown").replaceAll('"', "");
+  (request.routeOptions?.url ?? "unmatched").replaceAll('"', "");
 
 export const observabilityPlugin = async (app: FastifyInstance) => {
   app.addHook("onRequest", async (request) => {
@@ -35,7 +37,10 @@ export const observabilityPlugin = async (app: FastifyInstance) => {
     current.maxDurationMs = Math.max(current.maxDurationMs, durationMs);
     routeMetrics.set(key, current);
     const params = request.params as { projectId?: unknown } | undefined;
-    request.log.info({
+    // Health probes arrive every few seconds from Docker; keep them out of the
+    // info log so the log volume reflects real traffic.
+    const log = QUIET_ROUTES.has(route) && reply.statusCode < 400 ? request.log.debug.bind(request.log) : request.log.info.bind(request.log);
+    log({
       event: "http_request_completed",
       requestId: request.requestId,
       operationId: request.operationId,

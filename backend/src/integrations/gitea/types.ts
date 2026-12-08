@@ -45,14 +45,36 @@ export type GiteaPullRequest = {
   merge_commit_sha?: string;
   created_at: string;
   updated_at: string;
-  head: { ref: string; sha: string };
-  base: { ref: string; sha: string };
+  head: { ref: string; sha: string; label?: string; repo?: { id: number } };
+  base: { ref: string; sha: string; repo?: { id: number } };
 };
 
 export type GiteaBranch = {
   name: string;
   commit: { id: string; message?: string; timestamp?: string };
   protected: boolean;
+};
+
+export type GiteaBranchProtection = {
+  branch_name?: string;
+  enable_push?: boolean;
+  enable_force_push?: boolean;
+  enable_status_check?: boolean;
+  status_check_contexts?: string[];
+  enable_push_whitelist?: boolean;
+  enable_force_push_allowlist?: boolean;
+  enable_bypass_allowlist?: boolean;
+  required_approvals?: number;
+  block_on_rejected_reviews?: boolean;
+  block_on_outdated_branch?: boolean;
+};
+
+export type GiteaPullRequestReview = {
+  id: number;
+  state: string;
+  commit_id: string;
+  submitted_at: string;
+  user?: { login?: string } | null;
 };
 
 export type GiteaSearchResult = {

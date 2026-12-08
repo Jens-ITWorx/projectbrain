@@ -132,7 +132,7 @@ if (exists(dockerComposePath)) {
   if (!compose.includes("PROJECTBRAIN_DATA_SOURCE")) fail.push("docker-compose.yml does not configure PROJECTBRAIN_DATA_SOURCE.");
   if (!compose.includes("VITE_PROJECTBRAIN_CLIENT_MODE")) warn.push("docker-compose.yml does not pass VITE_PROJECTBRAIN_CLIENT_MODE to frontend build args.");
   if (!compose.includes("PROJECTBRAIN_SEED_ON_START")) warn.push("docker-compose.yml does not expose PROJECTBRAIN_SEED_ON_START.");
-  if (!compose.includes("/api/system/readiness")) fail.push("docker-compose.yml does not healthcheck /api/system/readiness.");
+  if (!/fetch\('http:\/\/127\.0\.0\.1:4000\/api\/(health|system\/readiness)'\)/.test(compose)) fail.push("docker-compose.yml does not healthcheck the API (/api/health or /api/system/readiness).");
   if (!compose.includes("condition: service_healthy")) fail.push("docker-compose.yml does not wait for healthy backend before frontend startup.");
 } else {
   fail.push("Missing docker-compose.yml.");
@@ -142,7 +142,8 @@ if (exists(backendDockerfilePath)) {
   const dockerfile = read(backendDockerfilePath);
   if (!dockerfile.includes("prisma:generate")) fail.push("Backend Dockerfile does not run prisma:generate during build.");
   if (!dockerfile.includes("docker-entrypoint.sh")) fail.push("Backend Dockerfile does not use the database-aware docker entrypoint.");
-  if (!dockerfile.includes("/api/system/readiness")) fail.push("Backend Dockerfile does not expose a system readiness healthcheck.");
+  // Docker liveness uses the DB-free /api/health probe; full readiness stays an on-demand endpoint.
+  if (!/HEALTHCHECK.*\/api\/(health|system\/readiness)/.test(dockerfile)) fail.push("Backend Dockerfile does not expose an API healthcheck.");
   if (!dockerfile.includes("apk add --no-cache") || !dockerfile.includes("openssl")) fail.push("Backend Dockerfile does not install OpenSSL; Prisma migrations fail at runtime on Alpine without it.");
   if (!dockerfile.includes("libc6-compat")) fail.push("Backend Dockerfile does not install libc6-compat for native engine compatibility on Alpine.");
 } else {

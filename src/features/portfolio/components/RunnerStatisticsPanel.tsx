@@ -1,13 +1,14 @@
+import { useEffect, useState } from "react";
 import { Activity, Clock3, Cpu, HardDrive, Server } from "lucide-react";
 import { Badge } from "@/components/ui";
 import type { PortfolioRunnerStatistics } from "@/shared/api/portfolioTypes";
-import { formatRunnerBytes, formatRunnerDuration, runnerStatisticsCoverageLabel, runnerStatisticsFreshnessLabel, runnerStatisticsSparklinePath } from "@/shared/lib/runnerStatisticsPresentation";
+import { classifySnapshotFreshness, formatRunnerBytes, formatRunnerDuration, runnerStatisticsCoverageLabel, runnerStatisticsFreshnessLabel, runnerStatisticsSparklinePath } from "@/shared/lib/runnerStatisticsPresentation";
 
 const timestamp = (value: string | null | undefined) => value && Number.isFinite(Date.parse(value))
   ? new Date(value).toLocaleString("nl-BE")
   : "?";
 
-const statusVariant = (status: PortfolioRunnerStatistics["appOps"]["status"]) => status === "healthy" ? "secondary" : status === "degraded" || status === "not_configured" ? "outline" : "destructive";
+const statusVariant = (status: PortfolioRunnerStatistics["appOps"]["status"], freshness: "current" | "last-known" | "unknown") => status === "unavailable" ? "destructive" : freshness === "last-known" || freshness === "unknown" ? "outline" : status === "healthy" ? "secondary" : status === "degraded" || status === "not_configured" ? "outline" : "destructive";
 
 const Sparkline = ({ label, points, suffix }: { label: string; points: string | null; suffix?: string }) => <div className="rounded-lg border bg-background p-3">
   <p className="text-xs font-medium">{label}</p>
@@ -17,8 +18,16 @@ const Sparkline = ({ label, points, suffix }: { label: string; points: string | 
 </div>;
 
 export const RunnerStatisticsPanel = ({ statistics }: { statistics: PortfolioRunnerStatistics }) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const update = () => { if (document.visibilityState === "visible") setNow(Date.now()); };
+    const timer = window.setInterval(update, 15_000);
+    document.addEventListener("visibilitychange", update);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", update); };
+  }, []);
   const { appOps, appOpsSource, appOpsWarning, giteaFallback } = statistics;
-  const authoritative = appOps.status === "healthy" || appOps.status === "degraded";
+  const appOpsFreshness = classifySnapshotFreshness({ generatedAt: appOps.generatedAt, failed: appOps.status === "unavailable", notConfigured: appOps.status === "not_configured" }, now);
+  const authoritative = (appOps.status === "healthy" || appOps.status === "degraded") && appOpsFreshness === "current";
   const metrics = [
     { id: "activeJobs" as const, label: "Actieve jobs" },
     { id: "queuedJobs" as const, label: "Jobs in wachtrij" },
@@ -30,7 +39,7 @@ export const RunnerStatisticsPanel = ({ statistics }: { statistics: PortfolioRun
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h3 id="runner-statistics-heading" className="flex items-center gap-2 font-semibold"><Activity size={17} />ITWorx CI-profielen</h3>
         <p className="mt-1 text-xs text-muted-foreground">Profielstatistieken komen uit de alleen-lezen AppOps-bron. Gitea blijft een aparte, begrensde waarneming.</p></div>
-      <Badge variant={statusVariant(appOps.status)}>{appOps.status === "healthy" ? "AppOps live" : appOps.status === "degraded" ? "AppOps gedeeltelijk" : appOps.status === "not_configured" ? "AppOps niet gekoppeld" : "AppOps onbeschikbaar"}</Badge>
+      <Badge variant={statusVariant(appOps.status, appOpsFreshness)}>{appOps.status === "unavailable" ? "AppOps onbeschikbaar" : appOps.status === "healthy" && appOpsFreshness === "current" ? "AppOps live" : appOps.status === "degraded" && appOpsFreshness === "current" ? "AppOps gedeeltelijk" : appOpsFreshness === "last-known" ? "AppOps laatst bekend" : appOpsFreshness === "unknown" && (appOps.status === "healthy" || appOps.status === "degraded") ? "AppOps tijdstip onbekend" : appOps.status === "not_configured" ? (appOpsSource === "appops" ? "CI-profielen nog niet actief" : "AppOps niet gekoppeld") : "AppOps onbeschikbaar"}</Badge>
     </div>
 
     {appOpsWarning ? <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">{appOpsWarning}</p> : null}

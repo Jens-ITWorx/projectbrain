@@ -631,6 +631,7 @@ model DeliveryPlan {
   @@unique([projectId, slug])
   @@index([projectId, status])
   @@index([projectId, updatedAt])
+  @@index([status, updatedAt])
 }
 
 model DeliveryRun {
@@ -728,6 +729,7 @@ model ExternalOperation {
 
   @@index([projectId, status, createdAt])
   @@index([deliveryRunId, createdAt])
+  @@index([action, status, createdAt])
 }
 
 model OutboxEvent {
@@ -1736,6 +1738,7 @@ model WorkGraphDependency {
   @@unique([nodeId, dependsOnNodeId])
   @@index([projectId, nodeId])
   @@index([projectId, dependsOnNodeId])
+  @@index([dependsOnNodeId])
 }
 
 model WorkGraphAuditEvent {
@@ -1754,6 +1757,7 @@ model WorkGraphAuditEvent {
   @@index([projectId, createdAt])
   @@index([projectId, nodeId, createdAt])
   @@index([projectId, eventType])
+  @@index([nodeId])
 }
 
 model WorkGraphEvidence {

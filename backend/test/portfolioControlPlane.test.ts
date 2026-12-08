@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AutonomyProjectRuntime } from "../src/services/autonomyRuntime.js";
-import { buildAutoHumanAttentionPriority, PORTFOLIO_CATALOG_CACHE_MS, shouldRefreshPortfolioCatalog, summarizeDeliveryActivity, summarizeLiveExecution } from "../src/services/portfolioControlPlane.js";
+import { buildAutoHumanAttentionPriority, isAutomaticRetryDue, isPortfolioRepositoryUnchanged, PORTFOLIO_CATALOG_CACHE_MS, recordAutomaticRetryFailure, recordAutomaticRetrySuccess, resetAutomaticRetryState, shouldRefreshPortfolioCatalog, summarizeDeliveryActivity, summarizeLiveExecution } from "../src/services/portfolioControlPlane.js";
 
 const autoProject = (patch: Partial<AutonomyProjectRuntime> = {}): AutonomyProjectRuntime => ({
   projectId: "project-db-id",
@@ -95,5 +95,39 @@ describe("portfolio catalog freshness", () => {
     expect(shouldRefreshPortfolioCatalog(new Date(now - PORTFOLIO_CATALOG_CACHE_MS), now)).toBe(false);
     expect(shouldRefreshPortfolioCatalog(new Date(now - PORTFOLIO_CATALOG_CACHE_MS - 1), now)).toBe(true);
     expect(shouldRefreshPortfolioCatalog(undefined, now)).toBe(true);
+  });
+});
+
+describe("portfolio reconcile resource discipline", () => {
+  const stored = {
+    description: "Demo", defaultBranch: "main", htmlUrl: "https://gitea.example/demo", private: true, archived: false, canPush: true,
+    status: "onboarded" as const, projectId: "p1", onboardedAt: new Date(0), exclusionReason: null, excludedAt: null,
+  };
+  const { projectId: _projectId, onboardedAt: _onboardedAt, exclusionReason: _reason, excludedAt: _excludedAt, ...fields } = stored;
+
+  it("skips rewriting a repository row when nothing changed", () => {
+    expect(isPortfolioRepositoryUnchanged(stored, fields, "p1", true)).toBe(true);
+    expect(isPortfolioRepositoryUnchanged(stored, { ...fields, description: undefined }, "p1", true)).toBe(true);
+  });
+
+  it("rewrites the row when metadata, link or onboarding state changes", () => {
+    expect(isPortfolioRepositoryUnchanged(stored, { ...fields, archived: true }, "p1", true)).toBe(false);
+    expect(isPortfolioRepositoryUnchanged(stored, fields, "p2", true)).toBe(false);
+    expect(isPortfolioRepositoryUnchanged({ ...stored, onboardedAt: null }, fields, "p1", true)).toBe(false);
+    expect(isPortfolioRepositoryUnchanged({ ...stored, excludedAt: new Date(0) }, fields, "p1", true)).toBe(false);
+  });
+
+  it("backs off failed automatic retries exponentially and resets on success", () => {
+    resetAutomaticRetryState();
+    const now = 1_000_000;
+    expect(isAutomaticRetryDue("onboard:a/b", now)).toBe(true);
+    expect(recordAutomaticRetryFailure("onboard:a/b", now)).toBe(60_000);
+    expect(isAutomaticRetryDue("onboard:a/b", now + 59_999)).toBe(false);
+    expect(isAutomaticRetryDue("onboard:a/b", now + 60_000)).toBe(true);
+    expect(recordAutomaticRetryFailure("onboard:a/b", now)).toBe(120_000);
+    for (let index = 0; index < 20; index += 1) recordAutomaticRetryFailure("onboard:a/b", now);
+    expect(recordAutomaticRetryFailure("onboard:a/b", now)).toBe(24 * 60 * 60_000);
+    recordAutomaticRetrySuccess("onboard:a/b");
+    expect(isAutomaticRetryDue("onboard:a/b", now)).toBe(true);
   });
 });

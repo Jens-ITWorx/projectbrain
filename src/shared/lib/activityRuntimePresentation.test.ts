@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { RuntimeJob, RuntimeRunner } from "@/shared/api/portfolioTypes";
-import { getActivityOperationSections, latestCompletedRuntimeJobByRunner, oldestRunnableRuntimeJob, prioritizeRuntimeJobs, runtimeCompatibleIdleRunnerCount, runtimeJobAgeMinutes, runtimeJobDetail, runtimeJobGroups, runtimeJobLabel, runtimeJobTimingLabel, runtimeQueueExplanation, runtimeRunnerCapacity, runtimeRunnerCapacityPresentation } from "@/shared/lib/activityRuntimePresentation";
+import type { RunnerClaimDiagnosis, RuntimeJob, RuntimeRunner } from "@/shared/api/portfolioTypes";
+import { getActivityOperationSections, latestCompletedRuntimeJobByRunner, oldestRunnableRuntimeJob, prioritizeRuntimeJobs, runtimeCompatibleIdleRunnerCount, runtimeJobAgeMinutes, runtimeJobClaimPresentation, runtimeJobDetail, runtimeJobGroups, runtimeJobLabel, runtimeJobTimingLabel, runtimeQueueExplanation, runtimeRunnerCapacity, runtimeRunnerCapacityPresentation, runtimeWaitLabel } from "@/shared/lib/activityRuntimePresentation";
 
 const job = (queueState: RuntimeJob["queueState"], input: Partial<RuntimeJob> = {}): RuntimeJob => ({
   id: 1,
@@ -15,6 +15,38 @@ const job = (queueState: RuntimeJob["queueState"], input: Partial<RuntimeJob> = 
 });
 
 describe("activity runtime presentation", () => {
+  it("renders each API-supplied claim diagnosis without deriving cause from missing data", () => {
+    const diagnosis = (state: RunnerClaimDiagnosis["state"], overrides: Partial<RunnerClaimDiagnosis> = {}): RunnerClaimDiagnosis => ({
+      jobId: 1, jobName: "quality", waitSeconds: 90, claimableWaitSeconds: 75, state, requiredLabels: ["linux"], compatibleRunnerNames: ["runner-a"], compatibleIdleRunnerNames: ["runner-a"], ...overrides,
+    });
+    expect(runtimeJobClaimPresentation(diagnosis("claimable")).label).toBe("Claimbaar");
+    expect(runtimeJobClaimPresentation(diagnosis("capacity-wait", { compatibleIdleRunnerNames: [], claimableWaitSeconds: 0 })).label).toBe("Capaciteit bezet");
+    expect(runtimeJobClaimPresentation(diagnosis("label-blocked", { compatibleRunnerNames: [], compatibleIdleRunnerNames: [], claimableWaitSeconds: 0 })).label).toBe("Geen labelmatch");
+    expect(runtimeJobClaimPresentation(diagnosis("polling-stalled")).label).toBe("Claim blijft uit");
+    expect(runtimeJobClaimPresentation(diagnosis("unknown")).label).toBe("Oorzaak onbekend");
+    expect(runtimeJobClaimPresentation(undefined).detail).toContain("bewijst geen runner- of labelblokkade");
+  });
+
+  it("keeps runnable and continuously-claimable wait distinct from creation age", () => {
+    const item = job("runnable", { createdAt: "2026-09-01T10:00:00Z" });
+    const claim = runtimeJobClaimPresentation({ jobId: 1, jobName: "quality", waitSeconds: 600, claimableWaitSeconds: 60, state: "polling-stalled", requiredLabels: [], compatibleRunnerNames: ["runner-a"], compatibleIdleRunnerNames: ["runner-a"] });
+    expect(runtimeJobTimingLabel(item, Date.parse("2026-09-01T12:00:00Z"))).toBe("Aangemaakt 2u geleden");
+    expect(claim.detail).toContain("Job wacht 10 min sinds uitvoerbaar waargenomen");
+    expect(claim.detail).toContain("Geschikt en vrij 1 min");
+    expect(claim.detail).not.toContain("Aangemaakt");
+  });
+
+  it("does not turn an unobserved runnable timestamp into a measured zero wait", () => {
+    const claim = runtimeJobClaimPresentation({ jobId: 1, jobName: "quality", waitSeconds: 0, claimableWaitSeconds: 0, state: "unknown", requiredLabels: [], compatibleRunnerNames: [], compatibleIdleRunnerNames: [] });
+    expect(claim.detail).toContain("Waarnemingsduur nog onbekend");
+    expect(claim.detail).not.toContain("0 sec");
+  });
+
+  it("keeps sub-minute polling stalls visible in the dashboard summary", () => {
+    expect(runtimeWaitLabel(30)).toBe("30 sec");
+    expect(runtimeWaitLabel(75)).toBe("1 min");
+  });
+
   it("keeps running jobs ahead of newer queued jobs before the display limit", () => {
     const jobs = [...Array.from({ length: 30 }, (_, i) => job("runnable", { id: 100 + i })), job("running", { id: 1 }), job("running", { id: 2 })];
     expect(prioritizeRuntimeJobs(jobs).slice(0, 12).slice(0, 2).map((item) => item.id)).toEqual([2, 1]);
@@ -62,8 +94,11 @@ describe("activity runtime presentation", () => {
     expect(selected?.id).toBe(4);
   });
 
-  it("reports waiting age and compatible idle runner capacity", () => {
-    const queued = job("runnable", { labels: ["linux-validation"], createdAt: "2026-09-01T12:00:00Z" });
+  it("labels queue age from creation and running time from its start", () => {
+    const createdAt = "2026-09-01T12:00:00Z";
+    const queued = job("runnable", { labels: ["linux-validation"], createdAt });
+    const dependencyBlocked = job("dependency-blocked", { id: 2, createdAt });
+    const running = job("running", { id: 3, createdAt, startedAt: "2026-09-01T12:05:00Z" });
     const runners: RuntimeRunner[] = [
       { id: 1, name: "validation", status: "online", busy: false, disabled: false, labels: ["linux-validation"] },
       { id: 2, name: "security", status: "online", busy: false, disabled: false, labels: ["security"] },
@@ -71,7 +106,13 @@ describe("activity runtime presentation", () => {
     ];
     const now = Date.parse("2026-09-01T12:07:30Z");
     expect(runtimeJobAgeMinutes(queued, now)).toBe(7);
-    expect(runtimeJobTimingLabel(queued, now)).toBe("Wacht 7 min");
+    expect(runtimeJobTimingLabel(queued, now)).toBe("Aangemaakt 7 min geleden");
+    expect(runtimeJobTimingLabel(dependencyBlocked, now)).toBe("Aangemaakt 7 min geleden");
+    expect(runtimeJobTimingLabel(queued, Date.parse(createdAt) + 30_000)).toBe("Aangemaakt minder dan 1 min geleden");
+    expect(runtimeJobLabel(queued)).toBe("Wacht op runner");
+    expect(runtimeJobLabel(dependencyBlocked)).toBe("Wacht op eerdere job");
+    expect(runtimeJobAgeMinutes(running, now)).toBe(2);
+    expect(runtimeJobTimingLabel(running, now)).toBe("Bezig 2 min");
     expect(runtimeCompatibleIdleRunnerCount(queued, runners)).toBe(1);
     expect(runtimeCompatibleIdleRunnerCount(job("runnable", { labels: ["missing"] }), runners)).toBe(0);
   });

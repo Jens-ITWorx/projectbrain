@@ -69,7 +69,7 @@ const releaseEvidenceBodySchema = z.object({
   verificationState: verificationStateSchema.optional(),
   createdBy: z.string().optional(),
   verifiedBy: z.string().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 const sendValidationError = (

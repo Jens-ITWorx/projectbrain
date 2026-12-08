@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Bot, CheckCircle2, Clock, FolderKanban, Loader2, RefreshCw, Settings2, Sparkles, Star } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
@@ -13,6 +13,8 @@ import { getPortfolioHumanAttention } from "@/shared/lib/portfolioAttention";
 import { projectEntryPath } from "@/shared/lib/routeRegistry";
 import { applyPortfolioView } from "@/shared/lib/portfolioViews";
 import { formatFindingTimestamp, getFindingEvidenceAge } from "@/shared/lib/findingEvidenceAge";
+import { classifySnapshotFreshness } from "@/shared/lib/runnerStatisticsPresentation";
+import { useVisibleClock } from "@/shared/hooks/useVisibleClock";
 
 const PortfolioHome = () => {
   const [searchParams] = useSearchParams();
@@ -24,13 +26,22 @@ const PortfolioHome = () => {
   const [pinUpdating, setPinUpdating] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
+  const controlPlaneRequest = useRef(0);
+  const clockNow = useVisibleClock();
 
   const load = useCallback(async () => {
+    const request = ++controlPlaneRequest.current;
     setLoading(true);
-    setError(undefined);
-    try { setControlPlane((await realClient.portfolio.getControlPlane()).data); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Home kon niet volledig worden geladen."); }
-    finally { setLoading(false); }
+    try {
+      const result = await realClient.portfolio.getControlPlane();
+      if (request !== controlPlaneRequest.current) return;
+      setControlPlane(result.data);
+      setError(undefined);
+    } catch (cause) {
+      if (request === controlPlaneRequest.current) setError(cause instanceof Error ? cause.message : "Home kon niet volledig worden geladen.");
+    } finally {
+      if (request === controlPlaneRequest.current) setLoading(false);
+    }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -80,6 +91,11 @@ const PortfolioHome = () => {
   }, [savedViews, searchParams]);
   const visibleControlPlane = useMemo(() => controlPlane ? applyPortfolioView(controlPlane, selectedView) : undefined, [controlPlane, selectedView]);
   const humanAttention = useMemo(() => getPortfolioHumanAttention(visibleControlPlane?.priorities ?? []), [visibleControlPlane]);
+  const attentionFreshness = classifySnapshotFreshness({ generatedAt: visibleControlPlane?.generatedAt, failed: Boolean(error) }, clockNow);
+  const attentionUnavailable = Boolean(error || (visibleControlPlane && attentionFreshness !== "current"));
+  const attentionTimestamp = visibleControlPlane?.generatedAt && Number.isFinite(Date.parse(visibleControlPlane.generatedAt))
+    ? new Date(visibleControlPlane.generatedAt).toLocaleString("nl-BE")
+    : "tijdstip onbekend";
   const attentionActions = humanAttention.actions.slice(0, 4);
   const recentProjects = useMemo(() => [...(visibleControlPlane?.projects ?? [])]
     .sort((left, right) => Number((visibleControlPlane?.pinnedProjectIds ?? []).includes(right.id)) - Number((visibleControlPlane?.pinnedProjectIds ?? []).includes(left.id)) || new Date(right.lastSync).getTime() - new Date(left.lastSync).getTime())
@@ -108,10 +124,10 @@ const PortfolioHome = () => {
     {selectedView ? <Card className="border-primary/30 bg-primary/5"><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Opgeslagen weergave</p><p className="mt-1 break-words font-semibold">{selectedView.name}</p></div><Button asChild size="sm" variant="outline"><Link to="/portfolio">Alle projecten tonen</Link></Button></CardContent></Card> : null}
 
     {controlPlane ? <>
-      <Card className={attentionActions.length ? "border-amber-300" : "border-emerald-300"}>
+      <Card className={attentionUnavailable ? "border-dashed" : attentionActions.length ? "border-amber-300" : "border-emerald-300"}>
         <CardContent className="space-y-4 p-5">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div className="flex gap-3"><span className={`mt-0.5 rounded-full p-2 ${attentionActions.length ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>{attentionActions.length ? <AlertTriangle size={20} /> : <CheckCircle2 size={20} />}</span><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Jouw aandacht</p><h2 className="mt-1 text-lg font-semibold">{humanAttention.total ? `${humanAttention.total} aandachtspunt(en)` : "Niets wacht op jou"}</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">{humanAttention.total ? "Alleen beslissingen die ProjectBrain niet verantwoord zelf kan nemen." : "Retries, CI-wachttijd en automatisch herstel blijven buiten jouw inbox."}</p></div></div>{attentionActions[0] ? <Button asChild><Link to={attentionActions[0].route}>{attentionActions[0].actionLabel}<ArrowRight size={15} /></Link></Button> : null}</div>
-          {attentionActions.length > 1 ? <div className="grid gap-2 md:grid-cols-2">{attentionActions.slice(1).map((priority) => <Link key={priority.id} to={priority.route} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm transition hover:border-primary/40"><span className="min-w-0"><span className="block truncate font-medium">{priority.label}</span><span className="mt-1 block truncate text-xs text-muted-foreground">{priority.description}</span></span><Badge variant={priority.severity === "critical" ? "destructive" : "outline"}>{priority.count}</Badge></Link>)}</div> : null}
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div className="flex gap-3"><span className={`mt-0.5 rounded-full p-2 ${attentionUnavailable ? "bg-muted text-muted-foreground" : attentionActions.length ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>{attentionUnavailable ? <AlertTriangle size={20} /> : attentionActions.length ? <AlertTriangle size={20} /> : <CheckCircle2 size={20} />}</span><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Jouw aandacht</p><h2 className="mt-1 text-lg font-semibold">{attentionUnavailable ? attentionFreshness === "last-known" ? "Aandacht niet actueel" : "Aandacht onbekend" : humanAttention.total ? `${humanAttention.total} aandachtspunt(en)` : "Niets wacht op jou"}</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">{attentionUnavailable ? `${error ? "Verversing mislukt" : "Momentopname verouderd of tijdstip niet betrouwbaar"} · laatst bekend ${attentionTimestamp}. De actuele inbox kan niet worden bevestigd.` : humanAttention.total ? "Alleen beslissingen die ProjectBrain niet verantwoord zelf kan nemen." : "Retries, CI-wachttijd en automatisch herstel blijven buiten jouw inbox."}</p></div></div>{!attentionUnavailable && attentionActions[0] ? <Button asChild><Link to={attentionActions[0].route}>{attentionActions[0].actionLabel}<ArrowRight size={15} /></Link></Button> : null}</div>
+          {!attentionUnavailable && attentionActions.length > 1 ? <div className="grid gap-2 md:grid-cols-2">{attentionActions.slice(1).map((priority) => <Link key={priority.id} to={priority.route} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm transition hover:border-primary/40"><span className="min-w-0"><span className="block truncate font-medium">{priority.label}</span><span className="mt-1 block truncate text-xs text-muted-foreground">{priority.description}</span></span><Badge variant={priority.severity === "critical" ? "destructive" : "outline"}>{priority.count}</Badge></Link>)}</div> : null}
         </CardContent>
       </Card>
 

@@ -6,6 +6,8 @@ import { claimNextAnalysisJob, deleteExpiredAnalysisJobs, executeAnalysisJob, re
 import { createPortfolioAnalysisJob } from "../repositories/analysisJobRepository.js";
 import { reconcilePortfolioRepositories } from "../services/portfolioControlPlane.js";
 import { retryPendingProjectRepositoryProvisioning } from "../services/projectRepositoryProvisioning.js";
+import { pruneRetainedData } from "../services/dataRetention.js";
+import { nextIdleSleepMs } from "../services/analysisWorkerWake.js";
 
 const env = loadEnv();
 const pollMs = env.PROJECTBRAIN_ANALYSIS_POLL_MS;
@@ -16,14 +18,47 @@ const instanceId = randomUUID();
 const startedAt = new Date();
 let nextScheduleCheckAt = 0;
 let nextOnboardingCheckAt = 0;
+const SCHEDULE_CHECK_INTERVAL_MS = 5 * 60_000;
+// Housekeeping (expired analysis jobs, sessions, idempotency records and opt-in
+// event retention) runs shortly after start and then every six hours.
+const HOUSEKEEPING_INTERVAL_MS = 6 * 60 * 60_000;
+let nextHousekeepingAt = Date.now() + 5 * 60_000;
 
-const heartbeat = async () => prisma.analysisWorkerHeartbeat.upsert({
-  where: { id: "primary" },
-  create: { id: "primary", instanceId, status: lastError ? "degraded" : "ready", activeJobId, detail: lastError, startedAt, lastSeenAt: new Date() },
-  update: { instanceId, status: lastError ? "degraded" : "ready", activeJobId, detail: lastError, startedAt, lastSeenAt: new Date() },
-});
+// Readers treat the heartbeat as fresh for 30 s. Writing it once per poll tick
+// (every second) produced ~86k single-row UPDATEs per day while idle, so the
+// row is only rewritten when the worker state changes or every 10 s.
+const HEARTBEAT_WRITE_INTERVAL_MS = 10_000;
+let lastHeartbeatWriteAt = 0;
+let lastHeartbeatSignature = "";
+const heartbeat = async (force = false) => {
+  const status = lastError ? "degraded" : "ready";
+  const signature = `${status}|${activeJobId ?? ""}|${lastError ?? ""}`;
+  const now = Date.now();
+  if (!force && signature === lastHeartbeatSignature && now - lastHeartbeatWriteAt < HEARTBEAT_WRITE_INTERVAL_MS) return;
+  await prisma.analysisWorkerHeartbeat.upsert({
+    where: { id: "primary" },
+    create: { id: "primary", instanceId, status, activeJobId, detail: lastError, startedAt, lastSeenAt: new Date(now) },
+    update: { instanceId, status, activeJobId, detail: lastError, startedAt, lastSeenAt: new Date(now) },
+  });
+  lastHeartbeatWriteAt = now;
+  lastHeartbeatSignature = signature;
+};
+
+// Idle sleeps back off from pollMs to PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS;
+// POST /wake (sent by the API when it queues a job) ends the current sleep.
+let wakeCurrentSleep: (() => void) | undefined;
+let wakeRequested = false;
+const requestWake = () => {
+  wakeRequested = true;
+  wakeCurrentSleep?.();
+};
 
 const healthServer = createServer((request, response) => {
+  if (request.url === "/wake" && request.method === "POST") {
+    requestWake();
+    response.writeHead(202).end();
+    return;
+  }
   if (request.url !== "/health" && request.url !== "/healthz" && request.url !== "/ready") {
     response.writeHead(404).end();
     return;
@@ -33,6 +68,17 @@ const healthServer = createServer((request, response) => {
 });
 
 const sleep = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const idleSleep = (milliseconds: number) => new Promise<void>((resolve) => {
+  if (wakeRequested) { wakeRequested = false; resolve(); return; }
+  const timer = setTimeout(done, milliseconds);
+  function done() {
+    clearTimeout(timer);
+    wakeCurrentSleep = undefined;
+    wakeRequested = false;
+    resolve();
+  }
+  wakeCurrentSleep = done;
+});
 
 const schedulePortfolioAnalysisWhenDue = async () => {
   const repositorySyncConfigured = Boolean(env.PROJECTBRAIN_GITEA_URL && env.PROJECTBRAIN_GITEA_TOKEN);
@@ -52,7 +98,8 @@ const schedulePortfolioAnalysisWhenDue = async () => {
     if (reconciliationError) throw reconciliationError;
   }
   if (!env.PROJECTBRAIN_ANALYSIS_SCHEDULE_MINUTES || Date.now() < nextScheduleCheckAt) return;
-  nextScheduleCheckAt = Date.now() + 60_000;
+  // Schedules are minute/hour granular; checking every five minutes is enough.
+  nextScheduleCheckAt = Date.now() + SCHEDULE_CHECK_INTERVAL_MS;
   const active = await prisma.analysisJob.findFirst({ where: { status: { in: ["queued", "running"] } }, select: { id: true } });
   if (active) return;
 
@@ -61,16 +108,16 @@ const schedulePortfolioAnalysisWhenDue = async () => {
     select: { projectId: true, scheduleMinutes: true },
   });
   const projectIds = policies.map((policy) => policy.projectId);
-  const scheduledJobs = projectIds.length ? await prisma.analysisJob.findMany({
-    where: { actor: { startsWith: "system:scheduler:" }, items: { some: { projectId: { in: projectIds } } } },
-    orderBy: { createdAt: "desc" },
-    select: { createdAt: true, items: { where: { projectId: { in: projectIds } }, select: { projectId: true } } },
+  // One grouped query instead of loading every historical scheduler job with
+  // its items; only the latest scheduled run per project matters.
+  const latestScheduled = projectIds.length ? await prisma.analysisJobItem.groupBy({
+    by: ["projectId"],
+    where: { projectId: { in: projectIds }, job: { actor: { startsWith: "system:scheduler:" } } },
+    _max: { createdAt: true },
   }) : [];
   const latestByProject = new Map<string, Date>();
-  for (const job of scheduledJobs) {
-    for (const item of job.items) {
-      if (item.projectId && !latestByProject.has(item.projectId)) latestByProject.set(item.projectId, job.createdAt);
-    }
+  for (const row of latestScheduled) {
+    if (row.projectId && row._max.createdAt) latestByProject.set(row.projectId, row._max.createdAt);
   }
   const now = Date.now();
   const dueProjectIds = policies
@@ -92,25 +139,31 @@ const schedulePortfolioAnalysisWhenDue = async () => {
   }
 };
 
+let idleSleepMs = pollMs / 2;
 const loop = async () => {
   await recoverStaleAnalysisJobs(new Date(Date.now() - env.PROJECTBRAIN_ANALYSIS_STALE_SECONDS * 1000));
-  let cleanupCounter = 0;
   while (!stopping) {
     try {
       lastError = undefined;
       await heartbeat();
       await schedulePortfolioAnalysisWhenDue();
-      if (++cleanupCounter >= 300) {
+      if (Date.now() >= nextHousekeepingAt) {
+        nextHousekeepingAt = Date.now() + HOUSEKEEPING_INTERVAL_MS;
         await deleteExpiredAnalysisJobs();
-        cleanupCounter = 0;
+        const pruned = await pruneRetainedData(env.PROJECTBRAIN_EVENT_RETENTION_DAYS);
+        if (Object.values(pruned).some((count) => count > 0)) console.info(JSON.stringify({ event: "data_retention_completed", ...pruned }));
       }
+      wakeRequested = false;
       const jobId = await claimNextAnalysisJob();
       if (!jobId) {
-        await sleep(pollMs);
+        idleSleepMs = nextIdleSleepMs(idleSleepMs, pollMs, env.PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS);
+        await idleSleep(idleSleepMs);
         continue;
       }
+      idleSleepMs = pollMs / 2;
       activeJobId = jobId;
       lastError = undefined;
+      await heartbeat(true).catch(() => undefined);
       try {
         await executeAnalysisJob(env, jobId, {
           repositoryConcurrency: env.PROJECTBRAIN_ANALYSIS_REPOSITORY_CONCURRENCY,
@@ -143,7 +196,7 @@ const loop = async () => {
         }).catch(() => undefined);
       } finally {
         activeJobId = undefined;
-        await heartbeat().catch(() => undefined);
+        await heartbeat(true).catch(() => undefined);
       }
     } catch (error) {
       lastError = error instanceof Error ? error.message : "ANALYSIS_WORKER_FAILED";

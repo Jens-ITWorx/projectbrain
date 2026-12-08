@@ -8,12 +8,15 @@ import {
   runtimeJobGroups,
   runtimeJobLabel,
   runtimeQueueExplanation,
+  runtimeWaitLabel,
   runtimeRunnerCapacity,
   runtimeRunnerCapacityPresentation,
 } from "@/shared/lib/activityRuntimePresentation";
 import { projectEntryPath } from "@/shared/lib/routeRegistry";
 import { RunnerStatisticsPanel } from "./RunnerStatisticsPanel";
 import { RuntimeJobCard, RuntimeJobLane } from "./RuntimeJobLane";
+import { classifySnapshotFreshness, isLatestSnapshotRequest } from "@/shared/lib/runnerStatisticsPresentation";
+import { useVisibleClock } from "@/shared/hooks/useVisibleClock";
 
 type ExtendedAutonomyProject = {
   projectId: string;
@@ -47,7 +50,10 @@ export const PortfolioRuntimeDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string>();
+  const [lastSuccessAt, setLastSuccessAt] = useState<number>();
+  const clockNow = useVisibleClock();
   const mountedRef = useRef(true);
+  const requestSequenceRef = useRef(0);
   const pollAfterRef = useRef(15_000);
   const pollInFlightRef = useRef(false);
 
@@ -57,19 +63,21 @@ export const PortfolioRuntimeDashboard = () => {
   }, []);
 
   const load = useCallback(async (silent = false) => {
+    const requestSequence = ++requestSequenceRef.current;
     if (!silent) setRefreshing(true);
     try {
       const nextRuntime = (await realClient.portfolio.getRuntime()).data;
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || !isLatestSnapshotRequest(requestSequence, requestSequenceRef.current)) return;
       setRuntime(nextRuntime);
+      setLastSuccessAt(Date.now());
       pollAfterRef.current = Math.min(Math.max(nextRuntime.pollAfterMs, 4_000), 60_000);
       setError(undefined);
     } catch (caught) {
-      if (mountedRef.current) setError(caught instanceof Error ? caught.message : "Runnerstatus kon niet worden geladen.");
+      if (mountedRef.current && isLatestSnapshotRequest(requestSequence, requestSequenceRef.current)) setError(caught instanceof Error ? caught.message : "Runnerstatus kon niet worden geladen.");
     } finally {
-      if (mountedRef.current) {
+      if (mountedRef.current && isLatestSnapshotRequest(requestSequence, requestSequenceRef.current)) {
         setLoading(false);
-        if (!silent) setRefreshing(false);
+        setRefreshing(false);
       }
     }
   }, []);
@@ -111,9 +119,13 @@ export const PortfolioRuntimeDashboard = () => {
   const stalledAutoProjects = (autonomy?.projects ?? []).filter((project) => project.stalled);
   const retryingProjects = (autonomy?.projects ?? []).filter((project) => project.blockerKind === "retryable").length;
   const claimHealth = runtime?.claimHealth;
+  const claimDiagnoses = useMemo(() => new Map((claimHealth?.jobs ?? []).map((diagnosis) => [diagnosis.jobId, diagnosis])), [claimHealth?.jobs]);
   const runnerInventoryComplete = claimHealth?.runnerInventoryComplete === true;
   const capacityDisplay = runtimeRunnerCapacityPresentation(capacity, runnerInventoryComplete);
-  const oldestPollingStallMinutes = Math.floor((claimHealth?.oldestClaimableWaitSeconds ?? 0) / 60);
+  const oldestPollingStallWait = claimHealth?.oldestClaimableWaitSeconds ? runtimeWaitLabel(claimHealth.oldestClaimableWaitSeconds) : "onbekend";
+  const sourceTimestamp = runtime ? Date.parse(runtime.generatedAt) : Number.NaN;
+  const freshness = classifySnapshotFreshness({ generatedAt: runtime?.generatedAt, receivedAt: lastSuccessAt, failed: Boolean(error), unavailable: runtime?.availability === "unavailable", stale: runtime?.availability === "stale" }, clockNow);
+  const snapshotStale = runtime !== undefined && freshness !== "current";
 
   return <Card id="portfolio-runners" className="scroll-mt-24">
     <CardHeader>
@@ -128,9 +140,11 @@ export const PortfolioRuntimeDashboard = () => {
       </div>
     </CardHeader>
     <CardContent className="space-y-5">
-      {error ? <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">De live update mislukte; de laatst bekende status blijft zichtbaar. {error}</p> : null}
+      {error ? <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">De live update mislukte; {freshness === "last-known" ? "de laatst bekende status blijft zichtbaar" : "de actuele uitvoeringsstatus is onbekend"}. {error}</p> : null}
       {loading && !runtime ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 size={15} className="animate-spin" /> Uitvoeringsstatus laden…</p> : null}
-      {runtime && autonomy ? <>
+      {!runtime && !loading ? <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground" role="status">Uitvoeringsstatus onbekend. Er is nog geen bevestigde momentopname beschikbaar.</p> : null}
+      {runtime && snapshotStale ? <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="status"><p>{freshness === "last-known" ? "Laatste bekende uitvoeringsstatus" : "Uitvoeringsstatus onbekend"}: {runtime.generatedAt && Number.isFinite(sourceTimestamp) ? new Date(sourceTimestamp).toLocaleString("nl-BE") : lastSuccessAt ? new Date(lastSuccessAt).toLocaleString("nl-BE") : "tijdstip onbekend"}. Deze momentopname is verouderd of een nieuwe refresh mislukte; actuele uitvoering en vrije capaciteit zijn onbekend.</p>{freshness === "last-known" ? <details className="mt-2"><summary className="cursor-pointer font-medium">Momentopname bekijken</summary><p className="mt-1 text-xs">Op dat moment: {runtime.counts.running} actieve, {runtime.counts.runnable} klaarstaande en {runtime.counts.dependencyBlocked} afhankelijkheidsgeblokkeerde jobs; {runtime.runners.length} runners waargenomen.</p></details> : null}</div> : null}
+      {runtime && !snapshotStale && autonomy ? <>
         <section className={`space-y-3 rounded-xl border p-4 ${stalledProjects ? "border-amber-300 bg-amber-50/40" : "border-primary/25 bg-primary/5"}`} aria-labelledby="autonomy-runtime-heading">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h3 id="autonomy-runtime-heading" className="flex items-center gap-2 font-semibold"><Bot size={17} />Auto-status</h3><p className="mt-1 text-sm text-muted-foreground">Auto aan is niet hetzelfde als uitvoering actief: executorverbinding en voortgang worden apart gecontroleerd.</p></div>
@@ -185,7 +199,7 @@ export const PortfolioRuntimeDashboard = () => {
           {claimHealth?.counts.pollingStalled ? <div className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div><p className="flex items-center gap-2 font-semibold"><AlertTriangle size={15} />Runner claim-health: polling gestald</p>
-              <p className="mt-1 text-xs leading-5">{claimHealth.coverage.complete ? "" : "Minstens "}{claimHealth.counts.pollingStalled} wachtende {claimHealth.counts.pollingStalled === 1 ? "job heeft" : "jobs hebben"} een compatibele vrije runner maar {claimHealth.counts.pollingStalled === 1 ? "wordt" : "worden"} niet geclaimd. Langste waargenomen claimbare wachttijd: {oldestPollingStallMinutes} min.</p></div>
+              <p className="mt-1 text-xs leading-5">{claimHealth.coverage.complete ? "" : "Minstens "}{claimHealth.counts.pollingStalled} wachtende {claimHealth.counts.pollingStalled === 1 ? "job heeft" : "jobs hebben"} een compatibele vrije runner maar {claimHealth.counts.pollingStalled === 1 ? "wordt" : "worden"} niet geclaimd. Langste waargenomen claimbare wachttijd: {oldestPollingStallWait}.</p></div>
               <Badge variant="secondary">Herstel: AppOps runner fleet</Badge>
             </div>
             <p className="mt-2 text-xs leading-5">ProjectBrain detecteert de stall maar herstart geen nog draaiende runner rechtstreeks. Capaciteit, runnerstart/stop en herstel blijven bij de governed AppOps runner-fleetcontroller.</p>
@@ -238,7 +252,7 @@ export const PortfolioRuntimeDashboard = () => {
             </div>
             {!activeTotal ? <p className="flex items-center gap-2 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground"><CheckCircle2 size={15} /> Er zijn geen actieve of wachtende jobs.</p> : null}
             <RuntimeJobLane state="running" jobs={groups.running} defaultExpanded />
-            <RuntimeJobLane state="runnable" jobs={groups.runnable} defaultExpanded />
+            <RuntimeJobLane state="runnable" jobs={groups.runnable} claimDiagnoses={claimDiagnoses} defaultExpanded />
             <RuntimeJobLane state="dependency-blocked" jobs={groups.dependencyBlocked} />
           </div>
         </section>

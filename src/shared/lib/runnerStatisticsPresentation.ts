@@ -4,6 +4,19 @@ type HistoryPoint = RunnerStatisticsSnapshot["history"][number];
 type HistoryMetric = "activeJobs" | "queuedJobs" | "cpuUsed" | "memoryUsedBytes";
 const MAX_CONTIGUOUS_HISTORY_GAP_MS = 5 * 60 * 1_000;
 
+export type SnapshotFreshness = "current" | "last-known" | "unknown";
+export const isLatestSnapshotRequest = (requestSequence: number, currentSequence: number) => requestSequence === currentSequence;
+
+export const classifySnapshotFreshness = (input: { generatedAt?: string; receivedAt?: number; failed?: boolean; unavailable?: boolean; stale?: boolean; notConfigured?: boolean }, now = Date.now()): SnapshotFreshness => {
+  const parsedGeneratedAt = input.generatedAt === undefined ? undefined : Date.parse(input.generatedAt);
+  const sourceTime = input.generatedAt === undefined ? input.receivedAt : parsedGeneratedAt;
+  if (sourceTime === undefined || !Number.isFinite(sourceTime) || sourceTime > now + 30_000) return "unknown";
+  if (input.unavailable) return "unknown";
+  if (input.notConfigured) return "unknown";
+  if (input.stale || input.failed) return "last-known";
+  return now - sourceTime > 120_000 ? "last-known" : "current";
+};
+
 export const formatRunnerDuration = (seconds: number | null | undefined): string => {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return "?";
   if (seconds < 60) return `${Math.round(seconds)} s`;

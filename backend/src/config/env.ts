@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseGiteaMergePolicies } from "../integrations/gitea/mergePolicy.js";
 
 const optionalEnvValue = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(
   (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
@@ -23,6 +24,7 @@ const envSchema = z.object({
   PROJECTBRAIN_GITEA_URL: z.string().url().optional(),
   PROJECTBRAIN_GITEA_TOKEN: z.string().min(20).optional(),
   PROJECTBRAIN_GITEA_WRITE_TOKEN: z.string().min(20).optional(),
+  PROJECTBRAIN_GITEA_MERGE_POLICIES_JSON: z.string().max(65_536).default("[]"),
   PROJECTBRAIN_APPOPS_MCP_URL: optionalEnvValue(httpsUrl),
   PROJECTBRAIN_APPOPS_MCP_TOKEN: optionalEnvValue(z.string().min(24).max(512)),
   PROJECTBRAIN_GITEA_WEBHOOK_SECRET: optionalEnvValue(z.string().min(24).max(512)),
@@ -34,19 +36,25 @@ const envSchema = z.object({
   PROJECTBRAIN_ENTRA_CLIENT_ID: optionalEnvValue(z.string().uuid()),
   PROJECTBRAIN_ENTRA_CLIENT_SECRET: optionalEnvValue(z.string().min(16)),
   PROJECTBRAIN_ANALYSIS_WORKER_PORT: z.coerce.number().int().min(1024).max(65535).default(4001),
-  PROJECTBRAIN_ANALYSIS_POLL_MS: z.coerce.number().int().min(250).max(60_000).default(1_000),
+  PROJECTBRAIN_ANALYSIS_POLL_MS: z.coerce.number().int().min(250).max(60_000).default(5_000),
+  // Idle polling backs off up to this interval; new jobs wake the worker via
+  // PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL. Kept below the 30 s heartbeat window.
+  PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS: z.coerce.number().int().min(1_000).max(25_000).default(20_000),
+  PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL: z.string().url().optional(),
   PROJECTBRAIN_ANALYSIS_BATCH_SIZE: z.coerce.number().int().min(1).max(10).default(5),
   PROJECTBRAIN_ANALYSIS_REPOSITORY_CONCURRENCY: z.coerce.number().int().min(1).max(2).default(2),
   PROJECTBRAIN_ANALYSIS_JOB_TIMEOUT_SECONDS: z.coerce.number().int().min(60).max(3_600).default(1_800),
   PROJECTBRAIN_ANALYSIS_STALE_SECONDS: z.coerce.number().int().min(60).max(7_200).default(300),
   PROJECTBRAIN_ANALYSIS_SCHEDULE_MINUTES: z.coerce.number().int().min(0).max(43_200).default(1_440),
   PROJECTBRAIN_AUTO_ONBOARD_REPOSITORIES: z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
-  PROJECTBRAIN_REPOSITORY_RECONCILE_SECONDS: z.coerce.number().int().min(15).max(3_600).default(60),
+  PROJECTBRAIN_REPOSITORY_RECONCILE_SECONDS: z.coerce.number().int().min(15).max(3_600).default(300),
   // An ordinary ChatGPT Chat task runs the autonomous executor hourly through
   // the ProjectBrain MCP plug-in. Keep a 30-minute grace window so ordinary
   // scheduler jitter does not make a healthy executor appear disconnected.
   PROJECTBRAIN_AUTONOMY_EXECUTOR_STALE_SECONDS: z.coerce.number().int().min(60).max(86_400).default(5_400),
   PROJECTBRAIN_RUNNER_CLAIM_STALL_SECONDS: z.coerce.number().int().min(30).max(3_600).default(120),
+  // 0 keeps audit, activity and published outbox history forever (default).
+  PROJECTBRAIN_EVENT_RETENTION_DAYS: z.coerce.number().int().min(0).max(3_650).default(0),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -94,6 +102,7 @@ export const loadEnv = (
     PROJECTBRAIN_GITEA_URL: input.PROJECTBRAIN_GITEA_URL,
     PROJECTBRAIN_GITEA_TOKEN: input.PROJECTBRAIN_GITEA_TOKEN,
     PROJECTBRAIN_GITEA_WRITE_TOKEN: input.PROJECTBRAIN_GITEA_WRITE_TOKEN,
+    PROJECTBRAIN_GITEA_MERGE_POLICIES_JSON: input.PROJECTBRAIN_GITEA_MERGE_POLICIES_JSON,
     PROJECTBRAIN_APPOPS_MCP_URL: input.PROJECTBRAIN_APPOPS_MCP_URL,
     PROJECTBRAIN_APPOPS_MCP_TOKEN: input.PROJECTBRAIN_APPOPS_MCP_TOKEN,
     PROJECTBRAIN_GITEA_WEBHOOK_SECRET: input.PROJECTBRAIN_GITEA_WEBHOOK_SECRET,
@@ -106,6 +115,8 @@ export const loadEnv = (
     PROJECTBRAIN_ENTRA_CLIENT_SECRET: input.PROJECTBRAIN_ENTRA_CLIENT_SECRET,
     PROJECTBRAIN_ANALYSIS_WORKER_PORT: input.PROJECTBRAIN_ANALYSIS_WORKER_PORT,
     PROJECTBRAIN_ANALYSIS_POLL_MS: input.PROJECTBRAIN_ANALYSIS_POLL_MS,
+    PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS: input.PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS,
+    PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL: input.PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL,
     PROJECTBRAIN_ANALYSIS_BATCH_SIZE: input.PROJECTBRAIN_ANALYSIS_BATCH_SIZE,
     PROJECTBRAIN_ANALYSIS_REPOSITORY_CONCURRENCY: input.PROJECTBRAIN_ANALYSIS_REPOSITORY_CONCURRENCY,
     PROJECTBRAIN_ANALYSIS_JOB_TIMEOUT_SECONDS: input.PROJECTBRAIN_ANALYSIS_JOB_TIMEOUT_SECONDS,
@@ -115,7 +126,10 @@ export const loadEnv = (
     PROJECTBRAIN_REPOSITORY_RECONCILE_SECONDS: input.PROJECTBRAIN_REPOSITORY_RECONCILE_SECONDS,
     PROJECTBRAIN_AUTONOMY_EXECUTOR_STALE_SECONDS: input.PROJECTBRAIN_AUTONOMY_EXECUTOR_STALE_SECONDS,
     PROJECTBRAIN_RUNNER_CLAIM_STALL_SECONDS: input.PROJECTBRAIN_RUNNER_CLAIM_STALL_SECONDS,
+    PROJECTBRAIN_EVENT_RETENTION_DAYS: input.PROJECTBRAIN_EVENT_RETENTION_DAYS,
   });
+
+  parseGiteaMergePolicies(parsed.PROJECTBRAIN_GITEA_MERGE_POLICIES_JSON);
 
   if (parsed.NODE_ENV === "production" && !parsed.DATABASE_URL) {
     throw new Error("DATABASE_URL is required in production.");

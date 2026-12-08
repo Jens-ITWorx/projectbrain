@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import type { PortfolioRunnerStatistics } from "@/shared/api/portfolioTypes";
 import { RunnerStatisticsPanel } from "@/features/portfolio/components/RunnerStatisticsPanel";
 
-const statistics = (configured: boolean): PortfolioRunnerStatistics => ({
+const statistics = (configured: boolean): PortfolioRunnerStatistics => {
+  const generatedAt = new Date().toISOString();
+  return ({
   appOpsSource: configured ? "appops" : "not_configured",
   appOpsWarning: configured ? undefined : "AppOps runner statistics are not configured.",
   appOps: {
     schemaVersion: 1,
     status: configured ? "healthy" : "not_configured",
-    generatedAt: "2026-10-01T09:00:00.000Z",
+    generatedAt,
     scope: "ci-fleet",
     budget: { cpuLimit: configured ? 8 : null, memoryLimitBytes: configured ? 17_179_869_184 : null, activeJobLimit: configured ? 2 : null, heavyJobLimit: configured ? 1 : null, reservedCpu: null, reservedMemoryBytes: null, activeJobs: configured ? 1 : null, heavyJobs: null },
     host: { cpuBusyPercent: configured ? 24.5 : null, loadRatio: null, availableMemoryBytes: null, cacheFreeBytes: null },
@@ -21,7 +23,7 @@ const statistics = (configured: boolean): PortfolioRunnerStatistics => ({
       p50DurationSeconds: 180, p95DurationSeconds: 510, lastDurationSeconds: 205,
     }] : [],
     window: { startAt: null, endAt: null, completedJobs: configured ? 12 : 0, samples: configured ? 60 : 0, coverage: configured ? "complete" : "unavailable" },
-    history: configured ? [{ at: "2026-10-01T08:59:00.000Z", activeJobs: 1, queuedJobs: 3, cpuUsed: 2, memoryUsedBytes: 2_147_483_648 }] : [],
+    history: configured ? [{ at: generatedAt, activeJobs: 1, queuedJobs: 3, cpuUsed: 2, memoryUsedBytes: 2_147_483_648 }] : [],
   },
   giteaFallback: {
     source: "gitea", availability: "live", generatedAt: "2026-10-01T09:00:00.000Z",
@@ -34,7 +36,8 @@ const statistics = (configured: boolean): PortfolioRunnerStatistics => ({
       window: { startAt: "2026-10-01T08:00:00.000Z", endAt: "2026-10-01T08:50:00.000Z", coverage: "bounded" },
     }],
   },
-});
+  });
+};
 
 describe("runner statistics panel", () => {
   it("states when AppOps is unconfigured and keeps Gitea observations separate", () => {
@@ -45,6 +48,37 @@ describe("runner statistics panel", () => {
     expect(html).toContain("geen hostbudget of volledige jobhistoriek");
     expect(html).toContain("Niet aan profiel toegewezen: 2 gezien");
     expect(html).not.toContain("0 vCPU");
+  });
+
+  it("distinguishes a connected legacy fleet from a missing AppOps connection", () => {
+    const snapshot = statistics(false);
+    snapshot.appOpsSource = "appops";
+    snapshot.appOpsWarning = undefined;
+    const html = renderToStaticMarkup(createElement(RunnerStatisticsPanel, { statistics: snapshot }));
+    expect(html).toContain("CI-profielen nog niet actief");
+    expect(html).not.toContain("AppOps niet gekoppeld");
+    expect(html).not.toContain("AppOps live");
+    expect(html).toContain("Gitea-waarneming");
+    expect(html).not.toContain("CPU-budget");
+  });
+
+  it("does not present an old unconfigured snapshot as current or last-known capacity", () => {
+    const snapshot = statistics(false);
+    snapshot.appOps.generatedAt = "2020-01-01T00:00:00.000Z";
+    const html = renderToStaticMarkup(createElement(RunnerStatisticsPanel, { statistics: snapshot }));
+    expect(html).toContain("AppOps niet gekoppeld");
+    expect(html).not.toContain("AppOps laatst bekend");
+    expect(html).not.toContain("AppOps live");
+  });
+
+  it("labels unavailable AppOps as unavailable even when its timestamp is unknown", () => {
+    const snapshot = statistics(false);
+    snapshot.appOps.status = "unavailable";
+    snapshot.appOps.generatedAt = "invalid";
+    const html = renderToStaticMarkup(createElement(RunnerStatisticsPanel, { statistics: snapshot }));
+    expect(html).toContain("AppOps onbeschikbaar");
+    expect(html).not.toContain("AppOps tijdstip onbekend");
+    expect(html).not.toContain("CPU-budget");
   });
 
   it("renders named profiles, reasons, percentiles, last duration, and observed host history", () => {

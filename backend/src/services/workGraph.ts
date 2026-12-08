@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db/prisma.js";
 import { normalizeAutonomyState, type AutonomyRoadmapItem } from "../repositories/autonomyRepository.js";
@@ -370,14 +370,59 @@ const reconcileProjectWorkGraph = async (transaction: Prisma.TransactionClient, 
   return project.id;
 };
 
+// Read paths (work graph, ready, blockers, attention, completion) used to run a
+// full locking reconcile with one upsert per node on every GET. Reconcile is
+// idempotent for unchanged sources, so reads skip it while the projected source
+// fingerprint is unchanged and the last sync is recent. Claims and mutations
+// still reconcile unconditionally inside their own transaction.
+const READ_SYNC_MAX_AGE_MS = 60_000;
+// validUntil also ends the skip window when a lease that was live at sync time
+// expires, because reconcile then rebuilds that node's derived dependencies.
+const readSyncState = new Map<string, { fingerprint: string; syncedAt: number; validUntil: number }>();
+const invalidateReadSync = (projectId: string) => { readSyncState.delete(projectId); };
+
+const projectionFingerprint = (project: Awaited<ReturnType<typeof findProject>>) => {
+  const autonomyRows = autonomyProjection(project.id, asRecord(asRecord(project.workspaceState?.notesJson).autonomy));
+  const projections = [...autonomyRows.rows, ...deliveryProjection(project), ...findingProjection(project), ...initiativeProjection(project), ...reviewProjection(project), ...featureProjection(project), ...brainstormProjection(project)];
+  return createHash("sha256").update(JSON.stringify([projections, autonomyRows.dependencies, project.deliveryPlans.map((delivery) => delivery.initiativeId), project.repositoryFindings.map((finding) => finding.investigations)])).digest("hex");
+};
+
+export const resetWorkGraphReadSyncState = () => readSyncState.clear();
+
 export const syncProjectWorkGraph = async (projectIdOrSlug: string, actor = "system", options: { audit?: boolean } = {}) => {
   const projectId = await resolveProjectId(projectIdOrSlug);
   return prisma.$transaction(async (transaction) => {
     await lockWorkGraphProject(transaction, projectId);
     const now = new Date();
     const currentProject = await findProject(projectId, transaction);
-    return reconcileProjectWorkGraph(transaction, currentProject, actor, now, options);
+    const result = await reconcileProjectWorkGraph(transaction, currentProject, actor, now, options);
+    const nextLeaseExpiry = await transaction.workGraphNode.findFirst({
+      where: { projectId, executionEligibility: "running", owner: { not: null }, leaseExpiresAt: { gt: now } },
+      orderBy: { leaseExpiresAt: "asc" },
+      select: { leaseExpiresAt: true },
+    });
+    readSyncState.set(projectId, {
+      fingerprint: projectionFingerprint(currentProject),
+      syncedAt: now.getTime(),
+      validUntil: Math.min(now.getTime() + READ_SYNC_MAX_AGE_MS, nextLeaseExpiry?.leaseExpiresAt?.getTime() ?? Number.POSITIVE_INFINITY),
+    });
+    return result;
   });
+};
+
+const syncProjectWorkGraphForRead = async (projectIdOrSlug: string) => {
+  const projectId = await resolveProjectId(projectIdOrSlug);
+  const previous = readSyncState.get(projectId);
+  if (previous && Date.now() < previous.validUntil) {
+    const [project, expiredLeases] = await Promise.all([
+      findProject(projectId),
+      // A lease that expired (by time or by an external write) changes which
+      // derived edges reconcile keeps, so it always forces a real sync.
+      prisma.workGraphNode.count({ where: { projectId, executionEligibility: "running", owner: { not: null }, leaseExpiresAt: { lte: new Date() } } }),
+    ]);
+    if (!expiredLeases && projectionFingerprint(project) === previous.fingerprint) return projectId;
+  }
+  return syncProjectWorkGraph(projectId);
 };
 
 const nodeView = (node: WorkGraphNodeRecord): WorkGraphNodeView => ({
@@ -425,7 +470,9 @@ const nodeView = (node: WorkGraphNodeRecord): WorkGraphNodeView => ({
 
 const loadNodes = async (projectId: string) => prisma.workGraphNode.findMany({ where: { projectId }, include: { dependencies: true, dependents: true, evidence: true }, orderBy: [{ executionEligibility: "asc" }, { priority: "desc" }, { updatedAt: "desc" }] });
 
-const deriveNodes = (rawNodes: WorkGraphNodeView[], now = new Date()) => rawNodes.map((node) => {
+const deriveNodes = (rawNodes: WorkGraphNodeView[], now = new Date()) => {
+  const rawById = new Map(rawNodes.map((node) => [node.id, node]));
+  return rawNodes.map((node) => {
   const leaseExpired = node.executionEligibility === "running" && (!node.leaseExpiresAt || Date.parse(node.leaseExpiresAt) <= now.getTime());
   const { owner: _owner, leaseExpiresAt: _leaseExpiresAt, ...expiredNode } = node;
   const candidate = leaseExpired
@@ -434,11 +481,12 @@ const deriveNodes = (rawNodes: WorkGraphNodeView[], now = new Date()) => rawNode
   if (candidate.executionEligibility === "done" || candidate.executionEligibility === "running" || candidate.executionEligibility === "needs_user" || candidate.executionEligibility === "superseded") return candidate;
   if (candidate.scope === "future" || candidate.scope === "stretch") return { ...candidate, executionEligibility: "blocked" as const, blockReason: candidate.blockReason ?? "Outside Required + Committed scope until explicitly promoted." };
   const blockedBy = candidate.dependencies.filter((edge) => {
-    const dependency = rawNodes.find((candidate) => candidate.id === edge.dependsOnNodeId);
+    const dependency = rawById.get(edge.dependsOnNodeId);
     return dependency && dependency.executionEligibility !== "done" && dependency.canonicalLifecycle !== "done";
   });
   return blockedBy.length ? { ...candidate, executionEligibility: "waiting" as const, blockingStatus: "dependency" } : candidate;
 });
+};
 
 const genericScore = (node: WorkGraphNodeView, all: WorkGraphNodeView[]) => {
   const downstream = all.filter((candidate) => (candidate.scope === "required" || candidate.scope === "committed") && !["done", "superseded"].includes(candidate.executionEligibility) && candidate.dependencies.some((edge) => edge.dependsOnNodeId === node.id)).length;
@@ -449,7 +497,13 @@ const genericScore = (node: WorkGraphNodeView, all: WorkGraphNodeView[]) => {
   return node.priority + scope + severity + release + downstream * 20 - retryPenalty;
 };
 
-export const rankReadyWork = (nodes: WorkGraphNodeView[]) => nodes.filter((node) => node.executionEligibility === "ready" && node.scope !== "future" && node.scope !== "stretch").sort((left, right) => genericScore(right, nodes) - genericScore(left, nodes) || right.priority - left.priority || left.id.localeCompare(right.id));
+export const rankReadyWork = (nodes: WorkGraphNodeView[]) => {
+  // Score each candidate once; scoring inside the comparator was O(n^2 log n).
+  const scores = new Map<string, number>();
+  const ready = nodes.filter((node) => node.executionEligibility === "ready" && node.scope !== "future" && node.scope !== "stretch");
+  for (const node of ready) scores.set(node.id, genericScore(node, nodes));
+  return ready.sort((left, right) => (scores.get(right.id) ?? 0) - (scores.get(left.id) ?? 0) || right.priority - left.priority || left.id.localeCompare(right.id));
+};
 
 export const buildParallelGroups = (ready: WorkGraphNodeView[]) => {
   const conflictKeys = (node: WorkGraphNodeView) => {
@@ -481,12 +535,13 @@ export const buildParallelGroups = (ready: WorkGraphNodeView[]) => {
 };
 
 export const getProjectWorkGraph = async (projectIdOrSlug: string): Promise<WorkGraphSnapshot> => {
-  const projectId = await syncProjectWorkGraph(projectIdOrSlug);
+  const projectId = await syncProjectWorkGraphForRead(projectIdOrSlug);
   const rawNodes = (await loadNodes(projectId)).map(nodeView);
   const nodes = deriveNodes(rawNodes);
   const ready = rankReadyWork(nodes);
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
   const blockers = nodes.filter((node) => ["waiting", "needs_user", "blocked"].includes(node.executionEligibility)).map((node) => ({ ...node, blockedBy: node.dependencies.filter((edge) => {
-    const dependency = nodes.find((candidate) => candidate.id === edge.dependsOnNodeId);
+    const dependency = nodesById.get(edge.dependsOnNodeId);
     return dependency && dependency.executionEligibility !== "done" && dependency.canonicalLifecycle !== "done";
   }).map((edge) => edge.dependsOnNodeId) }));
   return {
@@ -517,6 +572,7 @@ const assertProjectNode = async (projectIdOrSlug: string, nodeId: string) => {
 
 export const claimReadyWork = async (projectIdOrSlug: string, actor: string, leaseMinutes = 30) => {
   const projectId = await resolveProjectId(projectIdOrSlug);
+  invalidateReadSync(projectId);
   return prisma.$transaction(async (transaction) => {
     await lockWorkGraphProject(transaction, projectId);
     const now = new Date();
@@ -540,6 +596,7 @@ export const claimReadyWork = async (projectIdOrSlug: string, actor: string, lea
 
 export const releaseWork = async (projectIdOrSlug: string, nodeId: string, actor: string, leaseToken: string, reason = "Lease released.") => {
   const { project, node } = await assertProjectNode(projectIdOrSlug, nodeId);
+  invalidateReadSync(project.id);
   const now = new Date();
   const updated = await prisma.workGraphNode.updateMany({ where: { id: node.id, projectId: project.id, owner: actor, leaseToken, executionEligibility: "running", leaseExpiresAt: { gt: now } }, data: { owner: null, leaseToken: null, leaseExpiresAt: null, executionEligibility: "ready", canonicalLifecycle: "ready", lastMeaningfulProgressAt: now } });
   if (updated.count !== 1) throw new Error("WORK_GRAPH_LEASE_STALE");
@@ -549,6 +606,7 @@ export const releaseWork = async (projectIdOrSlug: string, nodeId: string, actor
 
 export const reclaimExpiredWork = async (projectIdOrSlug: string, actor = "system") => {
   const projectId = await resolveProjectId(projectIdOrSlug);
+  invalidateReadSync(projectId);
   const reclaimedCount = await prisma.$transaction(async (transaction) => {
     await lockWorkGraphProject(transaction, projectId);
     const now = new Date();
@@ -567,6 +625,7 @@ export const reclaimExpiredWork = async (projectIdOrSlug: string, actor = "syste
 
 export const recordWorkCompletion = async (projectIdOrSlug: string, nodeId: string, actor: string, leaseToken: string, input: { summary: string; evidence?: Array<{ kind: string; referenceType: string; referenceId: string; status?: string }> }) => {
   const { project, node } = await assertProjectNode(projectIdOrSlug, nodeId);
+  invalidateReadSync(project.id);
   const now = new Date();
   // A completion report is itself an audit event, but it is not proof of a
   // validation, merge or deployment stage. Only persist evidence explicitly
@@ -584,6 +643,7 @@ export const recordWorkCompletion = async (projectIdOrSlug: string, nodeId: stri
 
 export const updateWorkDependencies = async (projectIdOrSlug: string, nodeId: string, dependencyNodeIds: string[], actor: string) => {
   const projectId = await resolveProjectId(projectIdOrSlug);
+  invalidateReadSync(projectId);
   const uniqueIds = Array.from(new Set(dependencyNodeIds));
   await prisma.$transaction(async (transaction) => {
     await lockWorkGraphProject(transaction, projectId);

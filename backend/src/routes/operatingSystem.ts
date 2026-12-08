@@ -28,8 +28,20 @@ const completionBody = z.object({ leaseToken: id, summary: z.string().trim().min
 const dependencyBody = z.object({ dependencyNodeIds: z.array(id).max(100) });
 export const parseWorkGraphLeaseInput = (input: unknown) => leaseBody.parse(input);
 const doneBody = z.object({ requirements: z.array(z.object({ key: z.enum(["committed_scope", "validations_green", "ux_verification", "documentation_current", "release_candidate", "deployment_completed", "runtime_verified", "backup_rollback_evidence"] as [CompletionRequirementKey, ...CompletionRequirementKey[]]), label: z.string().trim().min(2).max(160).optional(), description: z.string().trim().min(2).max(500).optional(), required: z.boolean().optional() })).min(1).max(20) });
-const viewBody = z.object({ name: z.string().trim().min(2).max(80), scope: z.enum(["portfolio", "project"]).default("portfolio"), projectId: id.optional(), filters: z.record(z.unknown()).default({}), isPinned: z.boolean().default(false) });
-const viewPatch = viewBody.partial();
+const viewFields = {
+  name: z.string().trim().min(2).max(80),
+  scope: z.enum(["portfolio", "project"]),
+  projectId: id.optional(),
+  filters: z.record(z.string(), z.unknown()),
+  isPinned: z.boolean(),
+};
+const viewBody = z.object({
+  ...viewFields,
+  scope: viewFields.scope.default("portfolio"),
+  filters: viewFields.filters.default({}),
+  isPinned: viewFields.isPinned.default(false),
+});
+const viewPatch = z.object(viewFields).partial();
 const pinBody = z.object({ pinned: z.boolean() });
 const commandBody = z.object({ command: z.string().trim().min(2).max(2_000), apply: z.boolean().default(false) });
 const pulseQuery = z.object({ window: z.enum(["24h", "7d", "30d"]).default("7d") });

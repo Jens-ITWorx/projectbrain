@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../db/prisma.js";
 import type {
   CurrentStateSummaryDto,
@@ -43,6 +43,20 @@ const projectRelationsInclude = {
 } as const satisfies Prisma.ProjectInclude;
 
 type ProjectWithP2Relations = Prisma.ProjectGetPayload<{ include: typeof projectRelationsInclude }>;
+
+// Portfolio and project lists only need counts. Loading every source document
+// body and the full workspace JSON for each project on every poll made the
+// list endpoints scale with total synced content instead of project count.
+const { workspaceState: _workspaceState, sourceItems: _sourceItems, _count: relationCounts, ...projectSummaryRelations } = projectRelationsInclude;
+const projectSummaryInclude = {
+  ...projectSummaryRelations,
+  _count: { select: { ...relationCounts.select, sourceItems: { where: { status: { not: "archived" } } } } },
+} as const satisfies Prisma.ProjectInclude;
+
+type ProjectSummaryRow = Omit<ProjectWithP2Relations, "workspaceState" | "sourceItems" | "_count"> & {
+  _count: Omit<ProjectWithP2Relations["_count"], "sourceItems"> & { sourceItems?: number };
+};
+type ProjectSummaryExtras = { sourceCount: number; enabledSkills: number };
 
 type WorkspaceJsonPayload = {
   workspaceState?: WorkspaceStateDto;
@@ -91,7 +105,7 @@ const toDna = (
   updatedAt: dna.updatedAt.toISOString(),
 });
 
-const projectLastSync = (project: ProjectWithP2Relations) => {
+const projectLastSync = (project: ProjectSummaryRow) => {
   const timestamps = [
     project.updatedAt.getTime(),
     ...project.giteaRepositories.flatMap((repository) => repository.lastSyncAt ? [repository.lastSyncAt.getTime()] : []),
@@ -100,14 +114,21 @@ const projectLastSync = (project: ProjectWithP2Relations) => {
   return new Date(Math.max(...timestamps)).toISOString();
 };
 
+const countEnabledSkills = (setupState: Record<string, unknown> | undefined) => {
+  const configuredSkills = Array.isArray(setupState?.codexSkills) ? setupState.codexSkills : [];
+  return configuredSkills.filter((skill) => isRecord(skill) && skill.enabled === true).length;
+};
+
+const summaryExtrasFromRelations = (project: ProjectWithP2Relations): ProjectSummaryExtras => ({
+  sourceCount: project.sourceItems.filter((source) => source.status !== "archived").length,
+  enabledSkills: countEnabledSkills(project.workspaceState ? toWorkspacePayload(project.workspaceState.notesJson).setupState : undefined),
+});
+
 const toProjectSummary = (
-  project: ProjectWithP2Relations,
+  project: ProjectSummaryRow,
+  extras: ProjectSummaryExtras,
 ): ProjectSummaryDto => {
   const health = projectHealth(project);
-  const workspacePayload = project.workspaceState ? toWorkspacePayload(project.workspaceState.notesJson) : {};
-  const configuredSkills = Array.isArray(workspacePayload.setupState?.codexSkills)
-    ? workspacePayload.setupState.codexSkills
-    : [];
   return {
     id: project.slug,
     name: project.name,
@@ -123,7 +144,7 @@ const toProjectSummary = (
     resourceCounts: {
       repositories: project.giteaRepositories.length,
       readyRepositories: project.giteaRepositories.filter((repository) => repository.syncStatus === "ready").length,
-      sources: project.sourceItems.filter((source) => source.status !== "archived").length,
+      sources: extras.sourceCount,
       documentation: project._count.documentationItems,
       pendingReviews: project._count.reviewQueueItems,
       attentionItems: project._count.reviewQueueItems + project._count.initiatives,
@@ -135,7 +156,7 @@ const toProjectSummary = (
       features: project._count.features,
       deliveryPlans: project._count.deliveryPlans,
       knowledge: project._count.knowledgeItems,
-      enabledSkills: configuredSkills.filter((skill) => isRecord(skill) && skill.enabled === true).length,
+      enabledSkills: extras.enabledSkills,
     },
   };
 };
@@ -181,7 +202,7 @@ const toProjectDetail = (
     : {};
 
   return mergeProjectSetupState(workspacePayload.setupState, {
-    ...toProjectSummary(project),
+    ...toProjectSummary(project, summaryExtrasFromRelations(project)),
     dna: toDna(project.dna),
     constraints: Array.isArray(workspacePayload.setupState?.constraints)
       ? workspacePayload.setupState.constraints as ProjectDetailDto["constraints"]
@@ -284,18 +305,35 @@ const findProjectRecordBySlugOrId = (projectIdOrSlug: string) =>
     include: projectRelationsInclude,
   });
 
-export const listProjects = async (): Promise<ProjectSummaryDto[]> => {
-  const projects = await prisma.project.findMany({
+export const listProjects = async (memberId?: string): Promise<ProjectSummaryDto[]> => {
+  const projects = (await prisma.project.findMany({
     where: {
       deletedAt: null,
+      ...(memberId === undefined ? {} : { memberships: { some: { userId: memberId } } }),
     },
     orderBy: {
       updatedAt: "desc",
     },
-    include: projectRelationsInclude,
-  });
+    include: projectSummaryInclude,
+  })).filter((project) => !isDisposableProject(project));
+  if (!projects.length) return [];
 
-  return projects.filter((project) => !isDisposableProject(project)).map(toProjectSummary);
+  // Enabled skill counts live in the workspace JSON; read only that path.
+  const skillRows = await prisma.$queryRaw<Array<{ projectId: string; enabled: bigint }>>`
+    SELECT "projectId", (
+      SELECT COUNT(*) FROM jsonb_array_elements(
+        CASE WHEN jsonb_typeof("notesJson"->'setupState'->'codexSkills') = 'array'
+          THEN "notesJson"->'setupState'->'codexSkills' ELSE '[]'::jsonb END
+      ) AS skill WHERE skill->'enabled' = 'true'::jsonb
+    )::bigint AS enabled
+    FROM "WorkspaceState"
+    WHERE "projectId" IN (${Prisma.join(projects.map((project) => project.id))})`;
+  const enabledSkillsByProject = new Map(skillRows.map((row) => [row.projectId, Number(row.enabled)]));
+
+  return projects.map((project) => toProjectSummary(project, {
+    sourceCount: project._count.sourceItems,
+    enabledSkills: enabledSkillsByProject.get(project.id) ?? 0,
+  }));
 };
 
 export const createProject = async (
@@ -494,7 +532,7 @@ export const getProjectWorkspace = async (
   const operationalHealth = projectHealth(project);
 
   return {
-    project: toProjectSummary(project),
+    project: toProjectSummary(project, summaryExtrasFromRelations(project)),
     dna: toDna(project.dna),
     activeFocusAreaId: payload.activeFocusAreaId,
     activeContextPackId,
