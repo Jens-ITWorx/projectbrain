@@ -39,15 +39,8 @@ Where state lives today:
 - `src/shared/api/mockClient.ts`: frontend in-memory store used by `projectBrainClient`.
 - `src/shared/api/b1ReadBackend.ts`: separate Vite middleware in-memory state seeded from mock data.
 
-Contracts and docs currently present:
+Contracts currently present:
 
-- `docs/API_CONTRACT_PREP.md`
-- `docs/BACKEND_B1_READ_API.md`
-- `docs/BACKEND_B2_FEATURES_EVIDENCE_READ_API.md`
-- `docs/BACKEND_B3_CONTEXT_PACKS_PROMPTS_API.md`
-- `docs/BACKEND_B4_CHECKS_REVIEW_API.md`
-- `docs/BACKEND_B5_BUILDS_REGRESSIONS_SNAPSHOTS_API.md`
-- `docs/BACKEND_B6_INSIGHTS_RELATIONSHIPS_KNOWLEDGE_MEMORY_API.md`
 - `src/shared/api/types.ts`
 - `src/shared/api/contracts.ts`
 - `src/shared/api/projectBrainClient.ts`

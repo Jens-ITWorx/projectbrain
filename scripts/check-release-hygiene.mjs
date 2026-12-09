@@ -89,10 +89,8 @@ const expectedFiles = [
   'docker-compose.dev.yml',
   'docker-compose.release.yml',
   'scripts/stage-release-oci.sh',
-  'docs/PROJECTBRAIN_DOCUMENTATION_INDEX.md',
-  'docs/PROJECTBRAIN_OPERATOR_RELEASE_GUIDE.md',
-  'docs/FULL_VERSION_ROADMAP.md',
-  'docs/VERTICAL_SLICE_CORE_FLOW_PLAN.md',
+  'docs/README.md',
+  'docs/DOCKER_UNRAID_SETUP.md',
   'public/site.webmanifest',
   'public/favicon.svg',
   'public/favicon.ico',
@@ -109,8 +107,8 @@ const workflowDirectory = join(root, '.gitea/workflows');
 if (existsSync(workflowDirectory) && readdirSync(workflowDirectory).some((name) => /\.ya?ml$/i.test(name))) {
   failures.push('Obsolete source Actions workflows remain; runnerless validation must not dispatch jobs.');
 }
-for (const path of ['docs/RUNNERLESS_DELIVERY.md', 'config/gitea-merge-policies.phoenix.json']) {
-  if (!existsSync(join(root, path))) failures.push(`Runnerless delivery contract missing: ${path}`);
+for (const path of ['config/gitea-merge-policies.phoenix.json']) {
+  if (!existsSync(join(root, path))) failures.push(`Merge policy example missing: ${path}`);
 }
 const staging = readFileSync(join(root, 'scripts/stage-release-oci.sh'), 'utf8');
 for (const marker of ['archive-sha256.txt', 'sha256sum', 'Digest mismatch', '--pull never', '--no-build']) {

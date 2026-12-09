@@ -97,7 +97,7 @@ const notes = [
   "The known live deployment target is:",
   "",
   "```text",
-  "http://127.0.0.1:1209",
+  "http://localhost:1209",
   "```",
   "",
   "Tower build/start commands:",

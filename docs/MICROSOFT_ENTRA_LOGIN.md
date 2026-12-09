@@ -7,7 +7,7 @@ ProjectBrain supports tenant-bound Microsoft Entra ID login through the server-s
 1. Create a single-tenant app registration named `ProjectBrain` in the intended Microsoft Entra tenant.
 2. Under **Authentication**, add a **Web** redirect URI (not SPA):
 
-   `https://projectbrain.example.test/api/auth/entra/callback`
+   `https://projectbrain.example.com/api/auth/entra/callback`
 
 3. Create a client credential. Prefer a certificate credential where operational support is available; the current ProjectBrain runtime accepts a client secret.
 4. No Microsoft Graph application permissions are required. The login requests only `openid profile email`; email is display metadata and never an authorization key.
@@ -22,7 +22,7 @@ PROJECTBRAIN_ENTRA_CLIENT_ID=<Application client ID>
 PROJECTBRAIN_ENTRA_CLIENT_SECRET=<secret value, not secret ID>
 ```
 
-Keep `PROJECTBRAIN_PUBLIC_URL=https://projectbrain.example.test` and `PROJECTBRAIN_DATA_SOURCE=database`. Restart or redeploy ProjectBrain after changing the values. Never place the client credential in a `VITE_` variable or browser configuration.
+Keep `PROJECTBRAIN_PUBLIC_URL=https://projectbrain.example.com` and `PROJECTBRAIN_DATA_SOURCE=database`. Restart or redeploy ProjectBrain after changing the values. Never place the client credential in a `VITE_` variable or browser configuration.
 
 ## First-time account link
 

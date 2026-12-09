@@ -160,7 +160,7 @@ const report = [
   "pnpm run release:proof-report -- --write",
   "PROJECTBRAIN_PROOF_RUN_SMOKES=1 pnpm run release:proof-report",
   "PROJECTBRAIN_PROOF_RUN_SMOKES=1 PROJECTBRAIN_PROOF_WRITE=1 pnpm run release:proof-report",
-  "PROJECTBRAIN_SMOKE_URL=http://127.0.0.1:1209 pnpm run smoke:release-operator",
+  "PROJECTBRAIN_SMOKE_URL=http://localhost:1209 pnpm run smoke:release-operator",
   "```",
   "",
   "## Remaining Manual Gates",

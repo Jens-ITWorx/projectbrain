@@ -2,7 +2,7 @@
 """ProjectBrain-only release executor. No AppOps, Git, queue or remote API calls.
 
 Run the installed, root-owned copy using the fixed private policy directory.
-See docs/RECOVERY_RUNBOOK.md. A prepared packet is NOT permission to promote.
+See the operator recovery runbook. A prepared packet is NOT permission to promote.
 """
 import argparse
 import copy

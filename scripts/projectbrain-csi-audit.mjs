@@ -92,11 +92,7 @@ const report = {
   gates: {
     auditCenterRoute: routeText.includes("/audit"),
     auditCatalog: exists("src/shared/lib/projectAudit.ts"),
-    auditDocs: exists("docs/PROJECTBRAIN_CSI_AUDIT_200_FINDINGS.md"),
     blueprintEngineRoute: routeText.includes("/blueprint"),
-    v57Docs: exists("docs/STABILIZATION_PASS_V57_FULL_CSI_AUDIT.md"),
-    v58Docs: exists("docs/STABILIZATION_PASS_V58_QUEUE_BURNDOWN.md"),
-    v59Docs: exists("docs/STABILIZATION_PASS_V59_AUDIT_QUEUE_COMPLETION.md"),
     appLogger: exists("src/shared/lib/appLogger.ts"),
   },
 };
@@ -104,15 +100,13 @@ const report = {
 const pass =
   report.gates.auditCenterRoute &&
   report.gates.auditCatalog &&
-  report.gates.auditDocs &&
   report.gates.appLogger &&
   report.totals.routes > 20 &&
   report.signals.uncontainedConsoleUsage === 0 &&
   report.signals.directMockDataFiles <= 1 &&
   report.signals.anyCasts <= 3 &&
   report.signals.localhostReferences === 0 &&
-  report.signals.queuedAuditItems === 0 &&
-  report.gates.v59Docs;
+  report.signals.queuedAuditItems === 0;
 
 if (asJson) {
   console.log(JSON.stringify({ pass, ...report }, null, 2));
@@ -132,9 +126,7 @@ if (asJson) {
   console.log(`V59 audit completions: ${report.signals.v59AuditItems}`);
   console.log(`Audit Center route: ${report.gates.auditCenterRoute ? "yes" : "no"}`);
   console.log(`Audit catalog: ${report.gates.auditCatalog ? "yes" : "no"}`);
-  console.log(`Audit docs: ${report.gates.auditDocs ? "yes" : "no"}`);
   console.log(`App logger: ${report.gates.appLogger ? "yes" : "no"}`);
-  console.log(`V59 docs: ${report.gates.v59Docs ? "yes" : "no"}`);
   if (!pass) {
     if (directMockDataFiles.length) console.log(`Direct mockData files: ${directMockDataFiles.join(", ")}`);
     if (uncontainedConsoleMatches.length) console.log(`Uncontained console usage: ${uncontainedConsoleMatches.map((m) => `${m.file}:${m.line}`).join(", ")}`);

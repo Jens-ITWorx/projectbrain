@@ -62,7 +62,7 @@ if (freshness !== "current") {
   console.error("Cannot create release signoff file: latest passing proof is not current.");
   console.error(`Current commit: ${currentCommit}`);
   console.error(`Proof commit: ${latestPassing?.commit ?? "none"}`);
-  console.error("Run: PROJECTBRAIN_SMOKE_URL=http://127.0.0.1:1209 pnpm run release:bundle");
+  console.error("Run: PROJECTBRAIN_SMOKE_URL=http://localhost:1209 pnpm run release:bundle");
   process.exit(1);
 }
 

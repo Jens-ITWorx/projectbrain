@@ -1,0 +1,1805 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ProjectBrain API",
+    "version": "1.0.0",
+    "description": "Authenticated private-network API; generated from @projectbrain/contracts."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "summary": "Authenticate owner or member",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/session": {
+      "get": {
+        "summary": "Read the active session",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "summary": "Revoke the active session",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/rotate-password": {
+      "post": {
+        "summary": "Rotate owner credentials",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/entra/config": {
+      "get": {
+        "summary": "Read public Microsoft Entra availability",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/entra/start": {
+      "get": {
+        "summary": "Start Microsoft Entra login",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/entra/callback": {
+      "get": {
+        "summary": "Complete Microsoft Entra login",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/entra/status": {
+      "get": {
+        "summary": "Read linked Microsoft Entra identity status",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/entra/link/start": {
+      "post": {
+        "summary": "Start authenticated Microsoft Entra identity linking",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/auth/entra/identity": {
+      "delete": {
+        "summary": "Unlink Microsoft Entra identity after password confirmation",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/capture-items": {
+      "post": {
+        "summary": "Capture source material",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/capture-items/{captureItemId}/classify": {
+      "patch": {
+        "summary": "Classify captured source",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/capture-items/{captureItemId}/send-to-review": {
+      "post": {
+        "summary": "Queue captured source for review",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/review-queue/{reviewItemId}/accept": {
+      "post": {
+        "summary": "Accept a review decision",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/review-queue/{reviewItemId}/materialize-truth": {
+      "post": {
+        "summary": "Materialize accepted project truth",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/accepted-truth/{truthItemId}/project-updates": {
+      "post": {
+        "summary": "Prepare a project update",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/project-updates/{projectUpdateId}/apply": {
+      "patch": {
+        "summary": "Apply a project update",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/handoff-bundles": {
+      "post": {
+        "summary": "Create a controlled handoff",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/handoff-bundles/{handoffBundleId}/codex-task": {
+      "post": {
+        "summary": "Create a Codex task",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/codex-tasks/{codexTaskId}/import-output": {
+      "post": {
+        "summary": "Import execution feedback",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/activity": {
+      "get": {
+        "summary": "Read durable project, delivery and repository activity",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/activity/runtime": {
+      "get": {
+        "summary": "Read compact live project, Gitea runner and analysis-worker activity",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/runtime": {
+      "get": {
+        "summary": "Read platform-wide runner and worker activity",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/sources/sync-git": {
+      "post": {
+        "summary": "Synchronize safe Git sources for the portfolio",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/sources/sync-git": {
+      "post": {
+        "summary": "Synchronize safe Git sources for one project",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/findings": {
+      "get": {
+        "summary": "List durable repository findings",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/findings/{findingId}": {
+      "get": {
+        "summary": "Read one repository finding",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/findings/{findingId}/issue": {
+      "post": {
+        "summary": "Create or synchronize a finding issue",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/findings/{findingId}/investigations": {
+      "post": {
+        "summary": "Start a bounded finding investigation",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/findings/{findingId}/suppress": {
+      "post": {
+        "summary": "Suppress a finding with a reason",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/finding-automation-policy": {
+      "get": {
+        "summary": "Read closed-loop automation policy",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update closed-loop automation policy",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/control-plane": {
+      "get": {
+        "summary": "Read the central portfolio control plane",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/repositories": {
+      "get": {
+        "summary": "List durable repository onboarding state",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/reconcile": {
+      "post": {
+        "summary": "Preview or apply idempotent repository onboarding",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/analysis-jobs": {
+      "post": {
+        "summary": "Queue a bounded portfolio analysis",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/analysis-jobs/{jobId}": {
+      "get": {
+        "summary": "Read one portfolio analysis job",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/analysis-jobs/{jobId}/results": {
+      "get": {
+        "summary": "Read a bounded portfolio analysis result page",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/analysis-jobs/{jobId}/cancel": {
+      "post": {
+        "summary": "Cancel a portfolio analysis job",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/repositories/{repositoryId}/exclude": {
+      "post": {
+        "summary": "Exclude a repository from automatic onboarding",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/repositories/{repositoryId}/restore": {
+      "post": {
+        "summary": "Restore a repository for onboarding",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph": {
+      "get": {
+        "summary": "Read the durable cross-domain project work graph",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph/ready": {
+      "get": {
+        "summary": "List ready cross-domain work",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph/blockers": {
+      "get": {
+        "summary": "Inspect work graph blockers",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph/history": {
+      "get": {
+        "summary": "Read work graph audit history",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph/claim": {
+      "post": {
+        "summary": "Claim the highest-value ready work atomically",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph/reclaim": {
+      "post": {
+        "summary": "Reclaim expired work leases",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph/{nodeId}/release": {
+      "post": {
+        "summary": "Release a work lease",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph/{nodeId}/complete": {
+      "post": {
+        "summary": "Record work completion and evidence",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/work-graph/{nodeId}/dependencies": {
+      "put": {
+        "summary": "Update durable work dependencies",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/definition-of-done": {
+      "get": {
+        "summary": "Evaluate project definition of done",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      },
+      "put": {
+        "summary": "Save project completion requirements",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/autonomy/simulation": {
+      "get": {
+        "summary": "Simulate the current autonomous plan",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/attention": {
+      "get": {
+        "summary": "Read the deduplicated project attention inbox",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/project-knowledge": {
+      "get": {
+        "summary": "Read the unified project knowledge view",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/project-knowledge/conflicts": {
+      "get": {
+        "summary": "Read project truth conflicts and reconciliation provenance",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/evidence-graph": {
+      "get": {
+        "summary": "Read requirement-to-runtime evidence relationships",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/diagnostics": {
+      "post": {
+        "summary": "Run safe platform diagnostics",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/diagnostics/history": {
+      "get": {
+        "summary": "Read recent diagnostic history",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/diagnostics": {
+      "post": {
+        "summary": "Run safe project diagnostics",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/pulse": {
+      "get": {
+        "summary": "Read the concise project pulse",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/pulse": {
+      "get": {
+        "summary": "Read the concise portfolio pulse",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/commands/interpret": {
+      "post": {
+        "summary": "Interpret a natural-language control command",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/projects/{projectId}/commands/interpret": {
+      "post": {
+        "summary": "Interpret a project control command",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/views": {
+      "get": {
+        "summary": "List saved portfolio views",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a saved portfolio view",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/views/{viewId}": {
+      "patch": {
+        "summary": "Update a saved portfolio view",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a saved portfolio view",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/pins": {
+      "get": {
+        "summary": "List per-user pinned projects",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    },
+    "/api/portfolio/pins/{projectId}": {
+      "put": {
+        "summary": "Pin or unpin a project for the current user",
+        "responses": {
+          "200": {
+            "description": "Successful canonical envelope"
+          },
+          "201": {
+            "description": "Created canonical envelope"
+          },
+          "400": {
+            "description": "Validation error envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Authorization or CSRF denied"
+          },
+          "409": {
+            "description": "State transition conflict"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiMeta": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "timestamp"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "error",
+          "meta"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          }
+        }
+      }
+    }
+  }
+}

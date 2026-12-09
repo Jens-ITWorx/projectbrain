@@ -93,46 +93,6 @@ const routeFiles = [
   "backend/src/routes/systemReadiness.ts",
 ];
 
-const endpointDocs = [
-  "GET /api/health",
-  "GET /api/auth/entra/config",
-  "GET /api/auth/entra/start",
-  "GET /api/auth/entra/callback",
-  "GET /api/auth/entra/status",
-  "POST /api/auth/entra/link/start",
-  "DELETE /api/auth/entra/identity",
-  "GET /api/projects",
-  "POST /api/projects",
-  "GET /api/projects/:projectId",
-  "PATCH /api/projects/:projectId",
-  "GET /api/projects/:projectId/workspace",
-  "PATCH /api/projects/:projectId/workspace/active-context-pack",
-  "GET /api/projects/:projectId/dna",
-  "GET /api/projects/:projectId/feature-groups",
-  "GET /api/projects/:projectId/features",
-  "GET /api/projects/:projectId/evidence",
-  "GET /api/projects/:projectId/context-packs",
-  "POST /api/projects/:projectId/prompts/generate",
-  "GET /api/projects/:projectId/checks",
-  "GET /api/projects/:projectId/builds",
-  "GET /api/projects/:projectId/regressions",
-  "GET /api/projects/:projectId/snapshots",
-  "GET /api/projects/:projectId/insights",
-  "GET /api/projects/:projectId/relationships",
-  "GET /api/projects/:projectId/knowledge",
-  "GET /api/projects/:projectId/memory-rules",
-  "GET /api/projects/:projectId/capture-items",
-  "GET /api/projects/:projectId/review-queue",
-  "GET /api/projects/:projectId/ai-actions",
-  "GET /api/projects/:projectId/accepted-truth",
-  "GET /api/projects/:projectId/project-updates",
-  "GET /api/projects/:projectId/operating-log",
-  "GET /api/projects/:projectId/current-state",
-  "GET /api/projects/:projectId/handoff-bundles",
-  "GET /api/projects/:projectId/codex-tasks",
-  "GET /api/system/readiness",
-];
-
 const smokeScripts = [
   "smoke:p2",
   "smoke:p3",
@@ -160,9 +120,6 @@ for (const file of [
   "backend/prisma/schema.prisma",
   "backend/prisma/seed.ts",
   "backend/package.json",
-  "docs/REAL_BACKEND_ENDPOINT_INDEX.md",
-  "docs/PROJECTBRAIN_STATUS_AND_GATES.md",
-  "docs/BACKEND_RELEASE_COMPLETION_PASS.md",
 ]) {
   requireFile(file);
 }
@@ -179,33 +136,6 @@ requireIncludes("backend/src/utils/envelope.ts", ["successEnvelope", "errorEnvel
 requireIncludes("backend/src/db/prisma.ts", ["PrismaClient", "getPrismaClient", "prisma"]);
 requireIncludes("backend/package.json", ["audit:contract", ...smokeScripts]);
 requireIncludes("package.json", ["audit:backend-contract", "audit:all"]);
-requireIncludes("docs/REAL_BACKEND_ENDPOINT_INDEX.md", endpointDocs);
-requireIncludes("docs/PROJECTBRAIN_STATUS_AND_GATES.md", [
-  "PostgreSQL production path",
-  "Gate 3 — Post-merge exact-SHA validation",
-  "Gate 4 — Runnerless deployment receipt",
-  "Gate 5 — Runtime verification",
-]);
-requireIncludes("docs/BACKEND_RELEASE_COMPLETION_PASS.md", [
-  "Backend Release Completion Pass",
-  "Fixture mode",
-  "Database mode",
-  "Database-only Routes",
-  "Release Gates",
-]);
-
-rejectIncludes("docs/REAL_BACKEND_ENDPOINT_INDEX.md", [
-  "mostly fixture-backed",
-  "P2 database parity is prepared",
-  "must be locally smoke-tested before P3 begins",
-]);
-rejectIncludes("docs/PROJECTBRAIN_STATUS_AND_GATES.md", [
-  "P2 DB parity prepared but not runtime-smoked locally yet",
-  "Required before P3",
-  "Can start only after Gate 2",
-  "Run P2 database smoke locally. If green, proceed to P3",
-]);
-
 requireIncludes("backend/src/routes/brainstorms.ts", ["DATABASE_MODE_REQUIRED", "PROJECTBRAIN_DATA_SOURCE=database"]);
 requireIncludes("backend/src/routes/initiatives.ts", ["DATABASE_MODE_REQUIRED", "PROJECTBRAIN_DATA_SOURCE=database"]);
 requireIncludes("backend/src/routes/documentation.ts", ["DATABASE_MODE_REQUIRED", "PROJECTBRAIN_DATA_SOURCE=database"]);

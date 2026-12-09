@@ -62,3 +62,13 @@ Thumbs.db
 *.pfx
 secrets/
 credentials/
+
+# AI assistant and agent working files (kept out of the repository)
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.codex-tmp/
+.cursor/
+.aider*
+checkpoints/
+tmp-*.log

@@ -79,7 +79,7 @@ if (freshness !== "current") {
   lines.push("Create a fresh passing proof for the current commit with:");
   lines.push("");
   lines.push("```bash");
-  lines.push("PROJECTBRAIN_SMOKE_URL=http://127.0.0.1:1209 PROJECTBRAIN_PROOF_RUN_SMOKES=1 PROJECTBRAIN_PROOF_WRITE=1 pnpm run release:proof-report");
+  lines.push("PROJECTBRAIN_SMOKE_URL=http://localhost:1209 PROJECTBRAIN_PROOF_RUN_SMOKES=1 PROJECTBRAIN_PROOF_WRITE=1 pnpm run release:proof-report");
   lines.push("```");
 }
 

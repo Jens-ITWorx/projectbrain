@@ -3,10 +3,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const baseUrl = process.env.PROJECTBRAIN_DEPLOY_URL ?? process.env.PROJECTBRAIN_SMOKE_URL ?? "http://127.0.0.1:1209";
+const baseUrl = process.env.PROJECTBRAIN_DEPLOY_URL ?? process.env.PROJECTBRAIN_SMOKE_URL ?? "http://localhost:1209";
 const gitRemote = process.env.PROJECTBRAIN_RELEASE_REMOTE ?? "gitea";
 const gitBranch = process.env.PROJECTBRAIN_RELEASE_BRANCH ?? "main";
-const sshTarget = process.env.PROJECTBRAIN_DEPLOY_SSH_TARGET ?? "root@127.0.0.1";
+const sshTarget = process.env.PROJECTBRAIN_DEPLOY_SSH_TARGET ?? "root@server.example.com";
 const deployPath = process.env.PROJECTBRAIN_DEPLOY_PATH ?? "/mnt/pool/appdata/brain";
 const sshKey = process.env.PROJECTBRAIN_DEPLOY_SSH_KEY ?? path.join(os.homedir(), ".ssh", "widefrog_unraid_deploy");
 const requestedTag = process.env.PROJECTBRAIN_ROLLBACK_TAG;

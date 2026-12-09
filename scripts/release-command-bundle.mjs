@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 
-const baseUrl = process.env.PROJECTBRAIN_SMOKE_URL ?? "http://127.0.0.1:1209";
+const baseUrl = process.env.PROJECTBRAIN_SMOKE_URL ?? "http://localhost:1209";
 const projectId = process.env.PROJECTBRAIN_SMOKE_PROJECT ?? "widefrog";
 const archiveOut = process.env.PROJECTBRAIN_PROOF_OUT;
 const skipSmokes = process.argv.includes("--skip-smokes") || process.env.PROJECTBRAIN_RELEASE_SKIP_SMOKES === "1";

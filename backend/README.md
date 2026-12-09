@@ -107,14 +107,11 @@ When `database` is used, `DATABASE_URL` is required. The database-backed path is
 
 ## Local Postgres
 
-See:
-
-- `../docs/PERSISTENCE_LOCAL_POSTGRES_SETUP.md`
-- `../docs/P2_LOCAL_RUNTIME_VERIFICATION.md`
+Start a disposable development database with `docker compose -f ../docker-compose.dev.yml up -d postgres`, set `DATABASE_URL` accordingly and run `pnpm run db:migrate:dev`.
 
 ## Endpoint Index
 
-See `../docs/REAL_BACKEND_ENDPOINT_INDEX.md` for the current R1-R8 endpoint overview.
+The full HTTP API is described in `../docs/openapi/projectbrain-v1.json` (regenerate with `pnpm docs:openapi` from the repository root).
 
 ## Not Included Yet
 
