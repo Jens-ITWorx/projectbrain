@@ -30,7 +30,7 @@ describe("read-only Gitea portfolio MCP projection", () => {
       "src/a file.ts",
     );
     expect(id).toBe(
-      "gitea-repository://Jens/Mediarr/codex%2Fexample-branch/src%2Fa%20file.ts",
+      "gitea-repository://Jens/Mediarr/projectbrain%2Fexample-branch/src%2Fa%20file.ts",
     );
     expect(parsePortfolioFetchId(id)).toEqual({
       owner: "Jens",
