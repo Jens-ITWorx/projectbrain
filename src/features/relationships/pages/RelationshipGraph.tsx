@@ -1,5 +1,6 @@
 "use client";
 
+import { labRoutesAvailable } from "@/shared/lib/labRoutes";
 import React from "react";
 import { ArrowRight, Network, Wand2 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -55,9 +56,9 @@ const buildRelationshipSuggestions = ({
         from: pack.title,
         to: feature.name,
         type: "references",
-        rationale: `Context pack already lists ${feature.name} as a scoped signal, so this relationship can be reviewed and made explicit.`,
+        rationale: `Het contextpakket vermeldt ${feature.name} al als signaal binnen de scope, dus deze relatie kan worden beoordeeld en expliciet gemaakt.`,
         confidence: 4,
-        actionLabel: "Open context packs",
+        actionLabel: "Contextpakketten openen",
         actionRoute: `/projects/${projectId}/context-packs`,
       });
     }
@@ -72,9 +73,9 @@ const buildRelationshipSuggestions = ({
         from: doc.title,
         to: feature.name,
         type: "references",
-        rationale: `Documentation already links to ${feature.name}. Reviewing this edge improves traceability between design docs and implementation scope.`,
+        rationale: `De documentatie verwijst al naar ${feature.name}. Deze relatie beoordelen verbetert de traceerbaarheid tussen ontwerpdocumenten en implementatiescope.`,
         confidence: 4,
-        actionLabel: "Open documentation",
+        actionLabel: "Documentatie openen",
         actionRoute: `/projects/${projectId}/documentation`,
       });
     }
@@ -86,9 +87,9 @@ const buildRelationshipSuggestions = ({
       from: feature.initiativeId ?? "initiative",
       to: feature.name,
       type: "belongs_to",
-      rationale: `${feature.name} is initiative-linked and should be visible as part of the roadmap dependency chain.`,
+      rationale: `${feature.name} is gekoppeld aan een opdracht en hoort zichtbaar te zijn in de afhankelijkheidsketen van de roadmap.`,
       confidence: 5,
-      actionLabel: "Open feature map",
+      actionLabel: "Functiekaart openen",
       actionRoute: `/projects/${projectId}/features?initiativeId=${feature.initiativeId}`,
     });
   }
@@ -125,29 +126,29 @@ const RelationshipGraph = () => {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Relationship Graph"
-        subtitle="Simple graph view with relation and confidence filters."
+        title="Relaties"
+        subtitle="Eenvoudige graafweergave met filters voor relatie en zekerheid."
       />
 
       <div className="grid gap-3 md:grid-cols-3">
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search from/to/rationale"
+          placeholder="Zoek op van, naar of reden"
         />
         <Select value={relationType} onValueChange={(value) => setRelationType(value as RelationTypeFilter)}>
           <SelectTrigger>
-            <SelectValue placeholder="Relation type" />
+            <SelectValue placeholder="Soort relatie" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
-            <SelectItem value="depends_on">Depends on</SelectItem>
-            <SelectItem value="conflicts_with">Conflicts with</SelectItem>
-            <SelectItem value="duplicates">Duplicates</SelectItem>
-            <SelectItem value="supersedes">Supersedes</SelectItem>
-            <SelectItem value="belongs_to">Belongs to</SelectItem>
-            <SelectItem value="implements">Implements</SelectItem>
-            <SelectItem value="references">References</SelectItem>
+            <SelectItem value="all">Alle soorten</SelectItem>
+            <SelectItem value="depends_on">Afhankelijk van</SelectItem>
+            <SelectItem value="conflicts_with">Botst met</SelectItem>
+            <SelectItem value="duplicates">Dubbel van</SelectItem>
+            <SelectItem value="supersedes">Vervangt</SelectItem>
+            <SelectItem value="belongs_to">Hoort bij</SelectItem>
+            <SelectItem value="implements">Implementeert</SelectItem>
+            <SelectItem value="references">Verwijst naar</SelectItem>
           </SelectContent>
         </Select>
         <Select
@@ -155,22 +156,22 @@ const RelationshipGraph = () => {
           onValueChange={(value) => setMinConfidence(Number(value))}
         >
           <SelectTrigger>
-            <SelectValue placeholder="Minimum confidence" />
+            <SelectValue placeholder="Minimale zekerheid" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="1">Confidence 1+</SelectItem>
-            <SelectItem value="2">Confidence 2+</SelectItem>
-            <SelectItem value="3">Confidence 3+</SelectItem>
-            <SelectItem value="4">Confidence 4+</SelectItem>
-            <SelectItem value="5">Confidence 5</SelectItem>
+            <SelectItem value="1">Zekerheid 1+</SelectItem>
+            <SelectItem value="2">Zekerheid 2+</SelectItem>
+            <SelectItem value="3">Zekerheid 3+</SelectItem>
+            <SelectItem value="4">Zekerheid 4+</SelectItem>
+            <SelectItem value="5">Zekerheid 5</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Edges</CardTitle>
-          <CardDescription>{filtered.length} relationship(s) in current filter.</CardDescription>
+          <CardTitle>Verbindingen</CardTitle>
+          <CardDescription>{filtered.length} {filtered.length === 1 ? "relatie" : "relaties"} in het huidige filter.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -179,24 +180,24 @@ const RelationshipGraph = () => {
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                   <div>
                     <p className="font-semibold">
-                      {relationship.from} <span className="text-muted-foreground">-&gt;</span> {relationship.to}
+                      {relationship.from} <span className="text-muted-foreground">→</span> {relationship.to}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {relationship.type} - strength {relationship.strength}
+                      {relationship.type} - sterkte {relationship.strength}
                     </p>
                   </div>
                   <p className="text-xs text-muted-foreground">{relationship.rationale}</p>
                 </div>
                 <div className="mt-3 flex gap-2 text-xs">
                   <span className="px-2 py-1 rounded-md bg-muted">{relationship.source}</span>
-                  <span className="px-2 py-1 rounded-md bg-muted">confidence {relationship.confidence}</span>
-                  <span className="px-2 py-1 rounded-md bg-muted">type {relationship.type}</span>
-                  <Link
+                  <span className="px-2 py-1 rounded-md bg-muted">zekerheid {relationship.confidence}</span>
+                  <span className="px-2 py-1 rounded-md bg-muted">soort {relationship.type}</span>
+                  {labRoutesAvailable ? <Link
                     to={`/projects/${project.id}/snapshots`}
                     className="underline underline-offset-4 text-primary"
                   >
-                    View snapshots
-                  </Link>
+                    Momentopnamen bekijken
+                  </Link> : null}
                 </div>
               </Card>
             ))}
@@ -204,10 +205,10 @@ const RelationshipGraph = () => {
               <div className="space-y-3">
                 <EmptyState
                   icon={Wand2}
-                  title="No reviewed relationships match this filter"
-                  description="ProjectBrain found candidate links from existing docs, context packs and initiative-linked features. Review these sources to turn useful suggestions into explicit relationship evidence."
-                  action={{ label: "Open Feature Map", onClick: () => navigate(`/projects/${project.id}/features`) }}
-                  secondaryAction={{ label: "Open Documentation", onClick: () => navigate(`/projects/${project.id}/documentation`) }}
+                  title="Geen beoordeelde relaties voldoen aan dit filter"
+                  description="ProjectBrain vond mogelijke verbanden in bestaande documenten, contextpakketten en functies die aan een opdracht zijn gekoppeld. Beoordeel deze bronnen om nuttige suggesties om te zetten in expliciet relatiebewijs."
+                  action={{ label: "Functiekaart openen", onClick: () => navigate(`/projects/${project.id}/features`) }}
+                  secondaryAction={{ label: "Documentatie openen", onClick: () => navigate(`/projects/${project.id}/documentation`) }}
                 />
                 <div className="grid gap-3 md:grid-cols-2">
                   {suggestions.map((suggestion) => (
@@ -219,8 +220,8 @@ const RelationshipGraph = () => {
                       </div>
                       <p className="mt-2 text-xs text-muted-foreground">{suggestion.rationale}</p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <Badge variant="outline">suggested</Badge>
-                        <Badge variant="secondary">confidence {suggestion.confidence}</Badge>
+                        <Badge variant="outline">voorgesteld</Badge>
+                        <Badge variant="secondary">zekerheid {suggestion.confidence}</Badge>
                         <Button size="sm" variant="ghost" onClick={() => navigate(suggestion.actionRoute)}>
                           {suggestion.actionLabel}
                         </Button>
@@ -233,10 +234,10 @@ const RelationshipGraph = () => {
             {filtered.length === 0 && suggestions.length === 0 && (
               <EmptyState
                 icon={Network}
-                title="No relationships yet"
-                description="Relationships appear when features, docs, brainstorms, evidence and context packs are linked. Start by creating features or documentation, then review suggested links here."
-                action={{ label: "Open Feature Map", onClick: () => navigate(`/projects/${project.id}/features`) }}
-                secondaryAction={{ label: "Open Documentation", onClick: () => navigate(`/projects/${project.id}/documentation`) }}
+                title="Nog geen relaties"
+                description="Relaties verschijnen zodra functies, documenten, brainstorms, bewijs en contextpakketten aan elkaar zijn gekoppeld. Begin met het maken van functies of documentatie en beoordeel hier daarna de voorgestelde verbanden."
+                action={{ label: "Functiekaart openen", onClick: () => navigate(`/projects/${project.id}/features`) }}
+                secondaryAction={{ label: "Documentatie openen", onClick: () => navigate(`/projects/${project.id}/documentation`) }}
               />
             )}
           </div>

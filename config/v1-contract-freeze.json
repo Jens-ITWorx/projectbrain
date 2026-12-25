@@ -28,8 +28,8 @@
   ],
   "hashes": {
     "backend/prisma/schema.prisma": "8e3a6b9b8cd9a0b877a1a2c3c895c5e9f8e7828d20d77e4bde9b1fdcbac09c2a",
-    "packages/contracts/index.js": "94076de904edfb58ae0457c1da536c9b75e71a08239ef318b0ed78f900803594",
-    "packages/contracts/index.d.ts": "546b71504e46fa915cc1f2048f3def157764c2f00c92ac4444870483605f3fc5",
+    "packages/contracts/index.js": "626267768ce5a73ff388a4d7bcb4424972cc3e0a99874b5ab63fad9511c640c2",
+    "packages/contracts/index.d.ts": "273742c6c002efe032d715257b1dfa474ef4271a28a945ba16a43707e7dd894a",
     "docs/openapi/projectbrain-v1.json": "03b028346617c694ec4723c89135cb97d3287bd22ed0f2e0620bd2869a84cef4"
   }
 }

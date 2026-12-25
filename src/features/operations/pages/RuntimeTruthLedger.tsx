@@ -1,5 +1,6 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { ClipboardCopy, PackagePlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ const buildTruthMarkdown = (items: ReturnType<typeof useOperationRuntime>["truth
           item.summary,
           "",
         ].join("\n"))
-      : ["No accepted truth has been created yet."]
+      : ["Er is nog geen vastgestelde projectkennis aangemaakt."]
   ),
 ].join("\n");
 
@@ -47,15 +48,15 @@ const RuntimeTruthLedger = ({ projectId, compact = false }: RuntimeTruthLedgerPr
     const markdown = buildTruthMarkdown(truthItems);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Accepted truth markdown copied");
+      showSuccess("Markdown van vastgestelde projectkennis gekopieerd");
     } catch {
-      showSuccess("Accepted truth markdown prepared; clipboard unavailable in this browser context");
+      showSuccess("Markdown van vastgestelde projectkennis voorbereid; klembord niet beschikbaar in deze browser");
     }
   };
 
   const createBundle = (target: "context-pack" | "codex-task") => {
-    const bundle = createHandoffBundle(target, target === "codex-task" ? "Accepted truth Codex task handoff" : "Accepted truth context handoff");
-    showSuccess(bundle ? `${target} handoff created from accepted truth` : "No project runtime available for handoff");
+    const bundle = createHandoffBundle(target, target === "codex-task" ? "Codex-taakoverdracht voor vastgestelde projectkennis" : "Contextoverdracht voor vastgestelde projectkennis");
+    showSuccess(bundle ? `${target} overdracht aangemaakt vanuit vastgestelde projectkennis` : "Geen project-runtime beschikbaar voor overdracht");
   };
 
   return (
@@ -63,26 +64,26 @@ const RuntimeTruthLedger = ({ projectId, compact = false }: RuntimeTruthLedgerPr
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle>Local Accepted Truth</CardTitle>
+            <CardTitle>Lokaal vastgestelde projectkennis</CardTitle>
             <CardDescription>
-              Review decisions that have been accepted, converted or merged into the local operating model.
+              Beoordelingsbeslissingen die zijn goedgekeurd, omgezet of samengevoegd in het lokale werkmodel.
             </CardDescription>
           </div>
-          <Badge variant="outline">{truthItems.length} item(s)</Badge>
+          <Badge variant="outline">{truthItems.length} {truthItems.length === 1 ? "item" : "items"}</Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={copyTruthMarkdown} disabled={!truthItems.length}>
             <ClipboardCopy size={14} className="mr-2" />
-            Export truth markdown
+            Markdown van projectkennis exporteren
           </Button>
           <Button size="sm" variant="outline" onClick={() => createBundle("context-pack")} disabled={!truthItems.length}>
             <PackagePlus size={14} className="mr-2" />
-            Create context handoff
+            Contextoverdracht maken
           </Button>
           <Button size="sm" variant="outline" onClick={() => createBundle("codex-task")} disabled={!truthItems.length}>
-            Create Codex handoff
+            Codex-overdracht maken
           </Button>
         </div>
 
@@ -95,7 +96,7 @@ const RuntimeTruthLedger = ({ projectId, compact = false }: RuntimeTruthLedgerPr
             </div>
             <div className="space-y-3">
               {items.map((item) => (
-                <div key={item.id} className="rounded-md border p-3 text-sm">
+                <div key={item.id} className="pb-tile p-3 text-sm">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="font-semibold">{item.title}</p>
                     <div className="flex flex-wrap gap-1">
@@ -105,7 +106,7 @@ const RuntimeTruthLedger = ({ projectId, compact = false }: RuntimeTruthLedgerPr
                   </div>
                   <p className="mt-1 text-muted-foreground">{item.summary}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Source: {item.source} · Evidence: {item.evidenceStrength} · Confidence: {item.confidence}%
+                    Bron: {item.source} · Bewijs: {valueLabel(item.evidenceStrength)} · Zekerheid: {item.confidence}%
                   </p>
                 </div>
               ))}
@@ -113,7 +114,7 @@ const RuntimeTruthLedger = ({ projectId, compact = false }: RuntimeTruthLedgerPr
           </>
         ) : (
           <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-            No local truth updates yet. Accept, merge or convert Review Queue items to populate this ledger.
+            Nog geen lokale updates van projectkennis. Keur items in Beoordelingen goed, voeg ze samen of zet ze om om dit overzicht te vullen.
           </div>
         )}
       </CardContent>

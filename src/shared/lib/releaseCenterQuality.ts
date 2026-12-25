@@ -64,49 +64,49 @@ export const buildReleaseCenterQualityScore = (
   const dimensions: ReleaseCenterQualityDimension[] = [
     {
       id: "proof-completeness",
-      label: "Proof completeness",
+      label: "Volledigheid van bewijs",
       score: proofScore,
       maxScore: 30,
       status: dimensionStatus(proofScore, 30),
-      detail: `${proofReadyCount}/${requiredCount} required proof categories have matching verified evidence.`,
+      detail: `${proofReadyCount}/${requiredCount} vereiste bewijscategorieën hebben bijpassend gecontroleerd bewijs.`,
     },
     {
       id: "review-coverage",
-      label: "Review coverage",
+      label: "Beoordelingsdekking",
       score: reviewScore,
       maxScore: 25,
       status: dimensionStatus(reviewScore, 25),
-      detail: `${acceptedReviews}/${requiredCount} required proof categories have accepted review decisions.`,
+      detail: `${acceptedReviews}/${requiredCount} vereiste bewijscategorieën hebben goedgekeurde beoordelingsbeslissingen.`,
     },
     {
       id: "archive-state",
-      label: "Archive state",
+      label: "Archiefstatus",
       score: archiveScore,
       maxScore: 15,
       status: dimensionStatus(archiveScore, 15),
       detail: savedArchives.length
-        ? `${savedArchives.length} release archive snapshot${savedArchives.length === 1 ? "" : "s"} saved.`
-        : "No saved release archive snapshot exists yet.",
+        ? `${savedArchives.length} releasearchief${savedArchives.length === 1 ? "" : "s"} saved.`
+        : "Er is nog geen opgeslagen releasearchief.",
     },
     {
       id: "build-metadata",
-      label: "Build metadata",
+      label: "Buildmetadata",
       score: metadataScore,
       maxScore: 10,
       status: dimensionStatus(metadataScore, 10),
-      detail: `${providedBuildMetadata}/${buildMetadataValues.length} build metadata fields are provided.`,
+      detail: `${providedBuildMetadata}/${buildMetadataValues.length} buildmetadatavelden zijn aangeleverd.`,
     },
     {
       id: "release-blockers",
-      label: "Blocker pressure",
+      label: "Blokkadedruk",
       score: blockersScore,
       maxScore: 20,
       status: dimensionStatus(blockersScore, 20),
       detail: rcGoNoGo.blockers.length
         ? `${rcGoNoGo.blockers.length} blocker${rcGoNoGo.blockers.length === 1 ? "" : "s"} must be resolved.`
         : activeGuidanceCount
-          ? `${activeGuidanceCount} guidance action${activeGuidanceCount === 1 ? "" : "s"} remain before release signoff.`
-          : "No active release blockers or guidance actions remain.",
+          ? `${activeGuidanceCount} begeleidingsactie${activeGuidanceCount === 1 ? "" : "s"} blijven over vóór de releasegoedkeuring.`
+          : "Er zijn geen actieve releaseblokkades of begeleidingsacties meer.",
     },
   ];
 
@@ -124,13 +124,13 @@ export const buildReleaseCenterQualityScore = (
     maxScore,
     percentage,
     status,
-    label: status === "ready" ? "Release quality ready" : status === "watch" ? "Release quality watch" : "Release quality blocked",
+    label: status === "ready" ? "Releasekwaliteit gereed" : status === "watch" ? "Releasekwaliteit onder toezicht" : "Releasekwaliteit geblokkeerd",
     summary:
       status === "ready"
-        ? "Release proof, reviews, archive and blockers are aligned for final RC tag review."
+        ? "Releasebewijs, beoordelingen, archief en blokkades zijn op elkaar afgestemd voor de definitieve RC-tagbeoordeling."
         : status === "watch"
-          ? "Release proof is partly aligned, but remaining review or metadata work should be closed before tagging."
-          : "Release quality is blocked by missing proof, missing reviews, blockers or missing archive evidence.",
+          ? "Het releasebewijs is deels afgestemd, maar resterend beoordelings- of metadatawerk moet vóór het taggen worden afgerond."
+          : "De releasekwaliteit is geblokkeerd door ontbrekend bewijs, ontbrekende beoordelingen, blokkades of ontbrekend archiefbewijs.",
     dimensions,
   };
 };

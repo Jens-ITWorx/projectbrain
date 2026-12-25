@@ -141,7 +141,7 @@ const exerciseStaleQueueRead = async (
 test("attention inbox exposes every visible item as an actionable destination", async ({ page }) => {
   await page.goto(`/projects/${projectId}/attention`);
   await expect(page.getByRole("heading", { name: "Jouw aandacht", exact: true })).toBeVisible();
-  await expect(page.getByText(/item\(s\) vragen jouw aandacht|Niets wacht op jou/)).toBeVisible();
+  await expect(page.getByText(/items? (vraagt|vragen) jouw aandacht|Niets wacht op jou/)).toBeVisible();
 
   const reviewAction = page.getByRole("button", { name: /Beoordelen/ }).first();
   if (await reviewAction.isVisible()) {

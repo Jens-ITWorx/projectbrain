@@ -1,5 +1,8 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/PageHeader";
+import { valueLabel } from "@/shared/lib/valueLabels";
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import React from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Brain, Copy, Database, FileInput, PackageCheck, RotateCw, Server, ShieldCheck, Sparkles, Terminal, TerminalSquare } from "lucide-react";
@@ -110,7 +113,7 @@ const PromptGenerator = () => {
         `Validation coverage: ${selectedHandoffReview.validationCoverage.coverageScore}%`,
         "Expected file impacts:",
         ...selectedHandoffReview.simulatedFileImpacts.slice(0, 12).map((impact) => `- ${impact.riskLevel.toUpperCase()} ${impact.action.toUpperCase()} ${impact.path}: ${impact.expectedChangeSummary}`),
-        "Missing safeguards:",
+        "Ontbrekende waarborgen:",
         ...(selectedHandoffReview.missingSafeguards.length ? selectedHandoffReview.missingSafeguards.map((item) => `- ${item}`) : ["- none"]),
         "Rollback notes:",
         ...(selectedHandoffReview.rollbackCoverage.missingRollbackNotes.length ? selectedHandoffReview.rollbackCoverage.missingRollbackNotes.map((item) => `- ${item}`) : ["- rollback coverage looks adequate"]),
@@ -125,13 +128,13 @@ const PromptGenerator = () => {
     if (!selectedSessionPack) return;
     setPromptText(formatCodexSessionPackMarkdown(selectedSessionPack));
     setGenerationSource("mock");
-    showSuccess("Session pack prompt loaded");
+    showSuccess("Prompt van sessiepakket geladen");
   }, [selectedSessionPack]);
 
   const copySessionPackFeedbackTemplate = React.useCallback(async () => {
     if (!selectedSessionPack) return;
     await navigator.clipboard?.writeText(formatImportableFeedbackTemplate(selectedSessionPack));
-    showSuccess("Session pack feedback template copied");
+    showSuccess("Feedbacksjabloon van het sessiepakket gekopieerd");
   }, [selectedSessionPack]);
   const selectionRequest = React.useMemo(
     () => ({
@@ -159,27 +162,27 @@ const PromptGenerator = () => {
     : undefined;
   const originBoundaries: PromptOriginBoundary[] = [
     {
-      label: "Generated locally",
+      label: "Lokaal gegenereerd",
       state: !isRealMode ? "available" : "standby",
-      description: "Deterministic browser/project-state generation. Useful for planning, not durable backend truth.",
+      description: "Deterministische generatie in de browser op basis van de projecttoestand. Nuttig voor planning, niet als blijvende kennis uit de backend.",
       variant: !isRealMode ? "secondary" : "outline",
     },
     {
-      label: "Generated from backend",
+      label: "Gegenereerd door de backend",
       state: isRealMode ? "enabled" : "disabled",
-      description: "Uses the Fastify prompt endpoint only when VITE_PROJECTBRAIN_CLIENT_MODE=real.",
+      description: "Gebruikt het Fastify-promptendpoint alleen als VITE_PROJECTBRAIN_CLIENT_MODE=real.",
       variant: isRealMode ? "default" : "outline",
     },
     {
-      label: "Imported handoff evidence",
-      state: selectedHandoff || selectedSessionPack ? "linked" : "not linked",
-      description: "Handoff and Session Pack material can be inserted, but remains operator-reviewed input.",
+      label: "Geïmporteerd overdrachtsbewijs",
+      state: selectedHandoff || selectedSessionPack ? "linked" : "niet gekoppeld",
+      description: "Overdrachts- en sessiepakketmateriaal kan worden ingevoegd, maar blijft invoer die je zelf moet nakijken.",
       variant: selectedHandoff || selectedSessionPack ? "secondary" : "outline",
     },
     {
-      label: "Accepted truth",
-      state: activePack?.trust.approvalState ?? "no context pack",
-      description: "Only approved context and accepted review decisions should be treated as project truth.",
+      label: "Vastgestelde projectkennis",
+      state: activePack?.trust.approvalState ?? "geen contextpakket",
+      description: "Alleen goedgekeurde context en goedgekeurde beoordelingsbeslissingen gelden als vastgestelde projectkennis.",
       variant: activePack?.trust.approvalState === "approved" ? "default" : "destructive",
     },
   ];
@@ -200,7 +203,7 @@ const PromptGenerator = () => {
         });
         setPromptText(withSkillBlock(response.data.generatedText ?? ""));
         setGenerationSource("real");
-        showSuccess("Prompt generated from real backend context pack.");
+        showSuccess("Prompt gegenereerd uit een contextpakket van de echte backend.");
         return;
       }
 
@@ -217,7 +220,7 @@ const PromptGenerator = () => {
       if (result.success) {
         setPromptText(withSkillBlock(result.data?.generatedText ?? ""));
         setGenerationSource("mock");
-        showSuccess(result.message || "Prompt generated from context pack.");
+        showSuccess(result.message || "Prompt gegenereerd uit contextpakket.");
       } else {
         setPromptText(withSkillBlock(createLocalPromptFromContextPack({
           contextPack: activePack,
@@ -226,10 +229,10 @@ const PromptGenerator = () => {
           targetTool,
         })));
         setGenerationSource("mock");
-        showSuccess("Prompt generated from local context pack.");
+        showSuccess("Prompt gegenereerd uit lokaal contextpakket.");
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Prompt generation failed.";
+      const message = getUserFacingError(error, "Prompt genereren is mislukt.");
       setGenerationError(message);
       showError(message);
     } finally {
@@ -247,12 +250,7 @@ const PromptGenerator = () => {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h3 className="text-xl font-medium">Prompt Builder</h3>
-        <p className="text-sm text-muted-foreground">
-          Active Context Pack flow: prompts are always generated from an active context pack.
-        </p>
-      </div>
+      <PageHeader title="Promptbouwer" subtitle="Elke prompt komt uit het actieve contextpakket." />
 
       <BuildLoopActionRail
         projectId={project.id}
@@ -264,69 +262,69 @@ const PromptGenerator = () => {
         reviewCount={getPendingProjectReviewCount(project) + (project.handoffReviews ?? []).filter((review) => !review.archived && review.decision === "pending").length}
         truthCount={(project.codexExecutionFeedback ?? []).filter((feedback) => !feedback.archived && feedback.evidenceStatus === "accepted").length}
         currentStateCount={(project.codexExecutionFeedback ?? []).some((feedback) => !feedback.archived && feedback.evidenceStatus === "accepted") ? 1 : 0}
-        title="Prompt Builder is the first delivery step"
-        description="Choose context, generate a review-safe prompt, then move it into Handoffs, Session Packs, execution feedback and reviewed project truth."
+        title="De Promptbouwer is de eerste leveringsstap"
+        description="Kies context, genereer een prompt die veilig te beoordelen is en breng die daarna naar Overdrachten, sessiepakketten, uitvoeringsresultaat en beoordeelde vastgestelde projectkennis."
       />
 
-      <Card className="border-l-4 border-l-primary">
+      <Card className="">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Sparkles size={18} /> What should AI/Codex do?</CardTitle>
-          <CardDescription>Write the task first. ProjectBrain will choose the best context pack, then generate the implementation prompt.</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Sparkles size={18} /> Wat moet AI/Codex doen?</CardTitle>
+          <CardDescription>Schrijf eerst de taak. ProjectBrain kiest het beste contextpakket en genereert daarna de implementatieprompt.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Textarea
             value={promptObjective}
             onChange={(event) => setPromptObjective(event.target.value)}
             className="min-h-28"
-            placeholder="Describe the implementation, review, documentation or architecture task you want AI/Codex to perform..."
+            placeholder="Beschrijf de implementatie-, beoordelings-, documentatie- of architectuurtaak die AI/Codex moet uitvoeren..."
           />
           <div className="flex flex-wrap gap-2">
             <Button onClick={generatePrompt} disabled={isGenerating || !activePack}>
-              {isGenerating ? "Generating..." : "Generate prompt"}
+              {isGenerating ? "Bezig met genereren…" : "Prompt genereren"}
             </Button>
-            <Button variant="outline" onClick={() => navigate(`/projects/${project.id}/context-packs`)}>Open context packs</Button>
+            <Button variant="outline" onClick={() => navigate(`/projects/${project.id}/context-packs`)}>Contextpakketten openen</Button>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="border-dashed bg-muted/20">
+      <Card className="border-dashed bg-transparent shadow-none">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             {isRealMode ? <Server size={14} /> : <Database size={14} />}
-            Prompt data source
+            Bron van de prompt
           </CardTitle>
           <CardDescription>
             {isRealMode
-              ? "Real backend mode is enabled. Prompt generation uses the Fastify R4 endpoint and the selector API."
-              : "Local mode is enabled. Prompt generation stays local and uses the same deterministic selector logic."}
+              ? "Echte backendmodus is ingeschakeld. Promptgeneratie gebruikt het Fastify R4-endpoint en de selector-API."
+              : "Lokale modus is ingeschakeld. Promptgeneratie blijft lokaal en gebruikt dezelfde deterministische selectielogica."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Badge variant={isRealMode ? "default" : "secondary"}>{isRealMode ? "Live" : "Local"}</Badge>
-          {isRealMode && realContextPacksState.isLoading ? <Badge variant="outline">Loading context packs</Badge> : null}
+          {isRealMode && realContextPacksState.isLoading ? <Badge variant="outline">Contextpakketten laden</Badge> : null}
           {isRealMode && realContextPacksState.error ? (
             <Badge variant="destructive">{realContextPacksState.error.message}</Badge>
           ) : null}
           {isRealMode ? (
             <Button size="sm" variant="outline" onClick={realContextPacksState.reload}>
-              <RotateCw size={14} className="mr-1" /> Reload packs
+              <RotateCw size={14} className="mr-1" /> Pakketten herladen
             </Button>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-amber-500">
+      <Card className="bg-warning/10">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <ShieldCheck size={14} /> Origin and truth boundary
+            <ShieldCheck size={14} /> Herkomst en grens van vastgestelde kennis
           </CardTitle>
           <CardDescription>
-            Prompt Builder separates generated locally, generated from backend, imported handoff material and accepted truth before a prompt is copied into Codex.
+            De Promptbouwer maakt onderscheid tussen lokaal gegenereerd, gegenereerd door de backend, geïmporteerd overdrachtsmateriaal en vastgestelde projectkennis voordat een prompt naar Codex wordt gekopieerd.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {originBoundaries.map((boundary) => (
-            <div key={boundary.label} className="rounded-lg border bg-background p-3 text-sm">
+            <div key={boundary.label} className="pb-tile p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">{boundary.label}</p>
                 <Badge variant={boundary.variant}>{boundary.state}</Badge>
@@ -334,146 +332,146 @@ const PromptGenerator = () => {
               <p className="mt-2 text-xs leading-5 text-muted-foreground">{boundary.description}</p>
             </div>
           ))}
-          <div className="rounded-lg border bg-background p-3 text-sm md:col-span-2 xl:col-span-4">
+          <div className="pb-tile p-3 text-sm md:col-span-2 xl:col-span-4">
             <div className="flex items-start gap-2">
-              <FileInput size={15} className="mt-0.5 text-amber-600" />
+              <FileInput size={15} className="mt-0.5 text-warning" />
               <p className="text-xs leading-5 text-muted-foreground">
-                Copying a generated prompt does not update project truth. Paste the final Codex result back into Execution Feedback, then review the evidence before it becomes accepted project memory.
+                Een gegenereerde prompt kopiëren wijzigt de vastgestelde projectkennis niet. Plak het uiteindelijke Codex-resultaat terug in Uitvoeringsresultaat en beoordeel het bewijs voordat het projectgeheugen wordt.
               </p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="border-cyan-200 bg-cyan-50/40 dark:border-cyan-900 dark:bg-cyan-950/20">
+      <Card className="border-info/30 bg-info/10 ">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <Terminal size={14} /> Active Codex Skills
+            <Terminal size={14} /> Actieve uitvoeringsprofielen
           </CardTitle>
           <CardDescription>
-            Prompt Builder appends selected skill instructions, validation commands and quality checks to the generated handoff.
+            De Promptbouwer voegt instructies van de gekozen profielen, controlecommando's en kwaliteitscontroles toe aan de gegenereerde overdracht.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-xs text-muted-foreground">
           <div className="flex flex-wrap gap-2">
-            <Badge variant={activeSkills.length ? "default" : "destructive"}>{activeSkills.length} active</Badge>
-            <Badge variant="outline">{skillCoverage?.requiredContextCount ?? 0} context requirements</Badge>
-            <Badge variant="outline">{skillCoverage?.validationCommandCount ?? 0} validation commands</Badge>
-            <Badge variant="outline">{skillCoverage?.outputArtifactCount ?? 0} output artifacts</Badge>
+            <Badge variant={activeSkills.length ? "default" : "destructive"}>{activeSkills.length} actief</Badge>
+            <Badge variant="outline">{skillCoverage?.requiredContextCount ?? 0} contextvereisten</Badge>
+            <Badge variant="outline">{skillCoverage?.validationCommandCount ?? 0} controlecommando's</Badge>
+            <Badge variant="outline">{skillCoverage?.outputArtifactCount ?? 0} uitvoerresultaten</Badge>
           </div>
           <div className="flex flex-wrap gap-2">
             {activeSkills.slice(0, 6).map((skill) => (
               <Badge key={skill.id} variant="secondary">{skill.name}</Badge>
             ))}
-            {activeSkills.length > 6 ? <Badge variant="outline">+{activeSkills.length - 6} more</Badge> : null}
+            {activeSkills.length > 6 ? <Badge variant="outline">+{activeSkills.length - 6} meer</Badge> : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills`)}>
-              Configure skills
+              Profielen instellen
             </Button>
             <Button
               size="sm"
               variant="outline"
               onClick={async () => {
                 await navigator.clipboard?.writeText(skillBlock);
-                showSuccess("Active skill block copied");
+                showSuccess("Actief profielblok gekopieerd");
               }}
               disabled={!skillBlock}
             >
-              Copy skill block
+              Profielblok kopiëren
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-cyan-500">
+      <Card className="">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <TerminalSquare size={14} /> Codex Handoff source
+            <TerminalSquare size={14} /> Bron: Codex-overdracht
           </CardTitle>
           <CardDescription>
-            Handoff prompts include allowed files, forbidden changes, skill instructions, validation matrix, rollback and required report format.
+            Overdrachtsprompts bevatten toegestane bestanden, verboden wijzigingen, profielinstructies, controlematrix, rollback en het vereiste rapportformaat.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-xs text-muted-foreground">
           {selectedHandoff ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge>{selectedHandoff.qualityScore.score}% quality</Badge>
+                <Badge>{selectedHandoff.qualityScore.score}% kwaliteit</Badge>
                 <Badge variant="outline">{selectedHandoff.sourceType}</Badge>
-                <Badge variant={selectedHandoff.warnings.length ? "destructive" : "secondary"}>{selectedHandoff.warnings.length} warnings</Badge>
-                <Badge variant={selectedHandoffReview?.decision === "approved" ? "secondary" : "outline"}>{selectedHandoffReview ? `review ${selectedHandoffReview.decision}` : "no review"}</Badge>
+                <Badge variant={selectedHandoff.warnings.length ? "destructive" : "secondary"}>{selectedHandoff.warnings.length} {selectedHandoff.warnings.length === 1 ? "waarschuwing" : "waarschuwingen"}</Badge>
+                <Badge variant={selectedHandoffReview?.decision === "approved" ? "secondary" : "outline"}>{selectedHandoffReview ? `review ${selectedHandoffReview.decision}` : "geen beoordeling"}</Badge>
               </div>
               <p className="font-medium text-foreground">{selectedHandoff.title}</p>
               <p>{selectedHandoff.objective}</p>
               {selectedHandoffReview ? (
-                <div className="rounded-md border bg-background p-2">
-                  <p className="font-medium text-foreground">Pre-execution impact review</p>
-                  <p>Risk {selectedHandoffReview.riskSummary.highestRisk} - validation {selectedHandoffReview.validationCoverage.coverageScore}% - rollback {selectedHandoffReview.rollbackCoverage.coverageScore}%.</p>
-                  {selectedHandoffReview.missingSafeguards[0] ? <p className="text-amber-700">{selectedHandoffReview.missingSafeguards[0]}</p> : null}
+                <div className="pb-tile p-2">
+                  <p className="font-medium text-foreground">Impactbeoordeling vóór uitvoering</p>
+                  <p>Risico {selectedHandoffReview.riskSummary.highestRisk} - controle {selectedHandoffReview.validationCoverage.coverageScore}% - rollback {selectedHandoffReview.rollbackCoverage.coverageScore}%.</p>
+                  {selectedHandoffReview.missingSafeguards[0] ? <p className="text-warning">{selectedHandoffReview.missingSafeguards[0]}</p> : null}
                 </div>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => {
                   setPromptText(handoffReviewBlock ? [selectedHandoff.promptText, "", handoffReviewBlock].join("\n") : selectedHandoff.promptText);
                   setGenerationSource("mock");
-                  showSuccess("Codex handoff prompt loaded");
+                  showSuccess("Codex-overdrachtsprompt geladen");
                 }}>
-                  Use handoff promptText
+                  promptText van overdracht gebruiken
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/handoffs`)}>
-                  Open Codex Handoffs
+                  Codex-overdrachten openen
                 </Button>
               </div>
             </>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              <p>No Codex handoff exists yet.</p>
+              <p>Er bestaat nog geen Codex-overdracht.</p>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/handoffs`)}>
-                Create handoff
+                Overdracht maken
               </Button>
             </div>
           )}
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-emerald-500 bg-emerald-50/40">
+      <Card className="">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <PackageCheck size={14} /> Codex Session Pack source
+            <PackageCheck size={14} /> Bron: Codex-sessiepakket
           </CardTitle>
           <CardDescription>
-            Prefer a session pack when you want the generated prompt to carry approved handoff scope, review evidence, validation plan and feedback template.
+            Kies een sessiepakket als de gegenereerde prompt de goedgekeurde overdrachtsscope, het beoordelingsbewijs, het controleplan en het feedbacksjabloon moet meenemen.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-xs text-muted-foreground">
           {selectedSessionPack ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge>{selectedSessionPack.qualityScore.score}% pack</Badge>
-                <Badge variant="outline">{selectedSessionPack.sections.length} sections</Badge>
-                <Badge variant="outline">{selectedSessionPack.validationPlan.requiredCommands.length} validations</Badge>
-                <Badge variant={selectedSessionPack.warnings.length ? "destructive" : "secondary"}>{selectedSessionPack.warnings.length} warnings</Badge>
+                <Badge>{selectedSessionPack.qualityScore.score}% pakket</Badge>
+                <Badge variant="outline">{selectedSessionPack.sections.length} secties</Badge>
+                <Badge variant="outline">{selectedSessionPack.validationPlan.requiredCommands.length} controles</Badge>
+                <Badge variant={selectedSessionPack.warnings.length ? "destructive" : "secondary"}>{selectedSessionPack.warnings.length} {selectedSessionPack.warnings.length === 1 ? "waarschuwing" : "waarschuwingen"}</Badge>
               </div>
               <p className="font-medium text-foreground">{selectedSessionPack.title}</p>
               <p>{selectedSessionPack.objective}</p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={useSessionPackPrompt}>
-                  Use session pack prompt
+                  Prompt van sessiepakket gebruiken
                 </Button>
                 <Button size="sm" variant="outline" onClick={copySessionPackFeedbackTemplate}>
-                  Copy feedback template
+                  Feedbacksjabloon kopiëren
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/session-packs`)}>
-                  Open Session Packs
+                  Sessiepakketten openen
                 </Button>
               </div>
             </>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              <p>No session pack exists yet.</p>
+              <p>Er bestaat nog geen sessiepakket.</p>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/session-packs`)}>
-                Create session pack
+                Sessiepakket maken
               </Button>
             </div>
           )}
@@ -481,109 +479,109 @@ const PromptGenerator = () => {
       </Card>
 
 
-      <Card className="border-primary/20 bg-primary/5">
+      <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
-            <Sparkles size={14} /> Automatic pack choice for this prompt
+            <Sparkles size={14} /> Automatische pakketkeuze voor deze prompt
           </CardTitle>
           <CardDescription>
-            Prompt Builder now prefers an explicit URL contextPackId, then the automatic selector, then the workspace active pack.
+            De Promptbouwer geeft nu voorrang aan een expliciete contextPackId in de URL, daarna aan de automatische selector en daarna aan het actieve pakket van de werkruimte.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-xs text-muted-foreground">
-          {selectorState.error ? <p className="text-destructive">Selector failed: {selectorState.error.message}</p> : null}
+          {selectorState.error ? <p className="text-destructive">Selector mislukt: {selectorState.error.message}</p> : null}
           {selectorState.data ? (
             <>
               <p className="text-foreground font-medium">{selectorState.data.decisionSummary}</p>
-              <p>Mode: {selectorState.data.mode} · Primary: {selectorState.data.primaryContextPackId ?? "none"}</p>
+              <p>Modus: {selectorState.data.mode} · Primair: {selectorState.data.primaryContextPackId ?? "none"}</p>
               <div className="grid gap-2 md:grid-cols-3">
                 {selectorState.data.candidates.slice(0, 3).map((candidate) => (
-                  <div key={candidate.contextPackId} className="rounded-md border bg-background/70 p-2">
+                  <div key={candidate.contextPackId} className="pb-tile p-2">
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-medium text-foreground">{candidate.title}</span>
                       <Badge variant={candidate.contextPackId === selectorState.data?.primaryContextPackId ? "default" : "secondary"}>{candidate.score}</Badge>
                     </div>
                     <p className="mt-1">{candidate.reasons[0]}</p>
-                    {candidate.warnings[0] ? <p className="mt-1 text-amber-600">{candidate.warnings[0]}</p> : null}
+                    {candidate.warnings[0] ? <p className="mt-1 text-warning">{candidate.warnings[0]}</p> : null}
                   </div>
                 ))}
               </div>
             </>
           ) : (
-            <p>No selector result yet.</p>
+            <p>Nog geen resultaat van de selector.</p>
           )}
         </CardContent>
       </Card>
 
       {!activePack ? (
         <p className="text-sm text-muted-foreground">
-          No active context pack available. Go to <Link
+          Geen actief contextpakket beschikbaar. Ga eerst naar <Link
             to={`/projects/${project.id}/context-packs`}
             className="underline text-primary"
           >
-            Context Packs
+            Contextpakketten
           </Link>{" "}
-          first.
+          .
         </p>
       ) : (
         <>
           <Card>
             <CardHeader>
               <CardTitle className="text-sm flex items-center gap-2">
-                <Brain size={14} /> Active Context Pack
+                <Brain size={14} /> Actief contextpakket
               </CardTitle>
               <CardDescription>{activePack.title}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-xs">
-              <p>Context Pack ID: {activePack.id}</p>
-              <p>Source: {activePack.trust.source}</p>
-              <p>Selected by automatic flow: {autoPrimaryContextPackId === activePack.id ? "Yes" : "No"}</p>
-              <p>Active in workspace: {project.activeContextPackId === activePack.id ? "Yes" : "No"}</p>
+              <p>Contextpakket-ID: {activePack.id}</p>
+              <p>Bron: {activePack.trust.source}</p>
+              <p>Gekozen door automatische stroom: {autoPrimaryContextPackId === activePack.id ? "Yes" : "No"}</p>
+              <p>Actief in werkruimte: {project.activeContextPackId === activePack.id ? "Yes" : "No"}</p>
               <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary">confidence {activePack.trust.confidence}%</Badge>
-                <Badge variant="outline">approval {activePack.trust.approvalState}</Badge>
-                <Badge variant="outline">last checked {new Date(activePack.trust.lastChecked).toLocaleString()}</Badge>
-                {generationSource ? <Badge variant="outline">generated via {generationSource === "real" ? "backend" : "local"}</Badge> : null}
+                <Badge variant="secondary">zekerheid {activePack.trust.confidence}%</Badge>
+                <Badge variant="outline">goedkeuring {valueLabel(activePack.trust.approvalState)}</Badge>
+                <Badge variant="outline">laatst gecontroleerd {new Date(activePack.trust.lastChecked).toLocaleString()}</Badge>
+                {generationSource ? <Badge variant="outline">gegenereerd via {generationSource === "real" ? "backend" : "local"}</Badge> : null}
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Generated prompt metadata</CardTitle>
-              <CardDescription>Primary path: Active Context Pack -&gt; Prompt Builder -&gt; follow-up build.</CardDescription>
+              <CardTitle className="text-sm">Metadata van gegenereerde prompt</CardTitle>
+              <CardDescription>Primair pad: actief contextpakket → Promptbouwer → vervolguitvoering.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-xs">
-              <p>Target tool: {targetTool}</p>
+              <p>Doeltool: {targetTool}</p>
               <p>Persona: {persona}</p>
-              <p>Objective: {promptObjective}</p>
+              <p>Doel: {promptObjective}</p>
             </CardContent>
           </Card>
 
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={generatePrompt} disabled={isGenerating}>
-              {isGenerating ? "Generating..." : "Generate prompt"}
+              {isGenerating ? "Bezig met genereren…" : "Prompt genereren"}
             </Button>
             <Button
               variant="outline"
-              aria-label="Generate and copy prompt"
+              aria-label="Genereren en prompt kopiëren"
               onClick={() => {
                 if (promptText) {
                   navigator.clipboard.writeText(promptText);
-                  showSuccess("Prompt copied to clipboard");
+                  showSuccess("Prompt naar klembord gekopieerd");
                 }
               }}
               disabled={!promptText}
             >
               <Copy size={16} className="mr-2" />
-              Copy prompt
+              Prompt kopiëren
             </Button>
           </div>
 
           {generationError ? <p className="text-sm text-destructive">{generationError}</p> : null}
           <Textarea value={promptText} readOnly className="min-h-40 font-mono text-xs" />
-          <div className="border rounded-lg p-4 bg-muted/20 whitespace-pre-wrap text-sm">
-            {promptText || "Click 'Generate prompt' to create a prompt from the selected context pack."}
+          <div className="pb-tile p-4 whitespace-pre-wrap text-sm">
+            {promptText || "Klik op Prompt genereren om een prompt te maken uit het gekozen contextpakket."}
           </div>
         </>
       )}

@@ -22,7 +22,7 @@ export const RepoBuilderWorkflowSection = ({
   children,
 }: RepoBuilderWorkflowSectionProps) => (
   <section id={id} className="scroll-mt-24 space-y-3">
-    <Card className={open ? "border-primary/30 bg-primary/5" : "bg-background"}>
+    <Card className={open ? undefined : "bg-transparent shadow-none"}>
       <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">

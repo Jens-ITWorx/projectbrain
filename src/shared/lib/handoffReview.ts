@@ -189,7 +189,7 @@ export const getMissingSafeguards = (review: Pick<HandoffReview, "validationCove
     review.validationCoverage.coverageScore < 60 ? `Validation coverage is low (${review.validationCoverage.coverageScore}%).` : "",
     review.validationCoverage.missingCommands.length ? `Missing validation: ${review.validationCoverage.missingCommands.join(", ")}.` : "",
     review.rollbackCoverage.coverageScore < 70 ? "Rollback coverage needs strengthening." : "",
-    review.riskSummary.highRiskCount > 0 ? `${review.riskSummary.highRiskCount} high-risk file impact(s) need review.` : "",
+    review.riskSummary.highRiskCount > 0 ? `${review.riskSummary.highRiskCount} high-risk file ${review.riskSummary.highRiskCount === 1 ? "impact" : "impacts"} need review.` : "",
     review.simulatedFileImpacts.some((impact) => impact.action === "unknown") ? "Some file actions are unknown." : "",
   ].filter(Boolean);
 

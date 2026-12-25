@@ -46,40 +46,40 @@ const SnapshotDetail = () => {
       setComparisonResult(response.data);
     } else {
       setComparisonResult(null);
-      showError(response.message || "Snapshot compare failed.");
+      showError(response.message || "Momentopnamen vergelijken is mislukt.");
     }
   }, [project, snapshot, comparedSnapshot, compareId]);
 
   if (!project) return <ProjectRouteFallback projectId={projectId} />;
-  if (!snapshot) return <div>Snapshot not found</div>;
+  if (!snapshot) return <div>Momentopname niet gevonden</div>;
 
   const projectFeaturesCount = project.featureGroups.reduce((acc, group) => acc + group.features.length, 0);
-  const summaryLine = `Project snapshot of ${project.name} (${projectFeaturesCount} features, ${project.memoryRules.length} rules)`;
+  const summaryLine = `Projectmomentopname van ${project.name} (${projectFeaturesCount} functies, ${project.memoryRules.length} regels)`;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={`Snapshot ${snapshot.id}`}
-        subtitle="Compare and verify delta context with other checkpoints."
+        subtitle="Vergelijk en controleer deltacontext met andere controlepunten."
       />
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Snapshot context</CardTitle>
+          <CardTitle className="text-sm">Context van de momentopname</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p>Source run: {snapshot.sourceRun}</p>
-          <p>Timestamp: {new Date(snapshot.timestamp).toLocaleString()}</p>
-          <p>Project summary: {summaryLine}</p>
-          <p>Added items: {snapshot.itemsAdded.length}</p>
-          <p>Removed items: {snapshot.itemsRemoved.length}</p>
-          <p>Key risks: {snapshot.keyRisks.length}</p>
+          <p>Bronuitvoering: {snapshot.sourceRun}</p>
+          <p>Tijdstip: {new Date(snapshot.timestamp).toLocaleString()}</p>
+          <p>Projectsamenvatting: {summaryLine}</p>
+          <p>Toegevoegde items: {snapshot.itemsAdded.length}</p>
+          <p>Verwijderde items: {snapshot.itemsRemoved.length}</p>
+          <p>Belangrijkste risico's: {snapshot.keyRisks.length}</p>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Compare checkpoint</CardTitle>
+          <CardTitle className="text-sm">Controlepunt vergelijken</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2 items-center">
@@ -99,36 +99,35 @@ const SnapshotDetail = () => {
                   })
                 }
               >
-                Compare with {candidate.id}
+                Vergelijken met {candidate.id}
               </Button>
             ))}
-            {!compareCandidates.length && <p className="text-xs text-muted-foreground">No other snapshots to compare.</p>}
+            {!compareCandidates.length && <p className="text-xs text-muted-foreground">Geen andere momentopnamen om mee te vergelijken.</p>}
           </div>
           {comparisonResult ? (
             <p className="text-xs text-muted-foreground">
-              Comparison from action layer: +{comparisonResult.added.length} added, -{comparisonResult.removed.length} removed,
-              section count {comparisonResult.sectionCount}, conflicts {comparisonResult.conflictCount}.
+              Vergelijking uit de actielaag: +{comparisonResult.added.length} toegevoegd, -{comparisonResult.removed.length} verwijderd, aantal secties {comparisonResult.sectionCount}, conflicten {comparisonResult.conflictCount}.
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">Select a snapshot to run a live comparison action.</p>
+            <p className="text-xs text-muted-foreground">Kies een momentopname om een live vergelijking uit te voeren.</p>
           )}
           <div className="grid gap-3 md:grid-cols-2">
             <Card className="p-3">
-              <p className="font-semibold text-sm">Current added / removed</p>
+              <p className="font-semibold text-sm">Huidig toegevoegd / verwijderd</p>
               <ul className="text-xs text-muted-foreground pl-4 list-disc space-y-1 mt-1">
-                <li>Added: {snapshot.itemsAdded.join(", ") || "none"}</li>
-                <li>Removed: {snapshot.itemsRemoved.join(", ") || "none"}</li>
+                <li>Toegevoegd: {snapshot.itemsAdded.join(", ") || "none"}</li>
+                <li>Verwijderd: {snapshot.itemsRemoved.join(", ") || "none"}</li>
               </ul>
             </Card>
             <Card className="p-3">
-              <p className="font-semibold text-sm">Compared snapshot</p>
+              <p className="font-semibold text-sm">Vergeleken momentopname</p>
               {comparedSnapshot ? (
                 <>
-                  <p className="text-xs text-muted-foreground">Source: {comparedSnapshot.sourceRun}</p>
-                  <p className="text-xs text-muted-foreground">Risk count: {comparedSnapshot.keyRisks.length}</p>
+                  <p className="text-xs text-muted-foreground">Bron: {comparedSnapshot.sourceRun}</p>
+                  <p className="text-xs text-muted-foreground">Aantal risico's: {comparedSnapshot.keyRisks.length}</p>
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">Pick one snapshot for compare.</p>
+                <p className="text-xs text-muted-foreground">Kies één momentopname om te vergelijken.</p>
               )}
             </Card>
           </div>
@@ -137,7 +136,7 @@ const SnapshotDetail = () => {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Diffs</CardTitle>
+          <CardTitle className="text-sm">Verschillen</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {snapshot.diffs.map((diff) => (
@@ -149,18 +148,17 @@ const SnapshotDetail = () => {
               <p className="text-xs text-muted-foreground mt-1">
                 {`${diff.before} -> ${diff.after}`}
               </p>
-              <p className="text-xs text-muted-foreground">Reason: {diff.reason}</p>
+              <p className="text-xs text-muted-foreground">Reden: {diff.reason}</p>
             </Card>
           ))}
-          {snapshot.diffs.length === 0 && <p className="text-sm text-muted-foreground">No diffs for this snapshot.</p>}
+          {snapshot.diffs.length === 0 && <p className="text-sm text-muted-foreground">Geen verschillen voor deze momentopname.</p>}
           {comparedSnapshot && comparisonResult && (
-            <div className="p-3 rounded-md border bg-muted/20 text-xs text-muted-foreground">
+            <div className="pb-tile p-3 text-xs text-muted-foreground">
               <div className="font-semibold flex items-center gap-2">
-                <ArrowRight size={14} /> Comparison result
+                <ArrowRight size={14} /> Vergelijkingsresultaat
               </div>
               <p className="mt-2">
-                Compared {comparisonResult.leftSnapshotId} against {comparisonResult.rightSnapshotId}. Counts now come from the
-                action response payload.
+                Vergeleken {comparisonResult.leftSnapshotId} met {comparisonResult.rightSnapshotId}. De aantallen komen nu uit de respons van de actie.
               </p>
             </div>
           )}
@@ -169,10 +167,10 @@ const SnapshotDetail = () => {
 
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" asChild>
-          <Link to={`/projects/${project.id}/snapshots`}>Back to snapshots</Link>
+          <Link to={`/projects/${project.id}/snapshots`}>Terug naar momentopnamen</Link>
         </Button>
         <Button variant="outline" asChild>
-          <Link to={`/projects/${project.id}/insights`}>Open Insights</Link>
+          <Link to={`/projects/${project.id}/insights`}>Inzichten openen</Link>
         </Button>
       </div>
     </div>

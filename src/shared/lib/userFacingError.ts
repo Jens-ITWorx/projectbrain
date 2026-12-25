@@ -19,5 +19,8 @@ export const getUserFacingError = (error: unknown, fallback: string) => {
     return "Je sessie of toegangsrechten laten deze actie niet toe. Meld opnieuw aan of controleer je rechten.";
   }
 
+  // Programming errors say nothing to a person.
+  if ((error instanceof TypeError || error instanceof SyntaxError) || /cannot read propert|is not a function|is not iterable|unexpected token|unexpected end of json/i.test(message)) return fallback;
+
   return message;
 };

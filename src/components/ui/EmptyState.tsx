@@ -30,7 +30,7 @@ export const EmptyState = ({
 }) => (
   <Card className={cn("border-dashed bg-muted/20", className)}>
     <CardContent className="flex flex-col items-center justify-center px-6 py-10 text-center">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-background shadow-sm ring-1 ring-border">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-md ring-1 ring-border">
         <Icon className="h-5 w-5 text-muted-foreground" />
       </div>
       <h3 className="text-base font-semibold">{title}</h3>

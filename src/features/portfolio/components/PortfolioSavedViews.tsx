@@ -7,28 +7,28 @@ import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitl
 import type { SavedView } from "@/shared/api/realClient";
 
 const suggestedViews = [
-  { name: "Needs attention", filters: { focus: "attention" } },
-  { name: "Active automation", filters: { focus: "active" } },
-  { name: "At risk", filters: { focus: "risk" } },
-  { name: "Release ready", filters: { focus: "release-ready" } },
-  { name: "Needs deployment", filters: { focus: "needs-deployment" } },
-  { name: "Recently changed", filters: { focus: "recently-changed" } },
-  { name: "Stale", filters: { focus: "stale" } },
-  { name: "Security", filters: { focus: "security" } },
-  { name: "UX debt", filters: { focus: "ux-debt" } },
-  { name: "Pinned", filters: { focus: "pinned" } },
+  { name: "Heeft aandacht nodig", filters: { focus: "attention" } },
+  { name: "Actieve automatisering", filters: { focus: "active" } },
+  { name: "Risico", filters: { focus: "risk" } },
+  { name: "Klaar voor release", filters: { focus: "release-ready" } },
+  { name: "Deployment nodig", filters: { focus: "needs-deployment" } },
+  { name: "Recent gewijzigd", filters: { focus: "recently-changed" } },
+  { name: "Verouderd", filters: { focus: "stale" } },
+  { name: "Beveiliging", filters: { focus: "security" } },
+  { name: "UX-schuld", filters: { focus: "ux-debt" } },
+  { name: "Vastgezet", filters: { focus: "pinned" } },
 ] as const;
 const customViewFilters = [
-  ["attention", "Needs attention"],
-  ["active", "Active automation"],
-  ["risk", "At risk"],
-  ["release-ready", "Release ready"],
-  ["needs-deployment", "Needs deployment"],
-  ["recently-changed", "Recently changed"],
-  ["stale", "Stale"],
-  ["security", "Security"],
-  ["ux-debt", "UX debt"],
-  ["pinned", "Pinned"],
+  ["attention", "Heeft aandacht nodig"],
+  ["active", "Actieve automatisering"],
+  ["risk", "Risico"],
+  ["release-ready", "Klaar voor release"],
+  ["needs-deployment", "Deployment nodig"],
+  ["recently-changed", "Recent gewijzigd"],
+  ["stale", "Verouderd"],
+  ["security", "Beveiliging"],
+  ["ux-debt", "UX-schuld"],
+  ["pinned", "Vastgezet"],
 ] as const;
 
 export const PortfolioSavedViews = ({
@@ -72,11 +72,11 @@ export const PortfolioSavedViews = ({
 
   return <Card>
     <CardHeader className="pb-3">
-      <CardTitle className="flex items-center gap-2"><Bookmark size={18} />Saved views</CardTitle>
+      <CardTitle className="flex items-center gap-2"><Bookmark size={18} />Opgeslagen weergaven</CardTitle>
       <CardDescription>Bewaar een portfoliofilter zodat dezelfde operationele vraag altijd één klik weg is.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-4">
-      <div className="flex flex-wrap gap-2" aria-label="Suggested saved views">
+      <div className="flex flex-wrap gap-2" aria-label="Voorgestelde weergaven">
         {suggestedViews.map((view) => <Button key={view.name} size="sm" variant="outline" onClick={() => void save(view.name, view.filters)} disabled={saving}><Plus size={13} />{view.name}</Button>)}
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -91,7 +91,7 @@ export const PortfolioSavedViews = ({
       {views.length ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {views.map((view) => <div key={view.id} className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 ${selectedViewId === view.id ? "border-primary bg-primary/5" : ""}`}>
           {editingViewId === view.id ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2"><Input className="h-8 min-w-36 flex-1" value={editingName} onChange={(event) => setEditingName(event.target.value)} aria-label="Naam van opgeslagen weergave" /><select className="h-8 rounded-md border bg-background px-2 text-xs" value={editingFocus} onChange={(event) => setEditingFocus(event.target.value as typeof editingFocus)} aria-label="Filter van opgeslagen weergave">{customViewFilters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div> : <Link className="min-w-0" to={`/portfolio?view=${encodeURIComponent(view.id)}`}><p className="truncate text-sm font-medium">{view.name}</p><p className="text-xs text-muted-foreground">{selectedViewId === view.id ? "Actief · " : ""}{view.isPinned ? "Vastgezet" : "Eigen filter"}</p></Link>}
-          <div className="flex shrink-0 items-center gap-1">{editingViewId === view.id ? <><Button size="icon" variant="ghost" aria-label={`Bewaar ${view.name}`} onClick={() => void finishEditing()} disabled={!editingName.trim() || saving}><Check size={14} /></Button><Button size="icon" variant="ghost" aria-label="Annuleer wijzigen" onClick={() => setEditingViewId(undefined)} disabled={saving}><X size={14} /></Button></> : <><Badge variant="secondary">{String(view.filtersJson.focus ?? "custom")}</Badge><Button size="icon" variant="ghost" aria-label={`Wijzig ${view.name}`} onClick={() => startEditing(view)} disabled={saving}><Pencil size={14} /></Button><Button size="icon" variant="ghost" aria-label={`Verwijder ${view.name}`} onClick={() => void onRemove(view.id)} disabled={saving}><Trash2 size={14} /></Button></>}</div>
+          <div className="flex shrink-0 items-center gap-1">{editingViewId === view.id ? <><Button size="icon" variant="ghost" aria-label={`Bewaar ${view.name}`} onClick={() => void finishEditing()} disabled={!editingName.trim() || saving}><Check size={14} /></Button><Button size="icon" variant="ghost" aria-label="Wijzigen annuleren" onClick={() => setEditingViewId(undefined)} disabled={saving}><X size={14} /></Button></> : <><Badge variant="secondary">{String(view.filtersJson.focus ?? "custom")}</Badge><Button size="icon" variant="ghost" aria-label={`Wijzig ${view.name}`} onClick={() => startEditing(view)} disabled={saving}><Pencil size={14} /></Button><Button size="icon" variant="ghost" aria-label={`Verwijder ${view.name}`} onClick={() => void onRemove(view.id)} disabled={saving}><Trash2 size={14} /></Button></>}</div>
         </div>)}
       </div> : <p className="text-sm text-muted-foreground">Nog geen eigen weergaven opgeslagen.</p>}
     </CardContent>

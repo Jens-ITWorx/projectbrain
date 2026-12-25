@@ -163,7 +163,7 @@ export const mapRepositoryEntriesToSkills = (entries: RepositoryTreeEntry[], act
       matchedPaths: matchedPaths.slice(0, 30),
       coverage: matchedPaths.length ? "present" : activeIds.has(skillId) ? "missing" : "partial",
       notes: matchedPaths.length
-        ? `${matchedPaths.length} imported path(s) match ${getCodexSkillById(skillId)?.name ?? skillId}.`
+        ? `${matchedPaths.length} imported ${matchedPaths.length === 1 ? "path" : "paths"} match ${getCodexSkillById(skillId)?.name ?? skillId}.`
         : `${getCodexSkillById(skillId)?.name ?? skillId} is active or recommended but not visible in imported repo evidence.`,
     };
   });

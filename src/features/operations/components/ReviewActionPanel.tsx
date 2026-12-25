@@ -1,3 +1,4 @@
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ReviewActionClarity, ReviewDecisionReceiptAction } from "@/shared/lib/reviewDecisionReceipt";
@@ -33,7 +34,7 @@ export const ReviewActionPanel = ({
   onOpenHistory,
   onSelectAction,
 }: ReviewActionPanelProps) => (
-  <div id="review-action-panel" className="scroll-mt-24 space-y-3 rounded-lg border bg-blue-500/5 p-3">
+  <div id="review-action-panel" className="pb-tile scroll-mt-24 space-y-3 p-3">
     <div className="flex items-start justify-between gap-2">
       <div>
         <p className="text-sm font-semibold">Kies je beslissing</p>
@@ -45,26 +46,14 @@ export const ReviewActionPanel = ({
         {isRealMode ? "live backend" : "lokale modus"}
       </Badge>
     </div>
-    <div className="flex flex-wrap gap-2 rounded-xl border bg-background/95 p-2 shadow-sm backdrop-blur">
-      <Button
-        size="sm"
-        data-page-primary="true"
-        disabled={selectedReviewIsFinal || actionInFlight}
-        onClick={onApply}
-      >
-        {actionInFlight ? "Bezig met toepassen…" : reviewActionLabels[selectedAction]}
-      </Button>
-      <Button size="sm" variant="outline" onClick={onOpenHistory}>
-        Geschiedenis bekijken
-      </Button>
-    </div>
     <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-2 lg:overflow-visible lg:pb-0">
       {actionClarity.map((clarity) => (
         <Button
           key={clarity.action}
           size="sm"
-          variant={selectedAction === clarity.action ? "default" : "outline"}
-          className="shrink-0"
+          variant="outline"
+          aria-pressed={selectedAction === clarity.action}
+          className={selectedAction === clarity.action ? "shrink-0 !border-foreground bg-accent" : "shrink-0 text-muted-foreground"}
           disabled={selectedReviewIsFinal || actionInFlight}
           onClick={() => onSelectAction(clarity.action)}
         >
@@ -72,7 +61,7 @@ export const ReviewActionPanel = ({
         </Button>
       ))}
     </div>
-    <div className="rounded-md border bg-background p-3">
+    <div className="pb-tile p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-medium">{reviewActionLabels[activeActionClarity.action]}</p>
@@ -87,13 +76,13 @@ export const ReviewActionPanel = ({
                 : "secondary"
           }
         >
-          risico: {activeActionClarity.riskLevel}
+          risico: {valueLabel(activeActionClarity.riskLevel)}
         </Badge>
       </div>
       <details className="mt-3 rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">
         <summary className="cursor-pointer font-medium text-foreground">Impact bekijken</summary>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <p><span className="font-medium text-foreground">Waarheid:</span> {activeActionClarity.truthImpact}</p>
+          <p><span className="font-medium text-foreground">Projectkennis:</span> {activeActionClarity.truthImpact}</p>
           <p><span className="font-medium text-foreground">Bewijsstuk:</span> {activeActionClarity.receiptImpact}</p>
           <p><span className="font-medium text-foreground">Geschiedenis:</span> {activeActionClarity.historyImpact}</p>
           <p><span className="font-medium text-foreground">Modus:</span> {activeActionClarity.persistence}</p>
@@ -104,7 +93,20 @@ export const ReviewActionPanel = ({
         </p>
       </details>
     </div>
-    <details className="rounded-md border bg-background p-3 text-xs text-muted-foreground">
+    <div className="flex flex-wrap gap-2 rounded-xl border bg-background/95 p-2 shadow-sm backdrop-blur">
+      <Button
+        size="sm"
+        data-page-primary="true"
+        disabled={selectedReviewIsFinal || actionInFlight}
+        onClick={onApply}
+      >
+        {actionInFlight ? "Bezig met toepassen…" : reviewActionLabels[selectedAction]}
+      </Button>
+      <Button size="sm" variant="outline" onClick={onOpenHistory}>
+        Geschiedenis bekijken
+      </Button>
+    </div>
+    <details className="pb-tile p-3 text-xs text-muted-foreground">
       <summary className="cursor-pointer text-sm font-medium text-foreground">Alle acties vergelijken</summary>
       <div className="mt-3 space-y-2">
         {actionClarity.map((clarity) => (

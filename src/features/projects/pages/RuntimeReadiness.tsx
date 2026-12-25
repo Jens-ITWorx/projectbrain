@@ -1,5 +1,6 @@
 "use client";
 
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Activity, ArrowRight, Bot, CheckCircle2, Database, GitBranch, RefreshCw, Server, ShieldAlert, ShieldCheck, Wrench } from "lucide-react";
@@ -43,7 +44,7 @@ const RuntimeReadiness = () => {
       setRuntime((await realClient.portfolio.getRuntime()).data);
       setRuntimeError(undefined);
     } catch (error) {
-      setRuntimeError(error instanceof Error ? error.message : "Uitvoeringsstatus kon niet worden geladen.");
+      setRuntimeError(getUserFacingError(error, "Uitvoeringsstatus kon niet worden geladen."));
     } finally {
       setRuntimeLoading(false);
     }
@@ -65,7 +66,7 @@ const RuntimeReadiness = () => {
     {
       label: "ProjectBrain API",
       state: backend.data && !backend.error ? "available" : backend.error ? "unavailable" : "unknown",
-      detail: backend.data ? `${backend.data.service} reageert vanuit ${backend.data.environment}.` : backend.error?.message ?? "Health-probe loopt nog.",
+      detail: backend.data ? `${backend.data.service} reageert vanuit ${backend.data.environment}.` : backend.error?.message ?? "Statuscontrole loopt nog.",
     },
     {
       label: "Database",
@@ -111,24 +112,24 @@ const RuntimeReadiness = () => {
     void loadRuntime();
   };
 
-  return <div className="min-w-0 space-y-6 overflow-x-hidden">
+  return <div className="min-w-0 space-y-6">
     <PageHeader
       title="Systeemstatus"
       subtitle="Eerst de functionele beschikbaarheid van ProjectBrain. Ruwe probes, identifiers en specialistische diagnose blijven secundair."
       actions={<Button size="sm" variant="outline" onClick={refreshAll} disabled={backend.isLoading || readiness.isLoading || runtimeLoading}><RefreshCw size={14} className={(backend.isLoading || readiness.isLoading || runtimeLoading) ? "animate-spin" : ""} />Bijwerken</Button>}
     />
 
-    <Card className={`min-w-0 overflow-hidden ${overall === "available" ? "border-emerald-300" : overall === "unavailable" ? "border-destructive/40" : "border-amber-300"}`}>
+    <Card className={`min-w-0 overflow-hidden ${overall === "available" ? "border-info/30" : overall === "unavailable" ? "border-destructive/40" : "border-warning/30"}`}>
       <CardContent className="flex min-w-0 flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 gap-3">
-          <span className="mt-0.5 shrink-0 rounded-full bg-muted p-2">{overall === "available" ? <CheckCircle2 size={20} className="text-emerald-700" /> : <ShieldAlert size={20} className={overall === "unavailable" ? "text-destructive" : "text-amber-700"} />}</span>
-          <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Actuele platformtoestand</p><h2 className="mt-1 break-words text-xl font-semibold">{overallTitle}</h2><p className="mt-1 max-w-3xl break-words text-sm text-muted-foreground">{unavailable ? `${unavailable} kerncapability is niet beschikbaar.` : degraded ? `${degraded} capability is beperkt of nog niet bevestigd.` : "Alle zichtbare kerncapabilities zijn bevestigd."} Technische details veranderen deze gebruikersstatus niet zonder nieuwe probe.</p></div>
+          <span className="mt-0.5 shrink-0">{overall === "available" ? <CheckCircle2 size={20} className="text-info" /> : <ShieldAlert size={20} className={overall === "unavailable" ? "text-destructive" : "text-warning"} />}</span>
+          <div className="min-w-0"><p className="text-xs font-semibold text-muted-foreground">Actuele platformtoestand</p><h2 className="mt-1 break-words text-xl font-semibold">{overallTitle}</h2><p className="mt-1 max-w-3xl break-words text-sm text-muted-foreground">{unavailable ? `${unavailable} kerncapability is niet beschikbaar.` : degraded ? `${degraded} ${degraded === 1 ? "onderdeel is" : "onderdelen zijn"} beperkt of nog niet bevestigd.` : "Alle zichtbare kerncapabilities zijn bevestigd."} Technische details veranderen deze gebruikersstatus niet zonder nieuwe probe.</p></div>
         </div>
         <Badge className="max-w-full shrink-0" variant={stateVariant(overall)}>{stateLabel[overall]}</Badge>
       </CardContent>
     </Card>
 
-    <section className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="ProjectBrain-capabilities">
+    <section className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="ProjectBrain-mogelijkheden">
       {capabilities.map((item) => <Card key={item.label} className="min-w-0 overflow-hidden">
         <CardContent className="min-w-0 p-4">
           <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><p className="break-words font-semibold">{item.label}</p><p className="mt-1 break-words text-sm leading-5 text-muted-foreground [overflow-wrap:anywhere]">{item.detail}</p></div><Badge className="max-w-[45%] shrink-0 whitespace-normal text-center" variant={stateVariant(item.state)}>{stateLabel[item.state]}</Badge></div>
@@ -138,30 +139,30 @@ const RuntimeReadiness = () => {
     </section>
 
     <Card id="release-ops" className="min-w-0 overflow-hidden scroll-mt-24 border-primary/25">
-      <CardHeader className="min-w-0"><CardTitle className="flex min-w-0 items-center gap-2"><GitBranch size={18} className="shrink-0" /><span className="break-words">Deployment & release</span></CardTitle><CardDescription className="break-words [overflow-wrap:anywhere]">ProjectBrain gebruikt één productiepad: protected-main push → signed runnerless webhook → exact-SHA managed validation → root-owned deployment controller → verified receipt.</CardDescription></CardHeader>
+      <CardHeader className="min-w-0"><CardTitle className="flex min-w-0 items-center gap-2"><GitBranch size={18} className="shrink-0" /><span className="break-words">Deployment & release</span></CardTitle><CardDescription className="break-words [overflow-wrap:anywhere]">ProjectBrain gebruikt één productiepad: push naar beschermde main → ondertekende webhook zonder runner → beheerde controle op exacte SHA → deploymentcontroller van root → geverifieerd ontvangstbewijs.</CardDescription></CardHeader>
       <CardContent className="grid min-w-0 gap-3 md:grid-cols-3">
-        <div className="min-w-0 overflow-hidden rounded-lg border p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Bron</p><p className="mt-1 break-words font-semibold">Protected main</p><p className="mt-1 break-words text-xs text-muted-foreground">Geen Gitea Actions-job mag productie rechtstreeks muteren.</p></div>
-        <div className="min-w-0 overflow-hidden rounded-lg border p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Validatiecontract</p><p className="mt-1 break-words font-semibold [overflow-wrap:anywhere]">Managed validation / full (push)</p><p className="mt-1 break-words text-xs text-muted-foreground">De controller wacht op exact deze context voor dezelfde immutable revision.</p></div>
-        <div className="min-w-0 overflow-hidden rounded-lg border p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Running build</p><p className="mt-1 break-all font-semibold" title={buildRevision}>{projectBrainBuildIdentityProvided ? buildRevision ?? "Build metadata beschikbaar" : "Build-identiteit niet geïnjecteerd"}</p><p className="mt-1 break-words text-xs text-muted-foreground">Deployment geldt pas als bewezen wanneer een verified receipt/runtimebewijs aan de revision gekoppeld is.</p></div>
+        <div className="pb-tile min-w-0 overflow-hidden p-3"><p className="text-xs font-semibold text-muted-foreground">Bron</p><p className="mt-1 break-words font-semibold">Beschermde main</p><p className="mt-1 break-words text-xs text-muted-foreground">Geen Gitea Actions-job mag productie rechtstreeks muteren.</p></div>
+        <div className="pb-tile min-w-0 overflow-hidden p-3"><p className="text-xs font-semibold text-muted-foreground">Controlecontract</p><p className="mt-1 break-words font-semibold [overflow-wrap:anywhere]">Managed validation / full (push)</p><p className="mt-1 break-words text-xs text-muted-foreground">De controller wacht op exact deze context voor dezelfde immutable revision.</p></div>
+        <div className="pb-tile min-w-0 overflow-hidden p-3"><p className="text-xs font-semibold text-muted-foreground">Actieve build</p><p className="mt-1 break-all font-semibold" title={buildRevision}>{projectBrainBuildIdentityProvided ? buildRevision ?? "Buildmetadata beschikbaar" : "Build-identiteit niet geïnjecteerd"}</p><p className="mt-1 break-words text-xs text-muted-foreground">Deployment geldt pas als bewezen wanneer een verified receipt/runtimebewijs aan de revision gekoppeld is.</p></div>
       </CardContent>
     </Card>
 
     <Card id="build-metadata" className="min-w-0 overflow-hidden scroll-mt-24">
       <CardHeader><CardTitle className="flex items-center gap-2"><Activity size={18} className="shrink-0" />Build-identiteit</CardTitle><CardDescription>Controleer welke build de browser rapporteert zonder een handmatige Tower-deployflow te suggereren.</CardDescription></CardHeader>
-      <CardContent className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">{projectBrainBuildMetadataValues.map((item) => <div key={item.label} className="min-w-0 overflow-hidden rounded-lg border p-3"><div className="flex min-w-0 items-center justify-between gap-2"><p className="min-w-0 break-words text-xs font-semibold uppercase tracking-wide text-muted-foreground">{item.label}</p><Badge className="shrink-0" variant={item.provided ? "secondary" : "outline"}>{item.provided ? "Bevestigd" : "Ontbreekt"}</Badge></div><p className="mt-2 break-all font-mono text-xs">{item.value}</p></div>)}</CardContent>
+      <CardContent className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">{projectBrainBuildMetadataValues.map((item) => <div key={item.label} className="pb-tile min-w-0 overflow-hidden p-3"><div className="flex min-w-0 items-center justify-between gap-2"><p className="min-w-0 break-words text-xs font-semibold text-muted-foreground">{item.label}</p><Badge className="shrink-0" variant={item.provided ? "secondary" : "outline"}>{item.provided ? "Bevestigd" : "Ontbreekt"}</Badge></div><p className="mt-2 break-all font-mono text-xs">{item.value}</p></div>)}</CardContent>
     </Card>
 
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       <Card id="product-audit" className="min-w-0 overflow-hidden scroll-mt-24"><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck size={18} />Productkwaliteit</CardTitle><CardDescription>UX- en productbevindingen horen bij de actuele productaudit, niet bij runtime-internals.</CardDescription></CardHeader><CardContent><Button asChild variant="outline"><Link to={activeProjectId ? `/projects/${activeProjectId}/activity` : "/portfolio"}>Actuele projectactiviteit <ArrowRight size={14} /></Link></Button></CardContent></Card>
-      <Card id="post-rc-rollback" className="min-w-0 overflow-hidden scroll-mt-24"><CardHeader><CardTitle className="flex items-center gap-2"><Wrench size={18} />Herstel & rollback</CardTitle><CardDescription>Rollback is een gecontroleerde operatoractie. De UI toont geen losse shellcommando’s als dagelijkse workflow.</CardDescription></CardHeader><CardContent><p className="break-words text-sm text-muted-foreground">Gebruik deployment evidence en de root-owned controllerstatus om rollback of herstel te beoordelen. Een release is pas veilig afgerond wanneer runtime-verificatie aanwezig is.</p></CardContent></Card>
+      <Card id="post-rc-rollback" className="min-w-0 overflow-hidden scroll-mt-24"><CardHeader><CardTitle className="flex items-center gap-2"><Wrench size={18} />Herstel & rollback</CardTitle><CardDescription>Rollback is een gecontroleerde operatoractie. De UI toont geen losse shellcommando’s als dagelijkse workflow.</CardDescription></CardHeader><CardContent><p className="break-words text-sm text-muted-foreground">Gebruik het deploymentbewijs en de controllerstatus van root om een rollback of herstel te beoordelen. Een release is pas veilig afgerond als de controle van het systeem aanwezig is.</p></CardContent></Card>
     </div>
 
     <details id="deep-diagnostics" className="min-w-0 overflow-hidden scroll-mt-24 rounded-xl border bg-card" open={showAdvanced || undefined}>
       <summary className="flex min-w-0 cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold"><span className="flex min-w-0 items-center gap-2"><Server size={17} className="shrink-0" /><span className="break-words">Technische diagnose</span></span><span className="shrink-0 text-xs font-normal text-muted-foreground">Ruwe probes en identifiers</span></summary>
       <div className="grid min-w-0 gap-3 border-t p-4 md:grid-cols-2">
-        <div className="min-w-0 overflow-hidden rounded-lg border p-3"><p className="flex items-center gap-2 font-semibold"><Database size={15} className="shrink-0" />Backend / database</p><p className="mt-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">Clientmodus: {projectBrainClientMode}. Data source: {system?.dataSource ?? "onbekend"}. Database bereikbaar: {system?.database.reachable ? "ja" : "nee/niet bevestigd"}.</p></div>
-        <div className="min-w-0 overflow-hidden rounded-lg border p-3"><p className="flex items-center gap-2 font-semibold"><Bot size={15} className="shrink-0" />Executors</p><p className="mt-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">Runners: {runnerCapacity.total} totaal · {runnerCapacity.online} online · {runnerCapacity.busy} bezig. Auto executor: {system?.autonomyExecutor.status ?? "onbekend"}.</p></div>
-        <div className="min-w-0 overflow-hidden rounded-lg border p-3 md:col-span-2"><p className="font-semibold">Actief project</p><p className="mt-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{activeProject?.name ?? activeProjectId ?? "Geen actief project"}. Gebruik Activity voor live uitvoering, Auto Mode voor scheduling/recovery en Results voor bewezen oplevering.</p></div>
+        <div className="pb-tile min-w-0 overflow-hidden p-3"><p className="flex items-center gap-2 font-semibold"><Database size={15} className="shrink-0" />Backend / database</p><p className="mt-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">Clientmodus: {projectBrainClientMode}. Gegevensbron: {system?.dataSource ?? "onbekend"}. Database bereikbaar: {system?.database.reachable ? "ja" : "nee/niet bevestigd"}.</p></div>
+        <div className="pb-tile min-w-0 overflow-hidden p-3"><p className="flex items-center gap-2 font-semibold"><Bot size={15} className="shrink-0" />Uitvoerders</p><p className="mt-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">Runners: {runnerCapacity.total} totaal · {runnerCapacity.online} online · {runnerCapacity.busy} bezig. Auto-uitvoerder: {system?.autonomyExecutor.status ?? "onbekend"}.</p></div>
+        <div className="pb-tile min-w-0 overflow-hidden p-3 md:col-span-2"><p className="font-semibold">Actief project</p><p className="mt-2 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{activeProject?.name ?? activeProjectId ?? "Geen actief project"}. Gebruik Activity voor live uitvoering, Auto Mode voor scheduling/recovery en Results voor bewezen oplevering.</p></div>
       </div>
     </details>
   </div>;

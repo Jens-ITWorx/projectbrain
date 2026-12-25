@@ -136,6 +136,20 @@ const workflowContentText = (content: GiteaContent | GiteaContent[]) => {
   return undefined;
 };
 
+// Parsed workflow triggers keyed by the Git blob sha of the workflow file. The
+// sha is a content hash, so an unchanged workflow is never fetched again; the
+// cache holds only small event sets and is bounded.
+const WORKFLOW_EVENT_CACHE_LIMIT = 2_000;
+const workflowEventsByBlobSha = new Map<string, ReadonlySet<string> | undefined>();
+const rememberWorkflowEvents = (sha: string, events: ReadonlySet<string> | undefined) => {
+  if (workflowEventsByBlobSha.size >= WORKFLOW_EVENT_CACHE_LIMIT) {
+    const oldest = workflowEventsByBlobSha.keys().next().value;
+    if (oldest !== undefined) workflowEventsByBlobSha.delete(oldest);
+  }
+  workflowEventsByBlobSha.set(sha, events);
+};
+export const clearWorkflowEventCache = () => workflowEventsByBlobSha.clear();
+
 export const loadActiveWorkflowEvents = async (
   client: GiteaClient,
   owner: string,
@@ -148,10 +162,17 @@ export const loadActiveWorkflowEvents = async (
   if (entries.length > MAX_CURRENT_WORKFLOW_EVENT_FILES) return undefined;
   const active = new Map<string, ReadonlySet<string> | undefined>();
   for (const entry of entries) {
+    if (entry.sha && workflowEventsByBlobSha.has(entry.sha)) {
+      active.set(entry.name, workflowEventsByBlobSha.get(entry.sha));
+      continue;
+    }
     try {
       const current = await client.getContents(owner, repository, entry.path, defaultBranch);
       const text = workflowContentText(current);
-      active.set(entry.name, text === undefined ? undefined : parseWorkflowTriggerEvents(text));
+      const events = text === undefined ? undefined : parseWorkflowTriggerEvents(text);
+      active.set(entry.name, events);
+      // Only a successfully read file is cached; read errors are retried.
+      if (entry.sha && text !== undefined) rememberWorkflowEvents(entry.sha, events);
     } catch {
       active.set(entry.name, undefined);
     }
@@ -470,35 +491,41 @@ export const executeAnalysisJob = async (
           evaluatedRuleCodes: detail.evaluatedRuleCodes,
         });
         findingCount += detail.findings.length;
-        await prisma.analysisJobItem.update({ where: { id: row.id }, data: {
-          status: "succeeded",
-          summary: `${detail.repository}: ${detail.findings.length} bevinding(en)`,
-          detailJson: detail as never,
-          findingCount: detail.findings.length,
-          completedAt: new Date(),
-        } });
-        if (row.repositoryLinkId) {
-          await prisma.giteaRepositoryLink.update({
+        const completedAt = new Date();
+        // Item result, repository link state and job progress commit together:
+        // one round trip and one fsync instead of three.
+        await prisma.$transaction([
+          prisma.analysisJobItem.update({ where: { id: row.id }, data: {
+            status: "succeeded",
+            summary: `${detail.repository}: ${detail.findings.length} bevinding(en)`,
+            detailJson: detail as never,
+            findingCount: detail.findings.length,
+            completedAt,
+          } }),
+          ...(row.repositoryLinkId ? [prisma.giteaRepositoryLink.update({
             where: { id: row.repositoryLinkId },
-            data: { defaultBranch: detail.defaultBranch, syncStatus: "ready", lastSyncAt: new Date(), lastVerifiedAt: new Date() },
-          });
-        }
+            data: { defaultBranch: detail.defaultBranch, syncStatus: "ready", lastSyncAt: completedAt, lastVerifiedAt: completedAt },
+          })] : []),
+          prisma.analysisJob.update({ where: { id: jobId }, data: { progressCurrent: { increment: 1 }, heartbeatAt: completedAt } }),
+        ]);
       } catch (error) {
         failed += 1;
-        await prisma.analysisJobItem.update({ where: { id: row.id }, data: {
-          status: "failed",
-          summary: `${row.owner}/${row.repository}: analyse mislukt`,
-          errorCode: errorCode(error),
-          completedAt: new Date(),
-        } });
+        const completedAt = new Date();
+        await prisma.$transaction([
+          prisma.analysisJobItem.update({ where: { id: row.id }, data: {
+            status: "failed",
+            summary: `${row.owner}/${row.repository}: analyse mislukt`,
+            errorCode: errorCode(error),
+            completedAt,
+          } }),
+          prisma.analysisJob.update({ where: { id: jobId }, data: { progressCurrent: { increment: 1 }, heartbeatAt: completedAt } }),
+        ]);
         if (row.repositoryLinkId) {
           await prisma.giteaRepositoryLink.update({
             where: { id: row.repositoryLinkId },
-            data: { syncStatus: "degraded", lastSyncAt: new Date() },
+            data: { syncStatus: "degraded", lastSyncAt: completedAt },
           }).catch(() => undefined);
         }
-      } finally {
-        await prisma.analysisJob.update({ where: { id: jobId }, data: { progressCurrent: { increment: 1 }, heartbeatAt: new Date() } });
       }
     });
   }

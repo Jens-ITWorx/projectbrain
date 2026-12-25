@@ -1,5 +1,7 @@
 "use client";
 
+import { isRouteAvailable } from "@/shared/lib/labRoutes";
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -87,21 +89,21 @@ type ProjectHistoryEntry = {
 const kindMeta: Record<HistoryEntryKind, { label: string; icon: typeof History }> = {
   source: { label: "Bron", icon: Library },
   media: { label: "Media", icon: Image },
-  review: { label: "Review", icon: ListChecks },
+  review: { label: "Beoordeling", icon: ListChecks },
   decisionReceipt: { label: "Beslissingsbewijs", icon: ShieldCheck },
-  log: { label: "Log", icon: ScrollText },
+  log: { label: "Logboek", icon: ScrollText },
   brainstorm: { label: "Brainstorm", icon: BrainCircuit },
   sprint: { label: "Sprint", icon: Sparkles },
   snapshot: { label: "Momentopname", icon: History },
   build: { label: "Bouwronde", icon: FileText },
   repo: { label: "Repository", icon: GitBranch },
-  skill: { label: "Vaardigheid", icon: Terminal },
+  skill: { label: "Profiel", icon: Terminal },
   repoIntake: { label: "Repository-invoer", icon: FileSearch },
   handoff: { label: "Overdracht", icon: TerminalSquare },
   handoffReview: { label: "Impactbeoordeling", icon: Table2 },
   sessionPack: { label: "Sessiepakket", icon: PackageCheck },
   browserBridge: { label: "Browserkoppeling", icon: MessageSquareText },
-  executionFeedback: { label: "Uitvoeringsfeedback", icon: MessageCircleWarning },
+  executionFeedback: { label: "Uitvoeringsresultaat", icon: MessageCircleWarning },
   releaseEvidence: { label: "Releasebewijs", icon: ShieldCheck },
   releaseArchive: { label: "Releasearchief", icon: PackageCheck },
   guidedSession: { label: "Begeleide sessie", icon: CheckCircle2 },
@@ -137,35 +139,35 @@ const proofFilters: Array<{
     label: "Releasebewijs",
     description: "Bouwrondes, momentopnames, releasebewijs, archieven, sessies, beslissingen en uitvoeringsbewijs.",
     kinds: ["build", "snapshot", "releaseEvidence", "releaseArchive", "guidedSession", "decisionReceipt", "handoffReview", "sessionPack", "browserBridge", "executionFeedback"],
-    routeHint: "Runtime / Build Loop / Release evidence",
+    routeHint: "Systeem / Uitvoeringscyclus / Releasebewijs",
   },
   {
     id: "handoffs",
     label: "Overdrachten",
     description: "Codex-overdrachten, impactbeoordelingen, sessiepakketten en browserkoppelingen.",
     kinds: ["handoff", "handoffReview", "sessionPack", "browserBridge"],
-    routeHint: "Handoffs / Session Packs / Browser Bridge",
+    routeHint: "Overdrachten / Sessiepakketten / Browserkoppeling",
   },
   {
     id: "feedback",
     label: "Feedback",
     description: "Uitvoeringsfeedback, browserantwoorden en validatiebewijs na een bouwsessie.",
     kinds: ["browserBridge", "executionFeedback"],
-    routeHint: "Browser Bridge / Execution Feedback",
+    routeHint: "Browserkoppeling / Uitvoeringsresultaat",
   },
   {
     id: "imports",
     label: "Imports",
     description: "Bronimports, media en repositorybewijs.",
     kinds: ["source", "media", "repoIntake"],
-    routeHint: "Source Library / Repo Builder",
+    routeHint: "Bronnen / Repositorybouwer",
   },
   {
     id: "operator-actions",
     label: "Beheeracties",
     description: "Logboeken, begeleide sessies, releasearchieven, bouwrondes, momentopnames en reviewbeslissingen.",
     kinds: ["log", "guidedSession", "decisionReceipt", "releaseEvidence", "releaseArchive", "build", "snapshot", "review"],
-    routeHint: "Operating Log / Review Queue",
+    routeHint: "Logboek / Beoordelingen",
   },
 ];
 
@@ -284,7 +286,7 @@ const ProjectHistory = () => {
       title: source.title,
       summary: source.summary,
       timestamp: source.updatedAt ?? source.createdAt,
-      source: "Source Library",
+      source: "Bronnen",
       status: source.status,
       route: `/projects/${projectId}/source-library`,
       exportBody: source.text || source.url || source.originalName || source.summary,
@@ -324,31 +326,31 @@ const ProjectHistory = () => {
       entityId: receipt.id,
       kind: "decisionReceipt",
       title: receipt.summary,
-      summary: `${receipt.statusLabel} review decision for ${receipt.reviewTitle}. Next: ${receipt.nextStep}`,
+      summary: `${receipt.statusLabel} beoordelingsbeslissing voor ${receipt.reviewTitle}. Volgende stap: ${receipt.nextStep}`,
       timestamp: receipt.createdAt,
-      source: `Review Queue / ${receipt.mode}`,
+      source: `Beoordelingen / ${receipt.mode}`,
       status: receipt.statusLabel,
       route: `/projects/${projectId}/review-queue?reviewItemId=${encodeURIComponent(receipt.reviewItemId)}`,
       exportBody: [
-        "Review decision receipt.",
+        "Bewijs van beoordelingsbeslissing.",
         "",
         `Decision: ${receipt.statusLabel}`,
-        `Review item: ${receipt.reviewTitle}`,
-        `Review item ID: ${receipt.reviewItemId}`,
+        `Beoordelingsitem: ${receipt.reviewTitle}`,
+        `Beoordelingsitem-ID: ${receipt.reviewItemId}`,
         `Mode: ${receipt.mode}`,
         `Confidence: ${receipt.confidenceLabel}`,
         `Risk: ${receipt.riskNote}`,
         "",
-        "What changed:",
+        "Wat veranderde:",
         ...(receipt.stateDelta.length ? receipt.stateDelta.map((item) => `- ${item}`) : ["- none"]),
         "",
-        "Affected areas:",
+        "Betrokken gebieden:",
         ...(receipt.affectedAreas.length ? receipt.affectedAreas.map((item) => `- ${item}`) : ["- none"]),
         "",
-        "Proof trail:",
+        "Bewijsspoor:",
         ...(receipt.proofTrail.length ? receipt.proofTrail.map((item) => `- ${item}`) : ["- none"]),
         "",
-        "Next safe action:",
+        "Volgende veilige actie:",
         receipt.nextStep,
         "",
         "Routes:",
@@ -378,7 +380,7 @@ const ProjectHistory = () => {
       title: session.title,
       summary: session.contextSummary,
       timestamp: session.updatedAt ?? session.createdAt,
-      source: `Brainstorm CPU / ${session.generatedBy}`,
+      source: `Brainstorm / ${session.generatedBy}`,
       status: session.status,
       route: `/projects/${projectId}/brainstorm?sessionId=${session.id}`,
       exportBody: [
@@ -402,7 +404,7 @@ const ProjectHistory = () => {
       title: sprint.title,
       summary: sprint.summary,
       timestamp: sprint.createdAt,
-      source: "First-run execution",
+      source: "Uitvoering bij eerste gebruik",
       status: "generated",
       route: `/projects/${projectId}/workspace`,
       exportBody: [
@@ -411,7 +413,7 @@ const ProjectHistory = () => {
         "Documentation:",
         ...sprint.generatedDocumentationItemIds.map((id) => `- ${id}`),
         "",
-        "Review items:",
+        "Beoordelingsitems:",
         ...sprint.generatedReviewItemIds.map((id) => `- ${id}`),
       ].join("\n"),
       linkedEntityIds: [sprint.id, ...sprint.generatedDocumentationItemIds, ...sprint.generatedReviewItemIds],
@@ -425,7 +427,7 @@ const ProjectHistory = () => {
       summary: snapshot.summary,
       timestamp: snapshot.timestamp,
       source: snapshot.sourceRun,
-      status: `${snapshot.itemsAdded.length} added / ${snapshot.itemsRemoved.length} removed`,
+      status: `${snapshot.itemsAdded.length} toegevoegd / ${snapshot.itemsRemoved.length} verwijderd`,
       route: `/projects/${projectId}/snapshots/${snapshot.id}`,
       exportBody: [snapshot.summary, "", "Risks:", ...snapshot.keyRisks.map((risk) => `- ${risk}`)].join("\n"),
       linkedEntityIds: [snapshot.id, ...snapshot.itemsAdded, ...snapshot.itemsRemoved],
@@ -441,7 +443,7 @@ const ProjectHistory = () => {
       source: build.source,
       status: build.status,
       route: `/projects/${projectId}/builds`,
-      exportBody: [build.summary, "", "Changed files:", ...build.filesChanged.map((file) => `- ${file}`), "", `Validation result: ${build.validationResult}`].join("\n"),
+      exportBody: [build.summary, "", "Changed files:", ...build.filesChanged.map((file) => `- ${file}`), "", `Controleresultaat: ${build.validationResult}`].join("\n"),
       linkedEntityIds: [build.id, ...(build.selectedContextPackIds ?? []), ...(build.promptContextPackId ? [build.promptContextPackId] : [])],
     }));
 
@@ -452,7 +454,7 @@ const ProjectHistory = () => {
       title: record.title,
       summary: record.summary,
       timestamp: record.capturedAt,
-      source: `Release evidence / ${record.source}`,
+      source: `Releasebewijs / ${record.source}`,
       status: `${record.status} / ${record.verificationState}`,
       route: record.route ?? `/projects/${projectId}/runtime`,
       exportBody: [
@@ -460,12 +462,12 @@ const ProjectHistory = () => {
         "",
         `Kind: ${record.kind}`,
         `Confidence: ${record.confidence}`,
-        `Evidence strength: ${record.evidenceStrength}`,
+        `Sterkte van bewijs: ${record.evidenceStrength}`,
         `Verification: ${record.verificationState}`,
-        `Created by: ${record.createdBy}`,
-        record.verifiedBy ? `Verified by: ${record.verifiedBy}` : "Verified by: none",
-        record.command ? `Command: ${record.command}` : "Command: none",
-        record.outputText ? `Output: ${record.outputText}` : "Output: none",
+        `Gemaakt door: ${record.createdBy}`,
+        record.verifiedBy ? `Gecontroleerd door: ${record.verifiedBy}` : "Gecontroleerd door: geen",
+        record.command ? `Command: ${record.command}` : "Commando: geen",
+        record.outputText ? `Output: ${record.outputText}` : "Uitvoer: geen",
       ].join("\n"),
       linkedEntityIds: [record.id],
     }));
@@ -483,10 +485,10 @@ const ProjectHistory = () => {
       id: `release-archive-current:${project.id}`,
       entityId: project.id,
       kind: "releaseArchive",
-      title: `${project.name} current release note archive`,
+      title: `${project.name} actueel releasearchief`,
       summary: `${releaseRcGoNoGo.label}. ${releaseRcGoNoGo.summary}`,
       timestamp: project.updatedAt ?? project.createdAt,
-      source: "Release note archive / current",
+      source: "Releasearchief / actueel",
       status: releaseArchiveStatusFromDecision(releaseRcGoNoGo.decision),
       route: `/projects/${projectId}/runtime#release-evidence`,
       exportBody: releaseNoteArchive.markdown,
@@ -504,7 +506,7 @@ const ProjectHistory = () => {
         title: record.title,
         summary: record.summary,
         timestamp: record.updatedAt ?? record.createdAt,
-        source: `Saved release archive / ${record.source}`,
+        source: `Opgeslagen releasearchief / ${record.source}`,
         status: record.status,
         route: `/projects/${projectId}/history?entryId=${encodeURIComponent(`release-archive-saved:${record.id}`)}&proofFilter=release-proof&releaseEvidenceScope=operator`,
         exportBody: record.markdown,
@@ -520,25 +522,25 @@ const ProjectHistory = () => {
         entityId: selection.skillId,
         kind: "skill",
         title,
-        summary: skill?.description ?? selection.notes ?? "Project-level Codex skill selection.",
+        summary: skill?.description ?? selection.notes ?? "Keuze van uitvoeringsprofielen op projectniveau.",
         timestamp: selection.updatedAt ?? project.createdAt,
-        source: "Skill Library",
+        source: "Uitvoeringsprofielen",
         status: enabled ? "enabled" : "disabled",
         route: `/projects/${projectId}/skills`,
         exportBody: [
           skill?.description ?? title,
           "",
-          "Required context:",
-          ...(skill?.requiredContext ?? ["project direction"]).map((item) => `- ${item}`),
+          "Vereiste context:",
+          ...(skill?.requiredContext ?? ["projectrichting"]).map((item) => `- ${item}`),
           "",
-          "Typical files:",
-          ...(skill?.typicalFiles ?? ["project files"]).map((item) => `- ${item}`),
+          "Typische bestanden:",
+          ...(skill?.typicalFiles ?? ["projectbestanden"]).map((item) => `- ${item}`),
           "",
-          "Validation commands:",
+          "Controlecommando's:",
           ...(skill?.validationCommands ?? ["pnpm exec tsc --noEmit"]).map((command) => `- ${command}`),
           "",
-          "Quality checklist:",
-          ...(skill?.qualityChecklist ?? ["Review output before accepting changes."]).map((item) => `- ${item}`),
+          "Kwaliteitschecklist:",
+          ...(skill?.qualityChecklist ?? ["Beoordeel de uitvoer voordat je wijzigingen accepteert."]).map((item) => `- ${item}`),
         ].join("\n"),
         linkedEntityIds: [selection.skillId],
       };
@@ -549,18 +551,18 @@ const ProjectHistory = () => {
       entityId: intake.id,
       kind: "repoIntake",
       title: intake.title,
-      summary: `${intake.parsedEntries.length} imported entries, ${intake.gaps.length} repository gaps, detected stack: ${intake.detectedStack.join(", ") || "none"}.`,
+      summary: `${intake.parsedEntries.length} geïmporteerde items, ${intake.gaps.length} hiaten in de repository, gedetecteerde stack: ${intake.detectedStack.join(", ") || "none"}.`,
       timestamp: intake.updatedAt ?? intake.createdAt,
-      source: "Repo Builder / repository intake",
+      source: "Repositorybouwer / repositoryinvoer",
       status: intake.status,
       route: `/projects/${projectId}/repo-builder#repository-intake`,
       exportBody: [
-        "Trust boundary: imported repository evidence, not live filesystem truth.",
+        "Vertrouwensgrens: geïmporteerd repositorybewijs, geen actuele toestand van het bestandssysteem.",
         "",
-        "Detected stack:",
+        "Gedetecteerde stack:",
         ...(intake.detectedStack.length ? intake.detectedStack.map((item) => `- ${item}`) : ["- none"]),
         "",
-        "Matched skills:",
+        "Gekoppelde profielen:",
         ...(intake.linkedSkillIds.length ? intake.linkedSkillIds.map((id) => `- ${getCodexSkillById(id)?.name ?? id}`) : ["- none"]),
         "",
         "Entries:",
@@ -579,7 +581,7 @@ const ProjectHistory = () => {
       title: blueprint.title,
       summary: blueprint.summary,
       timestamp: blueprint.updatedAt ?? blueprint.generatedAt,
-      source: "Repo Builder / foundation",
+      source: "Repositorybouwer / fundament",
       status: blueprint.status,
       route: `/projects/${projectId}/repo-builder`,
       exportBody: [
@@ -601,16 +603,16 @@ const ProjectHistory = () => {
       title: brief.title,
       summary: brief.summary,
       timestamp: brief.updatedAt ?? brief.createdAt,
-      source: `Repo Builder / ${brief.expansionType}`,
+      source: `Repositorybouwer / ${brief.expansionType}`,
       status: brief.status,
       route: `/projects/${projectId}/repo-builder`,
       exportBody: [
         brief.summary,
         "",
-        "Design docs:",
+        "Ontwerpdocumenten:",
         ...(brief.designDocumentationIds.length ? brief.designDocumentationIds.map((id) => `- ${id}`) : ["- none"]),
         "",
-        "Repository changes:",
+        "Repositorywijzigingen:",
         ...brief.repositoryChanges.map((change) => `- ${change.action.toUpperCase()} ${change.path}: ${change.rationale}`),
         "",
         "Slices:",
@@ -627,19 +629,19 @@ const ProjectHistory = () => {
       title: deliveryPackage.title,
       summary: deliveryPackage.summary,
       timestamp: deliveryPackage.updatedAt ?? deliveryPackage.createdAt,
-      source: `Repo Builder / delivery package`,
+      source: "Repositorybouwer / leveringspakket",
       status: deliveryPackage.status,
       route: `/projects/${projectId}/repo-builder`,
       exportBody: [
         deliveryPackage.summary,
         "",
-        "File manifest:",
+        "Bestandsoverzicht:",
         ...deliveryPackage.fileManifest.map((file) => `- ${file.changeType.toUpperCase()} ${file.path}: ${file.purpose}`),
         "",
-        "Validation commands:",
+        "Controlecommando's:",
         ...deliveryPackage.validationCommands.map((command) => `- ${command}`),
         "",
-        "Rollback plan:",
+        "Terugdraaiplan:",
         ...deliveryPackage.rollbackPlan.map((step) => `- ${step}`),
       ].join("\n"),
       linkedEntityIds: [deliveryPackage.id, ...(deliveryPackage.linkedBlueprintId ? [deliveryPackage.linkedBlueprintId] : []), ...(deliveryPackage.linkedExpansionBriefId ? [deliveryPackage.linkedExpansionBriefId] : []), ...deliveryPackage.sourceEntityIds, ...deliveryPackage.designDocumentationIds],
@@ -653,19 +655,19 @@ const ProjectHistory = () => {
       title: plan.title,
       summary: plan.summary,
       timestamp: plan.updatedAt ?? plan.createdAt,
-      source: `Repo Builder / work plan`,
+      source: "Repositorybouwer / werkplan",
       status: plan.status,
       route: `/projects/${projectId}/repo-builder`,
       exportBody: [
         plan.summary,
         "",
-        "Roadmap items:",
-        ...plan.roadmapItems.map((item) => `- ${item.phase.toUpperCase()} ${item.title}: ${item.filePaths.join(", ") || "no files listed"}`),
+        "Roadmap-items:",
+        ...plan.roadmapItems.map((item) => `- ${item.phase.toUpperCase()} ${item.title}: ${item.filePaths.join(", ") || "geen bestanden vermeld"}`),
         "",
-        "Validation strategy:",
+        "Controlestrategie:",
         ...plan.validationStrategy.map((command) => `- ${command}`),
         "",
-        "Handoff sequence:",
+        "Volgorde van overdrachten:",
         ...plan.handoffSequence.map((step) => `- ${step}`),
       ].join("\n"),
       linkedEntityIds: [plan.id, ...plan.sourceDeliveryPackageIds, ...plan.sourceExpansionBriefIds],
@@ -678,19 +680,19 @@ const ProjectHistory = () => {
       title: snapshot.title,
       summary: snapshot.summary,
       timestamp: snapshot.updatedAt ?? snapshot.createdAt,
-      source: `Repo Builder / repo state snapshot`,
+      source: "Repositorybouwer / momentopname van repositorytoestand",
       status: snapshot.status,
       route: `/projects/${projectId}/repo-builder`,
       exportBody: [
         snapshot.summary,
         "",
-        "Known directories:",
+        "Bekende mappen:",
         ...snapshot.knownDirectories.map((directory) => `- ${directory}`),
         "",
-        "Planned files:",
+        "Geplande bestanden:",
         ...snapshot.plannedFiles.map((file) => `- ${file}`),
         "",
-        "Repo gaps:",
+        "Hiaten in de repository:",
         ...snapshot.gaps.map((gap) => `- ${gap.severity.toUpperCase()} ${gap.title}: ${gap.recommendation}`),
       ].join("\n"),
       linkedEntityIds: [snapshot.id, ...snapshot.linkedBlueprintIds, ...snapshot.linkedExpansionBriefIds, ...snapshot.linkedDeliveryPackageIds, ...snapshot.linkedWorkPlanIds],
@@ -701,21 +703,21 @@ const ProjectHistory = () => {
       entityId: handoff.id,
       kind: "handoff",
       title: handoff.title,
-      summary: `${handoff.sourceType} handoff, ${handoff.qualityScore.score}% quality, ${handoff.linkedSkillIds.length} skills, ${handoff.warnings.length} warnings.`,
+      summary: `${handoff.sourceType} overdracht, ${handoff.qualityScore.score}% kwaliteit, ${handoff.linkedSkillIds.length} profielen, ${handoff.warnings.length} warnings.`,
       timestamp: handoff.updatedAt ?? handoff.createdAt,
-      source: "Codex Handoff Quality Engine",
+      source: "Kwaliteitscontrole van Codex-overdracht",
       status: handoff.archived ? "archived" : handoff.qualityScore.grade,
       route: `/projects/${projectId}/handoffs`,
       exportBody: [
         handoff.objective,
         "",
-        "Linked source:",
+        "Gekoppelde bron:",
         `- ${handoff.source.type}: ${handoff.source.title}`,
         "",
-        "Allowed files:",
+        "Toegestane bestanden:",
         ...(handoff.allowedFiles.length ? handoff.allowedFiles.map((file) => `- ${file}`) : ["- none"]),
         "",
-        "Validation matrix:",
+        "Controlematrix:",
         ...(handoff.validationMatrix.length ? handoff.validationMatrix.map((item) => `- ${item.command}`) : ["- none"]),
         "",
         "Warnings:",
@@ -729,18 +731,18 @@ const ProjectHistory = () => {
       entityId: review.id,
       kind: "handoffReview",
       title: review.title,
-      summary: `${review.decision} review, risk ${review.riskSummary.highestRisk}, validation ${review.validationCoverage.coverageScore}%, ${review.simulatedFileImpacts.length} simulated file impacts.`,
+      summary: `${review.decision} beoordeling, risico ${review.riskSummary.highestRisk}, controle ${review.validationCoverage.coverageScore}%, ${review.simulatedFileImpacts.length} gesimuleerde bestandsimpacts.`,
       timestamp: review.updatedAt ?? review.createdAt,
-      source: "Handoff Review & Diff Simulation",
+      source: "Beoordeling van overdracht en diff-simulatie",
       status: review.archived ? "archived" : review.decision,
       route: `/projects/${projectId}/handoffs`,
       exportBody: [
         review.sourceSummary,
         "",
-        "Simulated file impacts:",
+        "Gesimuleerde bestandsimpact:",
         ...(review.simulatedFileImpacts.length ? review.simulatedFileImpacts.map((impact) => `- ${impact.riskLevel.toUpperCase()} ${impact.action.toUpperCase()} ${impact.path}: ${impact.expectedChangeSummary}`) : ["- none"]),
         "",
-        "Missing safeguards:",
+        "Ontbrekende waarborgen:",
         ...(review.missingSafeguards.length ? review.missingSafeguards.map((item) => `- ${item}`) : ["- none"]),
       ].join("\n"),
       linkedEntityIds: [review.id, review.handoffId, ...review.simulatedFileImpacts.map((impact) => impact.path)],
@@ -751,24 +753,24 @@ const ProjectHistory = () => {
       entityId: pack.id,
       kind: "sessionPack",
       title: pack.title,
-      summary: `${pack.qualityScore.score}% session pack, instructions/scripts-only export, ${pack.sections.length} sections, ${pack.allowedFiles.length} allowed file(s), ${pack.validationPlan.requiredCommands.length} validation command(s), ${pack.warnings.length} warning(s).`,
+      summary: `${pack.qualityScore.score}% sessiepakket, export met alleen instructies en scripts, ${pack.sections.length} secties, ${pack.allowedFiles.length} toegestane ${pack.allowedFiles.length === 1 ? "bestand" : "bestanden"}, ${pack.validationPlan.requiredCommands.length} controlecommando('s), ${pack.warnings.length} ${pack.warnings.length === 1 ? "waarschuwing" : "waarschuwingen"}.`,
       timestamp: pack.updatedAt ?? pack.createdAt,
-      source: "Repo Bundle Export / Codex Session Pack",
+      source: "Repositorybundel exporteren / Codex-sessiepakket",
       status: pack.archived ? "archived" : pack.qualityScore.grade,
       route: `/projects/${projectId}/session-packs`,
       exportBody: [
         pack.objective,
         "",
-        "Export boundary:",
+        "Exportgrens:",
         "- Instructions/scripts-only ZIP; no source code, repository backups, build output, secrets or project data dumps.",
         "",
         "Sections:",
         ...(pack.sections.length ? pack.sections.map((section) => `- ${section.title}: ${section.body}`) : ["- none"]),
         "",
-        "Allowed files:",
+        "Toegestane bestanden:",
         ...(pack.allowedFiles.length ? pack.allowedFiles.map((file) => `- ${file}`) : ["- none"]),
         "",
-        "Validation commands:",
+        "Controlecommando's:",
         ...(pack.validationPlan.requiredCommands.length ? pack.validationPlan.requiredCommands.map((command) => `- ${command}`) : ["- none"]),
         "",
         "Warnings:",
@@ -790,17 +792,17 @@ const ProjectHistory = () => {
       entityId: feedback.id,
       kind: "executionFeedback",
       title: feedback.title,
-      summary: `${feedback.outcome} feedback, evidence ${feedback.evidenceStatus}, ${feedback.changedFiles.length} claimed changed files, ${feedback.validationResults.length} validation result(s), ${feedback.followUps.length} follow-up(s).`,
+      summary: `${feedback.outcome} uitvoeringsresultaat, bewijs ${feedback.evidenceStatus}, ${feedback.changedFiles.length} opgegeven gewijzigde bestanden, ${feedback.validationResults.length} controleresultaat/-resultaten, ${feedback.followUps.length} ${feedback.followUps.length === 1 ? "vervolgactie" : "vervolgacties"}.`,
       timestamp: feedback.updatedAt ?? feedback.createdAt,
-      source: "Codex Execution Feedback Intake",
+      source: "Invoer van Codex-uitvoeringsresultaat",
       status: feedback.archived ? "archived" : feedback.evidenceStatus,
       route: `/projects/${projectId}/execution-feedback`,
       exportBody: [
-        "This is user-provided Codex execution evidence, not live git truth.",
+        "Dit is door de gebruiker aangeleverd uitvoeringsbewijs van Codex, geen actuele toestand van git.",
         "",
         feedback.summary,
         "",
-        "Claimed changed files:",
+        "Opgegeven gewijzigde bestanden:",
         ...(feedback.changedFiles.length ? feedback.changedFiles.map((file) => `- ${file.action.toUpperCase()} ${file.path}: ${file.summary}`) : ["- none"]),
         "",
         "Validation:",
@@ -817,22 +819,22 @@ const ProjectHistory = () => {
       entityId: session.id,
       kind: "browserBridge",
       title: session.title,
-      summary: `${session.target} browser bridge, status ${session.status}, linked session pack ${session.linkedSessionPackId}${session.linkedFeedbackId ? `, feedback ${session.linkedFeedbackId}` : ", feedback not created"}.`,
+      summary: `${session.target} browserkoppeling, status ${session.status}, gekoppeld sessiepakket ${session.linkedSessionPackId}${session.linkedFeedbackId ? `, uitvoeringsresultaat ${session.linkedFeedbackId}` : ", uitvoeringsresultaat niet gemaakt"}.`,
       timestamp: session.updatedAt ?? session.createdAt,
-      source: "Browser Companion Bridge",
+      source: "Browserkoppeling",
       status: session.archived ? "archived" : session.status,
       route: `/projects/${projectId}/browser-bridge`,
       exportBody: [
-        "No API cost browser bridge.",
-        "Uses your browser session.",
-        "ProjectBrain only prepares prompts and parses pasted responses.",
-        "Execution evidence still requires review.",
+        "Browserkoppeling zonder API-kosten.",
+        "Gebruikt je browsersessie.",
+        "ProjectBrain bereidt alleen prompts voor en verwerkt geplakte antwoorden.",
+        "Uitvoeringsbewijs moet nog beoordeeld worden.",
         "",
         `Target: ${session.target}`,
-        `Transfer mode: ${session.transferMode}`,
-        `Linked session pack: ${session.linkedSessionPackId}`,
-        `Linked handoff: ${session.linkedHandoffId ?? "none"}`,
-        `Linked feedback: ${session.linkedFeedbackId ?? "none"}`,
+        `Overdrachtsmodus: ${session.transferMode}`,
+        `Gekoppeld sessiepakket: ${session.linkedSessionPackId}`,
+        `Gekoppelde overdracht: ${session.linkedHandoffId ?? "none"}`,
+        `Gekoppeld uitvoeringsresultaat: ${session.linkedFeedbackId ?? "none"}`,
         "",
         "Timeline:",
         ...session.statusTimeline.map((event) => `- ${event.at} ${event.status}: ${event.note}`),
@@ -848,41 +850,41 @@ const ProjectHistory = () => {
         entityId: session.id,
         kind: "guidedSession",
         title: session.title,
-        summary: `${closureLabel}: ${session.phaseLabel} guided work session saved with ${session.completedChecklistIds.length}/${session.checklist.length} checklist items. Routed: ${routingLabel}. ${session.evidenceNote}`,
+        summary: `${closureLabel}: ${session.phaseLabel} begeleide werksessie opgeslagen met ${session.completedChecklistIds.length}/${session.checklist.length} checklistitems. Gerouteerd: ${routingLabel}. ${session.evidenceNote}`,
         timestamp: session.updatedAt ?? session.createdAt,
-        source: `Guided Work Session / ${session.sourceLabel}`,
+        source: `Begeleide werksessie / ${session.sourceLabel}`,
         status: closureLabel,
         route: session.route || `/projects/${projectId}/workspace`,
         exportBody: [
-          "Guided work session evidence.",
+          "Bewijs van begeleide werksessie.",
           "",
           `Closure: ${closureLabel}`,
-          `Closure note: ${session.closureNote || "none"}`,
-          `Closed by: ${session.closedBy ?? "not closed"}`,
-          `Closed at: ${session.closedAt ?? "not closed"}`,
+          `Afsluitnotitie: ${session.closureNote || "none"}`,
+          `Afgesloten door: ${session.closedBy ?? "niet afgesloten"}`,
+          `Afgesloten op: ${session.closedAt ?? "niet afgesloten"}`,
           `Routing: ${routingLabel}`,
-          `Routing note: ${session.routingNote || guidedSessionRoutingDescriptions[getGuidedSessionRoutingState(session)]}`,
-          `Routed by: ${session.routedBy ?? "not routed"}`,
-          `Routed at: ${session.routedAt ?? "not routed"}`,
+          `Routeringsnotitie: ${session.routingNote || guidedSessionRoutingDescriptions[getGuidedSessionRoutingState(session)]}`,
+          `Gerouteerd door: ${session.routedBy ?? "niet gerouteerd"}`,
+          `Gerouteerd op: ${session.routedAt ?? "niet gerouteerd"}`,
           "",
           `Objective: ${session.objective}`,
           `Route: ${session.route}`,
           `Phase: ${session.phaseLabel}`,
           `Source: ${session.sourceLabel}`,
           "",
-          "Proof to move on:",
+          "Bewijs om verder te gaan:",
           session.proof,
           "",
           "Checklist:",
           ...(session.checklist.length ? session.checklist.map((item) => `- [${item.completed ? "x" : " "}] ${item.label}: ${item.detail}`) : ["- none"]),
           "",
-          "Evidence note:",
+          "Bewijsnotitie:",
           session.evidenceNote,
           "",
-          "Routed entities:",
+          "Gerouteerde items:",
           ...((session.routedEntityIds ?? []).length ? (session.routedEntityIds ?? []).map((id) => `- ${id}`) : ["- none"]),
           "",
-          "Validation commands:",
+          "Controlecommando's:",
           ...(session.validationCommands.length ? session.validationCommands.map((command) => `- ${command}`) : ["- none"]),
         ].join("\n"),
         linkedEntityIds: [session.id, ...session.linkedEntityIds, ...(session.routedEntityIds ?? [])],
@@ -938,10 +940,10 @@ const ProjectHistory = () => {
     (requestedReleaseEvidenceScope === "operator" || requestedFocus === "review-decisions" || requestedFocus === "readiness-proof");
   const releaseChecklistHistoryFocus =
     requestedFocus === "readiness-proof"
-      ? "Readiness proof history"
+      ? "Geschiedenis van gereedheidsbewijs"
       : requestedFocus === "review-decisions"
-        ? "Review decisions"
-        : "Operator proof timeline";
+        ? "Beoordelingsbeslissingen"
+        : "Tijdlijn van operatorbewijs";
   const countsByKind = entries.reduce<Record<string, number>>((acc, entry) => ({ ...acc, [entry.kind]: (acc[entry.kind] ?? 0) + 1 }), {});
   const countsByProofFilter = proofFilters.reduce<Record<ProofFilter, number>>((acc, filter) => {
     acc[filter.id] = filter.id === "all" ? entries.length : entries.filter((entry) => filter.kinds.includes(entry.kind)).length;
@@ -999,7 +1001,7 @@ const ProjectHistory = () => {
     });
     if (updated) {
       selectHistoryEntry(guidedSessionHistoryEntryId(updated.id));
-      showSuccess(`Guided session evidence marked ${guidedSessionClosureLabels[state].toLowerCase()}`);
+      showSuccess(`Bewijs van begeleide sessie gemarkeerd als ${guidedSessionClosureLabels[state].toLowerCase()}`);
     }
   };
 
@@ -1026,7 +1028,7 @@ const ProjectHistory = () => {
     const archiveRecord: ReleaseArchiveRecord = {
       id: `release-archive-${project.id}-${timestampSlug}`,
       projectId,
-      title: `${project.name} release archive snapshot`,
+      title: `${project.name} momentopname van releasearchief`,
       summary: `${releaseRcGoNoGo.label}. ${releaseRcGoNoGo.summary}`,
       filename: releaseNoteArchive.filename,
       markdown: releaseNoteArchive.markdown,
@@ -1040,7 +1042,7 @@ const ProjectHistory = () => {
       evidenceRecordIds: releaseEvidenceRecords.map((record) => record.id),
       buildMetadata: projectBrainBuildMetadataValues.map((item) => ({ ...item })),
       tagChecklistFilename: releaseTagChecklist.filename,
-      notes: "Saved from Project History release archive lane.",
+      notes: "Opgeslagen vanuit de releasearchieflijn van de projectgeschiedenis.",
     };
     const saved = saveReleaseArchiveRecord(projectId, archiveRecord);
     if (saved) {
@@ -1062,7 +1064,7 @@ const ProjectHistory = () => {
       {projectBrainClientMode === "real" ? <LiveActivityStream projectId={projectId} /> : null}
 
       {openedFromReleaseEvidenceLane ? (
-        <Card id="release-proof-history" className="scroll-mt-24 border-l-4 border-l-emerald-500 bg-emerald-500/5">
+        <Card id="release-proof-history" className="scroll-mt-24">
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">
@@ -1101,7 +1103,7 @@ const ProjectHistory = () => {
         </Card>
       ) : null}
 
-      <details open={openedFromReleaseEvidenceLane} className="rounded-xl border bg-card" data-audit-marker="Use this when:">
+      <details open={openedFromReleaseEvidenceLane} className="rounded-xl border bg-card" data-audit-marker="Gebruik dit wanneer:">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span><span className="block font-medium">Bewijs- en overzichtstools</span><span className="block text-xs text-muted-foreground">Releasebewijs, herstelroutes, bewijszoeker en verdeling per type.</span></span><Badge variant="outline">{entries.length} items</Badge>
         </summary>
@@ -1123,7 +1125,7 @@ const ProjectHistory = () => {
         </summary>
         <div className="space-y-4 border-t p-4">
       {releaseEvidenceLane ? (
-        <Card id={openedFromReleaseEvidenceLane ? undefined : "release-proof-history"} className="scroll-mt-24 border-l-4 border-l-emerald-500 bg-emerald-500/5">
+        <Card id={openedFromReleaseEvidenceLane ? undefined : "release-proof-history"} className="scroll-mt-24">
           <CardHeader>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div>
@@ -1137,7 +1139,7 @@ const ProjectHistory = () => {
                   <ShieldCheck size={18} /> Releasebewijsspoor
                 </CardTitle>
                 <CardDescription className="mt-1 max-w-3xl">
-                  Eén controle over opgeslagen reviews, releasebewijs, uitvoeringsfeedback en validatiebewijs vóór je verdergaat of uitbrengt.
+                  Eén controle over opgeslagen beoordelingen, releasebewijs, uitvoeringsresultaten en controlebewijs voordat je verdergaat of uitbrengt.
                 </CardDescription>
               </div>
               <Button size="sm" variant="outline" onClick={() => selectProofFilter("release-proof")}>
@@ -1150,13 +1152,13 @@ const ProjectHistory = () => {
             {releaseEvidenceLane.items.map((item) => (
               <Link
                 key={item.id}
-                to={item.route}
+                to={isRouteAvailable(item.route) ? item.route : `/projects/${projectId}/history`}
                 className="min-w-0 rounded-lg border bg-background p-3 text-left transition hover:border-primary/50"
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-semibold">{item.label}</p>
                   <Badge variant={item.status === "blocked" ? "destructive" : item.status === "ready" ? "secondary" : "outline"}>
-                    {item.status}
+                    {valueLabel(item.status)}
                   </Badge>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.detail}</p>
@@ -1172,7 +1174,7 @@ const ProjectHistory = () => {
         </Card>
       ) : null}
 
-      <Card className="border-l-4 border-l-primary bg-primary/5">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Search size={18} /> Bewijszoeker
@@ -1283,7 +1285,7 @@ const ProjectHistory = () => {
                     ) : null}
                     {releaseEvidenceReviewDecision ? (
                       <Badge variant={releaseEvidenceReviewDecision === "flagged" ? "destructive" : "outline"}>
-                        Review: {releaseEvidenceReviewLabels[releaseEvidenceReviewDecision]}
+                        Beoordeling: {releaseEvidenceReviewLabels[releaseEvidenceReviewDecision]}
                       </Badge>
                     ) : null}
                   </div>
@@ -1308,17 +1310,17 @@ const ProjectHistory = () => {
                   <p className="mt-1 text-sm text-muted-foreground">{kindMeta[selectedEntry.kind].label} • {selectedEntry.source}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Status</p><p>{selectedEntry.status}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Wanneer</p><p>{new Date(selectedEntry.timestamp).toLocaleDateString("nl-BE")}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Gekoppeld</p><p>{selectedEntry.linkedEntityIds.length}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">ID</p><p className="truncate">{selectedEntry.entityId}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Status</p><p>{valueLabel(selectedEntry.status)}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Wanneer</p><p>{new Date(selectedEntry.timestamp).toLocaleDateString("nl-BE")}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Gekoppeld</p><p>{selectedEntry.linkedEntityIds.length}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">ID</p><p className="truncate">{selectedEntry.entityId}</p></div>
                 </div>
                 {selectedGuidedSession ? (
-                  <div className="space-y-3 rounded-lg border bg-sky-500/5 p-3">
+                  <div className="pb-tile space-y-3 p-3">
                     <div>
                       <p className="text-sm font-semibold">Bewijs afronden</p>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        Bepaal of deze sessie de stap afrondt, opvolging nodig heeft of buiten de geaccepteerde projectwaarheid blijft.
+                        Bepaal of deze sessie de stap afrondt, opvolging nodig heeft of buiten de vastgestelde projectkennis blijft.
                       </p>
                     </div>
                     <Badge variant={getGuidedSessionClosureState(selectedGuidedSession) === "accepted" ? "secondary" : "outline"}>
@@ -1344,7 +1346,7 @@ const ProjectHistory = () => {
                   </div>
                 ) : null}
                 {selectedGuidedSession && selectedGuidedRoutingState ? (
-                  <div className="space-y-3 rounded-lg border bg-emerald-500/5 p-3">
+                  <div className="pb-tile space-y-3 p-3">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <p className="text-sm font-semibold">Routeringsresultaat</p>
@@ -1357,29 +1359,29 @@ const ProjectHistory = () => {
                       </Badge>
                     </div>
                     <div className="grid gap-2 text-xs sm:grid-cols-2">
-                      <div className="rounded-md border bg-background p-2">
+                      <div className="pb-tile p-2">
                         <p className="text-muted-foreground">Gerouteerde items</p>
                         <p className="font-semibold">{selectedGuidedRoutedEntityIds.length}</p>
                       </div>
-                      <div className="rounded-md border bg-background p-2">
+                      <div className="pb-tile p-2">
                         <p className="text-muted-foreground">Gerouteerd op</p>
                         <p className="font-semibold">{selectedGuidedSession.routedAt ? new Date(selectedGuidedSession.routedAt).toLocaleString("nl-BE") : "Nog niet gerouteerd"}</p>
                       </div>
                       {selectedGuidedRoutingState === "review-follow-up" ? (
-                        <div className="rounded-md border bg-background p-2 sm:col-span-2">
-                          <p className="text-muted-foreground">Doel in reviewwachtrij</p>
+                        <div className="pb-tile p-2 sm:col-span-2">
+                          <p className="text-muted-foreground">Doel in Beoordelingen</p>
                           <p className="truncate font-semibold">{guidedSessionFollowUpReviewId(selectedGuidedSession.id)}</p>
                         </div>
                       ) : null}
                     </div>
                     {selectedGuidedSession.routingNote ? (
-                      <p className="rounded-md border bg-background p-2 text-xs leading-5 text-muted-foreground">{selectedGuidedSession.routingNote}</p>
+                      <p className="pb-tile p-2 text-xs leading-5 text-muted-foreground">{selectedGuidedSession.routingNote}</p>
                     ) : null}
                     <div className="flex flex-wrap gap-2">
                       {selectedGuidedRoutingState === "review-follow-up" ? (
                         <Button size="sm" variant="outline" asChild>
                           <Link to={guidedSessionReviewQueueLink(projectId, selectedGuidedSession.id)}>
-                            <ExternalLink size={14} className="mr-2" /> Opvolging in reviewwachtrij openen
+                            <ExternalLink size={14} className="mr-2" /> Opvolging in Beoordelingen openen
                           </Link>
                         </Button>
                       ) : null}
@@ -1392,7 +1394,7 @@ const ProjectHistory = () => {
                   </div>
                 ) : null}
                 {selectedDecisionReceipt ? (
-                  <div className="space-y-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+                  <div className="pb-tile space-y-4 p-3">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <p className="text-sm font-semibold">Beslissingsbewijs</p>
@@ -1408,38 +1410,38 @@ const ProjectHistory = () => {
                       </div>
                     </div>
                     <div className="grid gap-2 text-sm sm:grid-cols-2">
-                      <div className="rounded-md border bg-background p-2">
-                        <p className="text-xs text-muted-foreground">Reviewitem</p>
+                      <div className="pb-tile p-2">
+                        <p className="text-xs text-muted-foreground">Beoordelingsitem</p>
                         <p className="truncate font-semibold">{selectedDecisionReceipt.reviewTitle}</p>
                       </div>
-                      <div className="rounded-md border bg-background p-2">
-                        <p className="text-xs text-muted-foreground">Vertrouwen</p>
+                      <div className="pb-tile p-2">
+                        <p className="text-xs text-muted-foreground">Zekerheid</p>
                         <p className="font-semibold">{selectedDecisionReceipt.confidenceLabel}</p>
                       </div>
-                      <div className="rounded-md border bg-background p-2">
+                      <div className="pb-tile p-2">
                         <p className="text-xs text-muted-foreground">Betrokken gebieden</p>
                         <p className="font-semibold">{selectedDecisionReceipt.affectedAreas.join(", ")}</p>
                       </div>
-                      <div className="rounded-md border bg-background p-2">
-                        <p className="text-xs text-muted-foreground">Reviewitem-ID</p>
+                      <div className="pb-tile p-2">
+                        <p className="text-xs text-muted-foreground">Beoordelingsitem-ID</p>
                         <p className="truncate font-semibold">{selectedDecisionReceipt.reviewItemId}</p>
                       </div>
                     </div>
                     <div className="grid gap-3 text-xs leading-5 text-muted-foreground lg:grid-cols-2">
-                      <div className="rounded-md border bg-background p-3">
+                      <div className="pb-tile p-3">
                         <p className="text-sm font-medium text-foreground">Wat veranderde</p>
                         <ul className="mt-2 space-y-1">
                           {selectedDecisionReceipt.stateDelta.map((item) => <li key={item}>- {item}</li>)}
                         </ul>
                       </div>
-                      <div className="rounded-md border bg-background p-3">
+                      <div className="pb-tile p-3">
                         <p className="text-sm font-medium text-foreground">Bewijsspoor</p>
                         <ul className="mt-2 space-y-1">
                           {selectedDecisionReceipt.proofTrail.map((item) => <li key={item}>- {item}</li>)}
                         </ul>
                       </div>
                     </div>
-                    <div className="rounded-md border bg-background p-3 text-sm">
+                    <div className="pb-tile p-3 text-sm">
                       <p className="font-medium">Volgende veilige actie</p>
                       <p className="mt-1 text-muted-foreground">{selectedDecisionReceipt.nextStep}</p>
                       <p className="mt-2 text-xs text-muted-foreground">{selectedDecisionReceipt.riskNote}</p>
@@ -1459,7 +1461,7 @@ const ProjectHistory = () => {
                   </div>
                 ) : null}
                 {selectedReleaseArchive ? (
-                  <div className="space-y-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+                  <div className="pb-tile space-y-3 p-3">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <p className="text-sm font-semibold">Releasearchief</p>
@@ -1470,30 +1472,30 @@ const ProjectHistory = () => {
                         </p>
                       </div>
                       <Badge variant={selectedReleaseArchive.status === "ready" ? "secondary" : selectedReleaseArchive.status === "blocked" ? "destructive" : "outline"}>
-                        {selectedReleaseArchive.status}
+                        {valueLabel(selectedReleaseArchive.status)}
                       </Badge>
                     </div>
                     <div className="grid gap-2 text-xs sm:grid-cols-3">
-                      <div className="rounded-md border bg-background p-2">
+                      <div className="pb-tile p-2">
                         <p className="text-muted-foreground">Bewijsitems</p>
                         <p className="font-semibold">{Math.max(selectedReleaseArchive.linkedEntityIds.length - 1, 0)}</p>
                       </div>
-                      <div className="rounded-md border bg-background p-2">
+                      <div className="pb-tile p-2">
                         <p className="text-muted-foreground">Bouwmetadata</p>
                         <p className="font-semibold">{projectBrainBuildMetadataValues.filter((item) => item.provided).length}/{projectBrainBuildMetadataValues.length}</p>
                       </div>
-                      <div className="rounded-md border bg-background p-2">
+                      <div className="pb-tile p-2">
                         <p className="text-muted-foreground">{selectedSavedReleaseArchive ? "Opgeslagen bestand" : "Opgeslagen archieven"}</p>
-                        <p className="truncate font-semibold">{selectedSavedReleaseArchive?.filename ?? `${project.releaseArchiveRecords?.length ?? 0} snapshot(s)`}</p>
+                        <p className="truncate font-semibold">{selectedSavedReleaseArchive?.filename ?? `${project.releaseArchiveRecords?.length ?? 0} ${(project.releaseArchiveRecords?.length ?? 0) === 1 ? "snapshot" : "snapshots"}`}</p>
                       </div>
                     </div>
                     {selectedSavedReleaseArchive ? (
                       <div className="grid gap-2 text-xs sm:grid-cols-2">
-                        <div className="rounded-md border bg-background p-2">
+                        <div className="pb-tile p-2">
                           <p className="text-muted-foreground">Opgeslagen op</p>
                           <p className="font-semibold">{new Date(selectedSavedReleaseArchive.createdAt).toLocaleString()}</p>
                         </div>
-                        <div className="rounded-md border bg-background p-2">
+                        <div className="pb-tile p-2">
                           <p className="text-muted-foreground">Tagchecklist</p>
                           <p className="truncate font-semibold">{selectedSavedReleaseArchive.tagChecklistFilename}</p>
                         </div>
@@ -1524,12 +1526,12 @@ const ProjectHistory = () => {
                   <div className="border-t p-3"><Textarea aria-label="Markdown van geselecteerd geschiedenisitem" readOnly value={toMarkdown(selectedEntry)} className="min-h-72 font-mono text-xs" /></div>
                 </details>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" asChild><Link to={selectedEntry.route}><ExternalLink size={14} className="mr-2" /> Oorspronkelijke plek openen</Link></Button>
+                  {isRouteAvailable(selectedEntry.route) ? <Button size="sm" asChild><Link to={selectedEntry.route}><ExternalLink size={14} /> Oorspronkelijke plek openen</Link></Button> : null}
                   <Button size="sm" variant="outline" onClick={() => copyEntry(selectedEntry)}><ClipboardCopy size={14} className="mr-2" /> Kopiëren</Button>
                   <Button size="sm" variant="outline" onClick={() => downloadText(`${selectedEntry.id.replace(/[:/]/g, "-")}.md`, toMarkdown(selectedEntry))}><Download size={14} className="mr-2" /> Downloaden</Button>
                   <ConfirmActionButton
                     title="Dit geschiedenisitem verbergen?"
-                    description="Dit verwijdert het item alleen uit deze tijdlijn. De oorspronkelijke bron, review, bouwronde, momentopname of document blijft in de eigen module beschikbaar."
+                    description="Dit verwijdert het item alleen uit deze tijdlijn. De oorspronkelijke bron, beoordeling, bouwronde, momentopname of document blijft in de eigen module beschikbaar."
                     confirmLabel="Uit geschiedenis verwijderen"
                     cancelLabel="Item behouden"
                     onConfirm={() => removeEntry(selectedEntry)}
@@ -1538,7 +1540,7 @@ const ProjectHistory = () => {
                     <ArchiveX size={14} className="mr-2" /> Uit geschiedenis verwijderen
                   </ConfirmActionButton>
                 </div>
-                <div className="rounded-md border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
+                <div className="pb-tile p-3 text-xs leading-5 text-muted-foreground">
                   Verwijderen verbergt het item alleen in deze tijdlijn. De oorspronkelijke inhoud blijft in de eigen module beschikbaar.
                 </div>
               </>

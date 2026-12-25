@@ -12,21 +12,21 @@ import type {
 } from "@/shared/lib/model";
 
 export const brainstormScopeOptions: Array<{ value: BrainstormScope; label: string; description: string }> = [
-  { value: "project", label: "Whole project", description: "Explore a complete new product, tool, platform, or project direction." },
-  { value: "feature", label: "Specific feature", description: "Brainstorm a concrete function inside an existing project." },
-  { value: "component", label: "Component / UX part", description: "Explore one UI area, workflow, screen, or component." },
-  { value: "architecture", label: "Architecture", description: "Explore technical approaches, trade-offs, risks, and system shape." },
-  { value: "documentation", label: "Documentation", description: "Explore how an idea should be specified, documented, and turned into context." },
-  { value: "research", label: "Research", description: "Explore unknowns, options, assumptions, and questions before committing." },
+  { value: "project", label: "Heel project", description: "Verken een nieuw product, hulpmiddel of projectrichting." },
+  { value: "feature", label: "Eén functie", description: "Denk na over een concrete functie in een bestaand project." },
+  { value: "component", label: "Onderdeel van de interface", description: "Verken één scherm, werkstroom of onderdeel." },
+  { value: "architecture", label: "Architectuur", description: "Verken technische keuzes, afwegingen en risico's." },
+  { value: "documentation", label: "Documentatie", description: "Verken hoe je een idee uitwerkt en documenteert." },
+  { value: "research", label: "Onderzoek", description: "Verken onbekenden, opties en aannames voordat je kiest." },
 ];
 
 export const brainstormModeOptions: Array<{ value: BrainstormMode; label: string; description: string }> = [
-  { value: "diverge", label: "Diverge", description: "Generate many angles and deliberately widen the option space." },
-  { value: "structure", label: "Structure", description: "Cluster a rough idea into logical parts, documents, and flows." },
-  { value: "stress-test", label: "Stress-test", description: "Search for risks, weak assumptions, edge cases, and failure modes." },
-  { value: "implementation", label: "Implementation", description: "Translate an idea into implementable slices and feature candidates." },
-  { value: "naming", label: "Naming", description: "Explore labels, concepts, UX names, and product-language fit." },
-  { value: "roadmap", label: "Roadmap", description: "Turn an idea into phases, milestones, and next useful actions." },
+  { value: "diverge", label: "Verbreden", description: "Verzamel veel invalshoeken en hou de opties bewust open." },
+  { value: "structure", label: "Structureren", description: "Deel een ruw idee op in logische onderdelen." },
+  { value: "stress-test", label: "Grondig testen", description: "Zoek risico's, zwakke aannames en randgevallen." },
+  { value: "implementation", label: "Uitvoering", description: "Vertaal een idee naar uitvoerbare stappen." },
+  { value: "naming", label: "Naamgeving", description: "Verken namen en begrippen die bij het product passen." },
+  { value: "roadmap", label: "Roadmap", description: "Zet een idee om in fasen, mijlpalen en volgende stappen." },
 ];
 
 const nowIso = () => new Date().toISOString();

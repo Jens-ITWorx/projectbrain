@@ -21,9 +21,9 @@ export type ReleaseRcGoNoGoSummary = {
 };
 
 export const releaseRcDecisionLabels: Record<ReleaseRcDecision, string> = {
-  go: "Go for RC tag",
-  hold: "Hold for review",
-  blocked: "Do not tag",
+  go: "Go voor RC-tag",
+  hold: "Wachten op beoordeling",
+  blocked: "Niet taggen",
 };
 
 export const buildReleaseRcGoNoGo = (records: RealReleaseEvidenceRecord[]): ReleaseRcGoNoGoSummary => {
@@ -37,7 +37,7 @@ export const buildReleaseRcGoNoGo = (records: RealReleaseEvidenceRecord[]): Rele
 
   for (const item of requiredItems) {
     if (!item.record) {
-      blockers.push(`${item.label}: missing proof`);
+      blockers.push(`${item.label}: bewijs ontbreekt`);
       continue;
     }
 
@@ -45,7 +45,7 @@ export const buildReleaseRcGoNoGo = (records: RealReleaseEvidenceRecord[]): Rele
     const decision = review ? getReleaseEvidenceReviewDecision(review) : undefined;
 
     if (!decision) {
-      warnings.push(`${item.label}: proof exists but has no review decision`);
+      warnings.push(`${item.label}: er is bewijs, maar geen beoordelingsbeslissing`);
       continue;
     }
 
@@ -56,7 +56,7 @@ export const buildReleaseRcGoNoGo = (records: RealReleaseEvidenceRecord[]): Rele
       continue;
     }
 
-    blockers.push(`${item.label}: review is ${releaseEvidenceReviewLabels[decision].toLowerCase()}`);
+    blockers.push(`${item.label}: beoordeling is ${releaseEvidenceReviewLabels[decision].toLowerCase()}`);
   }
 
   const decision: ReleaseRcDecision = blockers.length ? "blocked" : warnings.length ? "hold" : "go";
@@ -66,16 +66,16 @@ export const buildReleaseRcGoNoGo = (records: RealReleaseEvidenceRecord[]): Rele
     label: releaseRcDecisionLabels[decision],
     summary:
       decision === "go"
-        ? "All required RC proof categories exist and have accepted review decisions."
+        ? "Alle vereiste RC-bewijscategorieën bestaan en hebben goedgekeurde beoordelingsbeslissingen."
         : decision === "hold"
-          ? "Required proof exists, but one or more records still need an explicit review decision."
-          : "RC tagging is blocked by missing, flagged or superseded release proof.",
+          ? "Het vereiste bewijs bestaat, maar een of meer records hebben nog een expliciete beoordelingsbeslissing nodig."
+          : "Het taggen van de RC is geblokkeerd door ontbrekend, gemarkeerd of vervangen releasebewijs.",
     nextAction:
       decision === "go"
-        ? "Tag only after confirming the current Tower commit and final operator note."
+        ? "Tag pas nadat je de huidige Tower-commit en de laatste operatornotitie hebt bevestigd."
         : decision === "hold"
-          ? "Review each required proof record and mark it accepted, flagged or superseded."
-          : "Resolve blockers, capture replacement proof where needed and rerun the release operator smoke.",
+          ? "Beoordeel elk vereist bewijsrecord en markeer het als goedgekeurd, gemarkeerd of vervangen."
+          : "Los blokkades op, leg waar nodig vervangend bewijs vast en voer de smoketest van de releaseoperator opnieuw uit.",
     blockers,
     warnings,
     acceptedReviews,

@@ -16,7 +16,7 @@ type RuntimeWorkSessionPanelProps = {
 
 const RuntimeWorkSessionPanel = ({ projectId, compact = false }: RuntimeWorkSessionPanelProps) => {
   const runtime = useOperationRuntime(projectId);
-  const [resultSummary, setResultSummary] = useState("Completed the selected runtime work item and updated the local execution trace.");
+  const [resultSummary, setResultSummary] = useState("Het geselecteerde werkitem is afgerond en het lokale uitvoeringsspoor is bijgewerkt.");
   const [markdownPreview, setMarkdownPreview] = useState("");
 
   const activeSessions = runtime.workSessions.filter((item) => item.status === "active");
@@ -28,20 +28,20 @@ const RuntimeWorkSessionPanel = ({ projectId, compact = false }: RuntimeWorkSess
   const nextAction = useMemo(() => {
     if (topTodo) return { title: topTodo.title, objective: topTodo.description, source: "todo" as const, linkedEntityIds: [topTodo.id, ...topTodo.linkedEntityIds] };
     if (topReview) return { title: `Review: ${topReview.title}`, objective: topReview.suggestedAction, source: "review" as const, linkedEntityIds: [topReview.id] };
-    if (unhandoffedTruth) return { title: `Create handoff for ${unhandoffedTruth.title}`, objective: "Turn accepted truth into a context/Codex handoff bundle.", source: "trace" as const, linkedEntityIds: [unhandoffedTruth.id] };
-    return { title: "Runtime maintenance sweep", objective: "Inspect current state, export runtime markdown and keep the project ready for P2/P3.", source: "manual" as const, linkedEntityIds: [] };
+    if (unhandoffedTruth) return { title: `Overdracht maken voor ${unhandoffedTruth.title}`, objective: "Zet vastgestelde projectkennis om in een context- of Codex-overdrachtspakket.", source: "trace" as const, linkedEntityIds: [unhandoffedTruth.id] };
+    return { title: "Onderhoudsronde van het systeem", objective: "Bekijk de huidige toestand, exporteer markdown van het systeem en houd het project klaar voor P2/P3.", source: "manual" as const, linkedEntityIds: [] };
   }, [topTodo, topReview, unhandoffedTruth]);
 
   const startNextSession = () => {
     const session = runtime.startWorkSession(nextAction);
-    showSuccess(session ? "Runtime work session started." : "Could not start runtime work session.");
+    showSuccess(session ? "Werksessie gestart." : "Kon de werksessie niet starten.");
   };
 
   const completeFirstSession = () => {
     const session = activeSessions[0];
     if (!session) return;
     runtime.completeWorkSession(session.id, resultSummary);
-    showSuccess("Runtime work session completed.");
+    showSuccess("Werksessie afgerond.");
   };
 
   const copyMarkdown = async () => {
@@ -49,91 +49,91 @@ const RuntimeWorkSessionPanel = ({ projectId, compact = false }: RuntimeWorkSess
     setMarkdownPreview(markdown);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Work session markdown copied.");
+      showSuccess("Markdown van werksessie gekopieerd.");
     } catch {
-      showSuccess("Work session markdown prepared; clipboard unavailable.");
+      showSuccess("Markdown van werksessie voorbereid; klembord niet beschikbaar.");
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-sky-500">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Play size={18} />
-              Runtime Work Sessions
+              Werksessies van het systeem
             </CardTitle>
             <CardDescription>
-              Turn the top execution queue item into an active work session, then complete it to update todos and the operating log.
+              Maak van het bovenste item in de uitvoeringswachtrij een actieve werksessie en rond die af om todo's en logboek bij te werken.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge>{activeSessions.length} active</Badge>
-            <Badge variant="outline">{completedSessions.length} completed</Badge>
+            <Badge>{activeSessions.length} actief</Badge>
+            <Badge variant="outline">{completedSessions.length} afgerond</Badge>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className={`grid gap-3 ${compact ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-[1fr_340px]"}`}>
           <div className="space-y-3">
-            <div className="rounded-md border bg-muted/20 p-3 text-sm">
-              <p className="font-medium">Suggested next work session</p>
+            <div className="pb-tile p-3 text-sm">
+              <p className="font-medium">Voorgestelde volgende werksessie</p>
               <p className="mt-1 text-muted-foreground">{nextAction.title}</p>
               <p className="mt-2 text-xs text-muted-foreground">{nextAction.objective}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Badge variant="secondary">{nextAction.source}</Badge>
-                <Badge variant="outline">{nextAction.linkedEntityIds.length} linked item(s)</Badge>
+                <Badge variant="outline">{nextAction.linkedEntityIds.length} gekoppelde {nextAction.linkedEntityIds.length === 1 ? "item" : "items"}</Badge>
               </div>
             </div>
 
             {activeSessions.length ? (
               <div className="space-y-2">
                 {activeSessions.slice(0, 4).map((session) => (
-                  <div key={session.id} className="rounded-md border bg-background p-3 text-sm">
+                  <div key={session.id} className="pb-tile p-3 text-sm">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="font-medium">{session.title}</p>
                         <p className="mt-1 text-xs text-muted-foreground">{session.objective}</p>
                       </div>
-                      <Badge variant="default">active</Badge>
+                      <Badge variant="default">actief</Badge>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                No active work session. Start the suggested session to make the next runtime action explicit and traceable.
+                Geen actieve werksessie. Start de voorgestelde sessie om de volgende actie expliciet en traceerbaar te maken.
               </div>
             )}
           </div>
 
           {!compact ? (
-            <div className="space-y-3 rounded-md border bg-muted/20 p-3">
+            <div className="pb-tile space-y-3 p-3">
               <Button size="sm" className="w-full justify-start" onClick={startNextSession}>
                 <Play size={14} className="mr-2" />
-                Start next work session
+                Volgende werksessie starten
               </Button>
               <Textarea value={resultSummary} onChange={(event) => setResultSummary(event.target.value)} rows={4} />
               <Button size="sm" variant="outline" className="w-full justify-start" onClick={completeFirstSession} disabled={!activeSessions.length}>
                 <CheckCircle2 size={14} className="mr-2" />
-                Complete active session
+                Actieve sessie afronden
               </Button>
               <Button size="sm" variant="outline" className="w-full justify-start" onClick={copyMarkdown}>
                 <ClipboardCopy size={14} className="mr-2" />
-                Export sessions
+                Sessies exporteren
               </Button>
-              <div className="rounded-md border bg-background p-3 text-xs text-muted-foreground">
+              <div className="pb-tile p-3 text-xs text-muted-foreground">
                 <TimerReset size={13} className="mr-1 inline" />
-                Completing a session marks linked todos done and writes an Operating Log entry.
+                Een sessie afronden vinkt gekoppelde todo's af en schrijft een logboekitem.
               </div>
             </div>
           ) : null}
         </div>
 
         {markdownPreview ? (
-          <div className="rounded-md border bg-muted/20 p-3">
-            <p className="text-sm font-medium">Work session markdown preview</p>
+          <div className="pb-tile p-3">
+            <p className="text-sm font-medium">Voorbeeld van werksessie-markdown</p>
             <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-background p-3 text-xs">{markdownPreview}</pre>
           </div>
         ) : null}

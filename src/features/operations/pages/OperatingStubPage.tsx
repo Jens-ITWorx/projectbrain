@@ -32,9 +32,9 @@ const OperatingStubPage = ({ title, subtitle, items, methodStep }: OperatingStub
       <PageHeader title={title} subtitle={subtitle} />
 
       {methodStep ? (
-        <Card className="border-l-4 border-l-primary">
+        <Card className="">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Operating method position</CardTitle>
+            <CardTitle className="text-sm">Plaats in de werkwijze</CardTitle>
             <CardDescription>{methodStep}</CardDescription>
           </CardHeader>
         </Card>
@@ -60,7 +60,7 @@ const OperatingStubPage = ({ title, subtitle, items, methodStep }: OperatingStub
       {items.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="py-10 text-sm text-muted-foreground">
-            No planning entries have been added for this project yet.
+            Er zijn nog geen planningsitems aan dit project toegevoegd.
           </CardContent>
         </Card>
       ) : null}

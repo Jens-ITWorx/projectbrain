@@ -11,36 +11,36 @@ import { useOperationRuntime } from "../lib/operationRuntime";
 const p3Steps = [
   {
     id: "p3-seed-feature-groups",
-    title: "Seed FeatureGroup / Feature / Evidence",
-    description: "Extend the idempotent seed so the WideFrog feature map and evidence set exist in PostgreSQL.",
+    title: "FeatureGroup, Feature en Evidence seeden",
+    description: "Breid de idempotente seed uit zodat de functiekaart en de bewijsset van WideFrog in PostgreSQL bestaan.",
     output: "backend/prisma/seed.ts",
     priority: "critical" as const,
   },
   {
     id: "p3-feature-repository",
-    title: "Create feature/evidence repositories",
-    description: "Add database repositories for feature groups, features, feature detail and evidence lookups.",
+    title: "Repositories voor functies en bewijs maken",
+    description: "Voeg databaserepositories toe voor functiegroepen, functies, functiedetails en bewijsopzoekingen.",
     output: "backend/src/repositories/featuresRepository.ts",
     priority: "critical" as const,
   },
   {
     id: "p3-r3-db-switch",
-    title: "Gate R3 routes behind PROJECTBRAIN_DATA_SOURCE",
-    description: "Keep fixture mode as default and use database repositories only when data source is database.",
+    title: "R3-routes achter PROJECTBRAIN_DATA_SOURCE zetten",
+    description: "Houd de fixturemodus als standaard en gebruik databaserepositories alleen als de gegevensbron de database is.",
     output: "backend/src/routes/features.ts + evidence.ts",
     priority: "important" as const,
   },
   {
     id: "p3-smoke-script",
-    title: "Add smoke:p3 database parity check",
-    description: "Smoke FeatureGroups, Features, FeatureDetail and Evidence in database mode before frontend real-mode work.",
+    title: "Databasecontrole smoke:p3 toevoegen",
+    description: "Test FeatureGroups, Features, FeatureDetail en Evidence in databasemodus voordat je aan de frontend in live modus werkt.",
     output: "backend/scripts/smoke-p3.mjs",
     priority: "important" as const,
   },
   {
     id: "p3-docs",
-    title: "Document P3 parity and fallback behavior",
-    description: "Document fixture/database parity, commands, limitations and explicit stop-gates before P4.",
+    title: "P3-pariteit en terugvalgedrag documenteren",
+    description: "Documenteer pariteit tussen fixtures en database, commando's, beperkingen en expliciete stoppoorten vóór P4.",
     output: "docs/PERSISTENCE_P3_FEATURES_EVIDENCE_DB_PARITY.md",
     priority: "normal" as const,
   },
@@ -113,22 +113,22 @@ const RuntimeP3ImplementationPlanner = ({ projectId, compact = false }: RuntimeP
       });
       if (todo) created += 1;
     }
-    runtime.addOperatingLog("Feature/Evidence parity verification todos prepared", `${created} Feature/Evidence parity todo(s) were prepared from the reference planner.`, ["p3-feature-evidence-parity"], "accepted AI suggestion");
-    showSuccess(created ? `${created} parity todo(s) created.` : "Parity todos already exist.");
+    runtime.addOperatingLog("Taken voor controle van functie- en bewijspariteit voorbereid", `${created} taak/taken voor functie- en bewijspariteit voorbereid vanuit de referentieplanner.`, ["p3-feature-evidence-parity"], "accepted AI suggestion");
+    showSuccess(created ? `${created} pariteitstaak/-taken gemaakt.` : "De pariteitstaken bestaan al.");
   };
 
   const createP3Handoff = () => {
     const markdown = buildMarkdown();
     const bundle = runtime.createCustomHandoffBundle({
       target: "codex-task",
-      title: "Feature/Evidence database parity reference handoff",
+      title: "Referentieoverdracht voor database-pariteit van functies en bewijs",
       markdown,
       qualityScore: p2Ready ? 88 : 66,
       sourceReviewItemIds: runtime.reviewItems.slice(0, 8).map((item) => item.id),
       sourceTruthItemIds: runtime.truthItems.slice(0, 8).map((item) => item.id),
     });
     setMarkdownPreview(markdown);
-    showSuccess(bundle ? "Parity reference handoff created." : "Could not create parity reference handoff.");
+    showSuccess(bundle ? "Referentieoverdracht gemaakt." : "Referentieoverdracht kon niet worden gemaakt.");
   };
 
   const exportPlan = async () => {
@@ -136,28 +136,28 @@ const RuntimeP3ImplementationPlanner = ({ projectId, compact = false }: RuntimeP
     setMarkdownPreview(markdown);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Parity reference plan copied.");
+      showSuccess("Referentieplan gekopieerd.");
     } catch {
-      showSuccess("Parity reference plan prepared; clipboard unavailable.");
+      showSuccess("Referentieplan voorbereid; klembord niet beschikbaar.");
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-cyan-500">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Database size={18} />
-              Feature/Evidence parity reference
+              Referentie voor functie- en bewijspariteit
             </CardTitle>
             <CardDescription>
-              Reference plan for the existing FeatureGroup / Feature / Evidence database parity layer and any future parity extension.
+              Referentieplan voor de bestaande databaselaag voor FeatureGroup, Feature en Evidence en elke toekomstige uitbreiding.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant={p2Ready ? "default" : "destructive"}>{p2Ready ? "P2 ready" : "P2 blocked"}</Badge>
-            <Badge variant="outline">{readinessScore}% ready</Badge>
+            <Badge variant={p2Ready ? "default" : "destructive"}>{p2Ready ? "P2 klaar" : "P2 geblokkeerd"}</Badge>
+            <Badge variant="outline">{readinessScore}% klaar</Badge>
           </div>
         </div>
       </CardHeader>
@@ -168,13 +168,13 @@ const RuntimeP3ImplementationPlanner = ({ projectId, compact = false }: RuntimeP
               const hasTodo = runtime.todoItems.some((todo) => todo.linkedEntityIds.includes(step.id));
               const done = runtime.todoItems.some((todo) => todo.linkedEntityIds.includes(step.id) && todo.status === "done");
               return (
-                <div key={step.id} className="rounded-md border bg-background p-3 text-sm">
+                <div key={step.id} className="pb-tile p-3 text-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="secondary">Step {index + 1}</Badge>
+                        <Badge variant="secondary">Stap {index + 1}</Badge>
                         <Badge variant={step.priority === "critical" ? "destructive" : step.priority === "important" ? "default" : "outline"}>{step.priority}</Badge>
-                        {hasTodo ? <Badge variant={done ? "default" : "outline"}>{done ? "todo done" : "todo created"}</Badge> : null}
+                        {hasTodo ? <Badge variant={done ? "default" : "outline"}>{done ? "taak klaar" : "taak gemaakt"}</Badge> : null}
                       </div>
                       <p className="mt-2 font-medium">{step.title}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{step.description}</p>
@@ -187,34 +187,34 @@ const RuntimeP3ImplementationPlanner = ({ projectId, compact = false }: RuntimeP
           </div>
 
           {!compact ? (
-            <div className="space-y-3 rounded-md border bg-muted/20 p-3">
+            <div className="pb-tile space-y-3 p-3">
               <div>
-                <p className="text-sm font-medium">Implementation controls</p>
-                <p className="text-xs text-muted-foreground">Use this to re-verify the parity path or package a future extension. It does not change routes or data source mode by itself.</p>
+                <p className="text-sm font-medium">Implementatiebesturing</p>
+                <p className="text-xs text-muted-foreground">Gebruik dit om het pariteitspad opnieuw te controleren of een toekomstige uitbreiding te bundelen. Het wijzigt zelf geen routes of gegevensbron.</p>
               </div>
               <Button size="sm" className="w-full justify-start" onClick={createP3Todos}>
                 <ListChecks size={14} className="mr-2" />
-                Create parity todos
+                Pariteitstaken maken
               </Button>
               <Button size="sm" variant="outline" className="w-full justify-start" onClick={createP3Handoff}>
                 <Sparkles size={14} className="mr-2" />
-                Create parity handoff
+                Pariteitsoverdracht maken
               </Button>
               <Button size="sm" variant="outline" className="w-full justify-start" onClick={exportPlan}>
                 <ClipboardCopy size={14} className="mr-2" />
-                Export parity plan
+                Pariteitsplan exporteren
               </Button>
-              <div className="rounded-md border bg-background p-3 text-xs text-muted-foreground">
-                <div className="mb-1 flex items-center gap-2 font-medium text-foreground"><ShieldCheck size={13} />Gate rule</div>
-                Extending the next database parity layer remains blocked until smoke:p2 and smoke:p3 are green in database mode.
+              <div className="pb-tile p-3 text-xs text-muted-foreground">
+                <div className="mb-1 flex items-center gap-2 font-medium text-foreground"><ShieldCheck size={13} />Poortregel</div>
+                Het uitbreiden van de volgende databaselaag blijft geblokkeerd totdat smoke:p2 en smoke:p3 groen zijn in databasemodus.
               </div>
             </div>
           ) : null}
         </div>
 
         {markdownPreview ? (
-          <div className="rounded-md border bg-muted/20 p-3">
-            <p className="text-sm font-medium">Parity reference markdown preview</p>
+          <div className="pb-tile p-3">
+            <p className="text-sm font-medium">Markdown-voorbeeld van referentieplan</p>
             <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-background p-3 text-xs">{markdownPreview}</pre>
           </div>
         ) : null}

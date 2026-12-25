@@ -37,30 +37,30 @@ export const RuntimeResourceCard = ({ resource }: { resource: RuntimeResource })
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
         <div className="flex flex-wrap items-center gap-2"><RuntimeStateBadge ok={resource.ready} label={`${resource.count} records`} /><Badge variant="outline">{resource.phase}</Badge></div>
-        <p className="text-xs text-muted-foreground">{resource.error ? resource.error.message : resource.ready ? "Readable through the async client boundary." : "Waiting for data or real-mode backend availability."}</p>
+        <p className="text-xs text-muted-foreground">{resource.error ? resource.error.message : resource.ready ? "Leesbaar via de asynchrone clientgrens." : "Wacht op gegevens of op de beschikbaarheid van de backend in echte modus."}</p>
       </CardContent>
     </Card>
   );
 };
 
 export const CommandBlock = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <pre tabIndex={0} aria-label="Scrollable command or evidence output" className={cn("max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-muted p-2 text-xs [overflow-wrap:anywhere]", className)}>{children}</pre>
+  <pre tabIndex={0} aria-label="Scrollbare uitvoer van commando of bewijs" className={cn("max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-muted p-2 text-xs [overflow-wrap:anywhere]", className)}>{children}</pre>
 );
 
 export const InlineCommand = ({ children }: { children: ReactNode }) => <code className="break-words font-mono [overflow-wrap:anywhere]">{children}</code>;
 
 const copyRuntimeCommand = async (command: string) => {
-  try { await navigator.clipboard?.writeText(command); showSuccess("Command copied"); }
-  catch { showSuccess("Command ready; clipboard unavailable"); }
+  try { await navigator.clipboard?.writeText(command); showSuccess("Commando gekopieerd"); }
+  catch { showSuccess("Commando klaar; klembord niet beschikbaar"); }
 };
 
 export const CommandCard = ({ card }: { card: RuntimeCommandCard }) => (
-  <div className="min-w-0 rounded-lg border bg-background p-3 text-sm">
+  <div className="pb-tile min-w-0 p-3 text-sm">
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
       <div className="min-w-0"><p className="font-semibold">{card.title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{card.description}</p></div>
-      <Button className="w-full sm:w-auto" variant="outline" size="sm" onClick={() => void copyRuntimeCommand(card.command)}><ClipboardCopy size={14} className="mr-2" />Copy command</Button>
+      <Button className="w-full sm:w-auto" variant="outline" size="sm" onClick={() => void copyRuntimeCommand(card.command)}><ClipboardCopy size={14} className="mr-2" />Commando kopiëren</Button>
     </div>
     <CommandBlock className="mt-3">{card.command}</CommandBlock>
-    {card.expectedSignal ? <p className="mt-2 text-xs leading-5 text-emerald-700">{card.expectedSignal}</p> : null}
+    {card.expectedSignal ? <p className="mt-2 text-xs leading-5 text-info">{card.expectedSignal}</p> : null}
   </div>
 );

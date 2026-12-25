@@ -1,3 +1,4 @@
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useCallback, useEffect, useState } from "react";
 import { Building2, Loader2, Link2, Unlink } from "lucide-react";
 import { apiPaths, type EntraLinkStatus } from "@projectbrain/contracts";
@@ -18,7 +19,7 @@ export const EntraIdentitySettings = () => {
       const response = await httpClient.get<EntraLinkStatus>(apiPaths.auth.entraStatus);
       setStatus(response.data);
     } catch (error) {
-      showError(error instanceof Error ? error.message : "Entra-status kon niet worden geladen.");
+      showError(getUserFacingError(error, "Entra-status kon niet worden geladen."));
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -30,7 +31,7 @@ export const EntraIdentitySettings = () => {
       window.location.assign(response.data.authorizationUrl);
     } catch (error) {
       setBusy(false);
-      showError(error instanceof Error ? error.message : "Entra-koppeling kon niet worden gestart.");
+      showError(getUserFacingError(error, "Entra-koppeling kon niet worden gestart."));
     }
   };
   const unlink = async () => {
@@ -42,7 +43,7 @@ export const EntraIdentitySettings = () => {
       setCurrentPassword("");
       await load();
     } catch (error) {
-      showError(error instanceof Error ? error.message : "Entra kon niet worden losgekoppeld.");
+      showError(getUserFacingError(error, "Entra kon niet worden losgekoppeld."));
     } finally {
       setBusy(false);
     }
@@ -64,7 +65,7 @@ export const EntraIdentitySettings = () => {
           <p className="text-sm text-muted-foreground">Voeg tenant-ID, client-ID en client credential uitsluitend aan de serverconfiguratie toe om Microsoft-login te activeren.</p>
         ) : status.linked ? (
           <>
-            <div className="rounded-md border bg-muted/30 p-4">
+            <div className="pb-tile p-4">
               <p className="font-medium">{status.displayName ?? "Microsoft-account"}</p>
               {status.preferredUsername ? <p className="text-sm text-muted-foreground">{status.preferredUsername}</p> : null}
               <p className="mt-2 text-xs text-muted-foreground">De duurzame Entra-identiteit (tenant + object-ID) is gekoppeld; het e-mailadres wordt niet gebruikt voor autorisatie.</p>

@@ -39,9 +39,9 @@ const itemVariant = (status: ReleaseOperatorChecklist["items"][number]["status"]
 const copyCommand = async (command: string) => {
   try {
     await navigator.clipboard?.writeText(command);
-    showSuccess("Command copied");
+    showSuccess("Commando gekopieerd");
   } catch {
-    showSuccess("Command ready; clipboard unavailable");
+    showSuccess("Commando klaar; klembord niet beschikbaar");
   }
 };
 
@@ -58,21 +58,21 @@ export const ReleaseOperatorStatusCard = ({
   buildMetadataTotal,
   readinessProofLabel,
   releaseCenterRoute,
-  releaseCenterLabel = "Release Center",
+  releaseCenterLabel = "Releasecentrum",
   descriptionSuffix,
   compact = false,
 }: ReleaseOperatorStatusCardProps) => (
-  <Card id={id} className="scroll-mt-24 border-l-4 border-l-primary">
+  <Card id={id} className="scroll-mt-24">
     <CardHeader>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={checklistVariant(checklist.status)}>{checklist.label}</Badge>
-            <Badge variant="outline">{checklist.doneCount}/{checklist.totalCount} checklist items</Badge>
-            <Badge variant="outline">{releaseQualityPercentage}% release quality</Badge>
+            <Badge variant="outline">{checklist.doneCount}/{checklist.totalCount} checklistitems</Badge>
+            <Badge variant="outline">{releaseQualityPercentage}% releasekwaliteit</Badge>
           </div>
           <CardTitle className="mt-3 flex items-center gap-2">
-            <ShieldCheck size={18} /> Release operator status
+            <ShieldCheck size={18} /> Operatorstatus van de release
           </CardTitle>
           <CardDescription className="mt-1 max-w-3xl">
             {checklist.summary} {descriptionSuffix}
@@ -93,26 +93,26 @@ export const ReleaseOperatorStatusCard = ({
       </div>
     </CardHeader>
     <CardContent className="space-y-4">
-      <div className="rounded-lg border bg-muted/30 p-3">
-        <p className="text-sm font-semibold">Next operator action: {checklist.nextItem.label}</p>
+      <div className="pb-tile p-3">
+        <p className="text-sm font-semibold">Volgende actie voor de operator: {checklist.nextItem.label}</p>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">{checklist.nextItem.summary}</p>
         <p className="mt-1 text-xs font-medium text-primary">{checklist.nextItem.targetHint}</p>
       </div>
       <div className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-lg border bg-background p-3">
-          <p className="text-xs text-muted-foreground">RC verdict</p>
+        <div className="pb-tile p-3">
+          <p className="text-xs text-muted-foreground">Oordeel over de RC</p>
           <p className="mt-1 text-lg font-semibold">{rcVerdictLabel}</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">{rcSummary}</p>
         </div>
-        <div className="rounded-lg border bg-background p-3">
-          <p className="text-xs text-muted-foreground">Proof state</p>
+        <div className="pb-tile p-3">
+          <p className="text-xs text-muted-foreground">Bewijsstatus</p>
           <p className="mt-1 text-lg font-semibold">{proofRecordCount} records</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            {operatorProofCount} operator proof / {smokeProofCount} smoke proof.
+            {operatorProofCount} operatorbewijs / {smokeProofCount} smokebewijs.
           </p>
         </div>
-        <div className="rounded-lg border bg-background p-3">
-          <p className="text-xs text-muted-foreground">Build identity</p>
+        <div className="pb-tile p-3">
+          <p className="text-xs text-muted-foreground">Build-identiteit</p>
           <p className="mt-1 text-lg font-semibold">{buildMetadataProvided}/{buildMetadataTotal}</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">{readinessProofLabel}.</p>
         </div>
@@ -130,23 +130,23 @@ export const ReleaseOperatorStatusCard = ({
               </Link>
             ))}
           </div>
-          <div className="rounded-lg border bg-background p-3">
+          <div className="pb-tile p-3">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div>
-                <p className="font-semibold">Operator command shortcuts</p>
+                <p className="font-semibold">Snelkoppelingen voor commando's</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Copy the local commands that prove the release path. ProjectBrain does not tag, push or roll back automatically.
+                  Kopieer de lokale commando's die het releasepad bewijzen. ProjectBrain tagt, pusht of rolt niet automatisch terug.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => copyCommand("pnpm run release:tag-gate")}>
-                  <ClipboardCopy size={14} className="mr-2" /> Tag gate
+                  <ClipboardCopy size={14} className="mr-2" /> Tagpoort
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => copyCommand("pnpm run release:rollback-drill")}>
-                  <ClipboardCopy size={14} className="mr-2" /> Rollback drill
+                  <ClipboardCopy size={14} className="mr-2" /> Rollback-oefening
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => copyCommand("pnpm run release:user-notes")}>
-                  <ClipboardCopy size={14} className="mr-2" /> User notes
+                  <ClipboardCopy size={14} className="mr-2" /> Gebruikersnotities
                 </Button>
               </div>
             </div>

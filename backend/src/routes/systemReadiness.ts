@@ -4,6 +4,7 @@ import { prisma } from "../db/prisma.js";
 import { getRequestId } from "../plugins/requestId.js";
 import { successEnvelope } from "../utils/envelope.js";
 import { loadAutonomyRuntime, type AutonomyRuntimeSnapshot } from "../services/autonomyRuntime.js";
+import { analysisWorkerHeartbeatIsFresh } from "../services/analysisWorkerWake.js";
 
 type ReadinessCheck = {
   id: string;
@@ -201,7 +202,7 @@ export const registerSystemReadinessRoutes = async (
             prisma.analysisWorkerHeartbeat.findUnique({ where: { id: "primary" } }),
             prisma.analysisJob.count({ where: { status: "queued" } }),
           ]);
-          const workerFresh = Boolean(worker && worker.lastSeenAt.getTime() >= Date.now() - 30_000);
+          const workerFresh = analysisWorkerHeartbeatIsFresh(worker?.lastSeenAt);
           analysisWorker.status = workerFresh && worker?.status === "ready" ? "ready" : worker ? "degraded" : "unavailable";
           analysisWorker.queuedJobs = queuedJobs;
           if (worker?.activeJobId) analysisWorker.activeJobId = worker.activeJobId;

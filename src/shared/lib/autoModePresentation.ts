@@ -40,14 +40,14 @@ export type AutoModeOperationalState = {
 
 export const getAutoModeOperationalState = (state: AutoModeState): AutoModeOperationalState => {
   if (!state.enabled || state.status === "off") {
-    return { label: "Uit", headline: "Auto Mode is uitgeschakeld", detail: "De roadmap en voortgang blijven bewaard. Schakel Auto in om nieuw werk claimbaar te maken.", tone: "neutral" };
+    return { label: "Uit", headline: "Auto Mode is uitgeschakeld", detail: "De roadmap en voortgang blijven bewaard. Schakel Auto in om nieuw werk te laten starten.", tone: "neutral" };
   }
   if (state.status === "waiting_roadmap" || !state.roadmap) {
     return { label: "Roadmap nodig", headline: "Nog geen autonome taken", detail: "Geef ProjectBrain een opdracht of importeer een roadmap. Auto blijft ingeschakeld.", tone: "neutral" };
   }
   if (state.status === "blocked" || state.blocker) {
     if (state.blocker?.kind === "retryable") {
-      const retryAt = state.blocker.retryAt ? new Date(state.blocker.retryAt).toLocaleString("nl-BE") : undefined;
+      const retryAt = state.blocker.retryAt ? new Date(state.blocker.retryAt).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : undefined;
       return { label: "Herstel gepland", headline: "ProjectBrain probeert dit automatisch opnieuw", detail: `${state.blocker.reason}${retryAt ? ` Volgende poging vanaf ${retryAt}.` : ""}`, tone: "retry" };
     }
     return { label: "Jouw beslissing nodig", headline: "Menselijke beslissing of toegang nodig", detail: state.blocker?.reason ?? "De autonome loop kan niet veilig verder zonder menselijke input.", tone: "blocked" };
@@ -58,10 +58,10 @@ export const getAutoModeOperationalState = (state: AutoModeState): AutoModeOpera
   const executionItems = state.roadmap.phases.flatMap((phase) => phase.items)
     .filter((item) => item.scope !== "future" && item.scope !== "stretch");
   if (!executionItems.some((item) => item.status !== "completed")) {
-    return { label: "Geen gepland werk", headline: "Er is geen Required- of Committed-werk klaar", detail: "Future- en Stretch-suggesties blijven zichtbaar als backlog en worden niet automatisch uitgevoerd.", tone: "neutral" };
+    return { label: "Geen gepland werk", headline: "Er staat geen afgesproken werk klaar", detail: "Suggesties voor later blijven bewaard en worden niet automatisch uitgevoerd.", tone: "neutral" };
   }
   if (executionItems.some((item) => item.status !== "completed" && item.waitingExternal)) {
-    return { label: "Wacht op extern systeem", headline: "ProjectBrain wacht tot een externe afhankelijkheid terug is", detail: "Dit is geen menselijke blocker. De resterende opdracht blijft bewaard en wordt opnieuw planbaar zodra de afhankelijkheid reageert.", tone: "neutral" };
+    return { label: "Wacht op extern systeem", headline: "ProjectBrain wacht tot een externe afhankelijkheid terug is", detail: "Je hoeft niets te doen. Het werk gaat verder zodra het externe systeem reageert.", tone: "neutral" };
   }
   if (state.activeLease && Date.parse(state.activeLease.expiresAt) > Date.now()) {
     const phase = state.roadmap.phases.find((entry) => entry.id === state.activeLease?.phaseId);
@@ -76,7 +76,7 @@ export const getAutoModeOperationalState = (state: AutoModeState): AutoModeOpera
   return {
     label: "Klaar voor uitvoering",
     headline: "Werk staat veilig in de wachtrij",
-    detail: "Auto is ingeschakeld. Uitvoering start zodra een geplande ChatGPT-uitvoerder dit project claimt; een ontbrekende uitvoerder is een operationele toestand, geen menselijke blocker.",
+    detail: "Auto is ingeschakeld. Het werk start zodra een geplande ChatGPT-uitvoerder dit project oppakt. Je hoeft niets te doen.",
     tone: "neutral",
   };
 };

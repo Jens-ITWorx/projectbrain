@@ -1,5 +1,7 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useMemo, useState } from "react";
 import {
   CheckCircle2,
@@ -41,7 +43,7 @@ const writeClipboard = async (text: string) => {
   return true;
 };
 
-const statusLabel = (isRealMode: boolean) => (isRealMode ? "Live data" : "Local runtime");
+const statusLabel = (isRealMode: boolean) => (isRealMode ? "Live gegevens" : "Lokale modus");
 
 const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersistencePilotProps) => {
   const isRealMode = projectBrainClientMode === "real";
@@ -118,7 +120,7 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
       toast.success(label);
       reloadAll();
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown runtime persistence error";
+      const message = getUserFacingError(error, "Onbekende persistentiefout van het systeem");
       toast.error(message);
     } finally {
       setBusyAction(undefined);
@@ -126,34 +128,34 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
   };
 
   const materializeNextTruth = () =>
-    runAction("Accepted truth materialized", async () => {
+    runAction("Vastgestelde projectkennis aangemaakt", async () => {
       if (isRealMode) {
         const nextReview = unmaterializedReviews[0] ?? materializableReviews[0] ?? reviewItems[0];
-        if (!nextReview) throw new Error("No Review Queue item available to materialize.");
+        if (!nextReview) throw new Error("Geen item in Beoordelingen om aan te maken.");
         await realClient.runtimePersistence.materializeReviewItemAsTruth(projectId, nextReview.id);
         return;
       }
       const nextReview = runtime.reviewItems.find((item) => item.attribution.approvalState === "approved") ?? runtime.reviewItems[0];
-      if (!nextReview) throw new Error("No local Review Queue item available to accept.");
-      runtime.decideReviewItem(nextReview.id, "accepted", "Runtime Persistence Pilot local acceptance.");
+      if (!nextReview) throw new Error("Geen lokaal item in Beoordelingen om goed te keuren.");
+      runtime.decideReviewItem(nextReview.id, "accepted", "Lokale goedkeuring via de persistentiepilot.");
     });
 
   const prepareProjectUpdates = () =>
-    runAction("Project updates prepared", async () => {
+    runAction("Projectupdates voorbereid", async () => {
       if (isRealMode) {
-        if (!truthWithoutUpdate.length) throw new Error("No accepted truth without project update found.");
+        if (!truthWithoutUpdate.length) throw new Error("Geen vastgestelde projectkennis zonder projectupdate gevonden.");
         await Promise.all(
           truthWithoutUpdate.map((item) => realClient.runtimePersistence.createProjectUpdateFromTruth(projectId, item.id)),
         );
         return;
       }
       const created = runtime.materializeAcceptedTruth();
-      if (!created.length) toast.info("No new local accepted truth to materialize.");
+      if (!created.length) toast.info("Geen nieuwe lokale vastgestelde projectkennis om aan te maken.");
     });
 
   const applyReadyUpdates = () =>
-    runAction("Ready project updates applied", async () => {
-      if (!readyUpdates.length) throw new Error("No ready project updates available.");
+    runAction("Gereedstaande projectupdates toegepast", async () => {
+      if (!readyUpdates.length) throw new Error("Geen gereedstaande projectupdates beschikbaar.");
       if (isRealMode) {
         await Promise.all(readyUpdates.map((item) => realClient.runtimePersistence.applyProjectUpdate(projectId, item.id)));
         return;
@@ -162,12 +164,12 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
     });
 
   const addManualLogEntry = () =>
-    runAction("Operating Log entry created", async () => {
+    runAction("Logboekitem aangemaakt", async () => {
       if (isRealMode) {
         await realClient.runtimePersistence.createOperatingLogEntry(projectId, {
           type: "project update",
-          title: "Runtime Persistence Pilot manual note",
-          summary: "Manual Operating Log entry created through the P6 real-mode frontend pilot.",
+          title: "Handmatige notitie van de persistentiepilot",
+          summary: "Handmatig logboekitem aangemaakt via de P6-pilot in echte modus.",
           linkedEntityIds: readyUpdates.slice(0, 3).map((item) => item.id),
           source: "frontend-runtime-persistence-pilot",
           importance: readyUpdates.length ? "important" : "normal",
@@ -175,8 +177,8 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
         return;
       }
       runtime.addOperatingLog(
-        "Runtime Persistence Pilot manual note",
-        "Manual Operating Log entry created through the local runtime pilot.",
+        "Handmatige notitie van de persistentiepilot",
+        "Handmatig logboekitem aangemaakt via de lokale pilot van het systeem.",
         readyUpdates.slice(0, 3).map((item) => item.id),
         "project update",
       );
@@ -210,29 +212,29 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
     ].join("\n");
     setMarkdownPreview(markdown);
     const copied = await writeClipboard(markdown).catch(() => false);
-    toast[copied ? "success" : "info"](copied ? "Runtime persistence summary copied." : "Clipboard unavailable; preview shown.");
+    toast[copied ? "success" : "info"](copied ? "Samenvatting van de persistentie gekopieerd." : "Klembord niet beschikbaar; voorbeeld getoond.");
   };
 
   const hasErrors = reviewResource.error || truthResource.error || updatesResource.error || logResource.error;
   const loading = reviewResource.isLoading || truthResource.isLoading || updatesResource.isLoading || logResource.isLoading;
 
   return (
-    <Card className="border-sky-200/70">
+    <Card className="border-info/30">
       <CardHeader>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Database size={18} /> Runtime Persistence Pilot
+              <Database size={18} /> Persistentiepilot van het systeem
             </CardTitle>
             <CardDescription>
-              Drives the P6 flow from UI: Review decision → Accepted Truth → Project Update → Operating Log.
+              Stuurt de P6-stroom aan vanuit de interface: beoordelingsbeslissing → vastgestelde projectkennis → projectupdate → logboek.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             <Badge variant={isRealMode ? "default" : "outline"}>{statusLabel(isRealMode)}</Badge>
-            {loading ? <Badge variant="secondary">loading</Badge> : null}
+            {loading ? <Badge variant="secondary">laden</Badge> : null}
             <Button size="sm" variant="outline" onClick={reloadAll}>
-              <RefreshCw size={14} className="mr-2" /> Reload
+              <RefreshCw size={14} className="mr-2" /> Herladen
             </Button>
           </div>
         </div>
@@ -240,7 +242,7 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
       <CardContent className="space-y-4">
         {hasErrors ? (
           <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-            Real-mode persistence read failed: {[reviewResource.error, truthResource.error, updatesResource.error, logResource.error]
+            Lezen van persistentie in echte modus mislukt: {[reviewResource.error, truthResource.error, updatesResource.error, logResource.error]
               .filter(Boolean)
               .map((error) => error?.message)
               .join(" | ")}
@@ -248,36 +250,36 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
         ) : null}
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5 text-sm">
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Review items</p><p className="text-2xl font-semibold">{reviewItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Materializable</p><p className="text-2xl font-semibold">{unmaterializedReviews.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Accepted truth</p><p className="text-2xl font-semibold">{truthItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Ready updates</p><p className="text-2xl font-semibold">{readyUpdates.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Operating log</p><p className="text-2xl font-semibold">{operatingLog.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Beoordelingsitems</p><p className="text-2xl font-semibold">{reviewItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Klaar om aan te maken</p><p className="text-2xl font-semibold">{unmaterializedReviews.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Vastgestelde projectkennis</p><p className="text-2xl font-semibold">{truthItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Klare updates</p><p className="text-2xl font-semibold">{readyUpdates.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Logboek</p><p className="text-2xl font-semibold">{operatingLog.length}</p></div>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={materializeNextTruth} disabled={Boolean(busyAction)}>
-            <ShieldCheck size={14} className="mr-2" /> Materialize truth
+            <ShieldCheck size={14} className="mr-2" /> Projectkennis aanmaken
           </Button>
           <Button size="sm" variant="outline" onClick={prepareProjectUpdates} disabled={Boolean(busyAction)}>
-            <ListChecks size={14} className="mr-2" /> Prepare updates
+            <ListChecks size={14} className="mr-2" /> Updates voorbereiden
           </Button>
           <Button size="sm" variant="outline" onClick={applyReadyUpdates} disabled={Boolean(busyAction)}>
-            <FileCheck2 size={14} className="mr-2" /> Apply ready
+            <FileCheck2 size={14} className="mr-2" /> Gereedstaande toepassen
           </Button>
           <Button size="sm" variant="outline" onClick={addManualLogEntry} disabled={Boolean(busyAction)}>
-            <CheckCircle2 size={14} className="mr-2" /> Add log note
+            <CheckCircle2 size={14} className="mr-2" /> Lognotitie toevoegen
           </Button>
           <Button size="sm" variant="outline" onClick={exportMarkdown}>
-            <ClipboardCopy size={14} className="mr-2" /> Export status
+            <ClipboardCopy size={14} className="mr-2" /> Status exporteren
           </Button>
         </div>
 
-        {busyAction ? <p className="text-xs text-muted-foreground">Running: {busyAction}…</p> : null}
+        {busyAction ? <p className="text-xs text-muted-foreground">Bezig: {busyAction}…</p> : null}
 
         <div className="grid gap-3 lg:grid-cols-3">
-          <div className="rounded-md border p-3 text-sm">
-            <p className="mb-2 font-semibold">Latest accepted truth</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="mb-2 font-semibold">Laatste vastgestelde projectkennis</p>
             {(compact ? truthItems.slice(0, 3) : truthItems.slice(0, 6)).map((item) => (
               <div key={item.id} className="mb-2 rounded-md bg-muted/30 p-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -287,25 +289,25 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
                 <p className="mt-1 text-xs text-muted-foreground">{item.summary}</p>
               </div>
             ))}
-            {!truthItems.length ? <p className="text-xs text-muted-foreground">No accepted truth yet.</p> : null}
+            {!truthItems.length ? <p className="text-xs text-muted-foreground">Nog geen vastgestelde projectkennis.</p> : null}
           </div>
 
-          <div className="rounded-md border p-3 text-sm">
-            <p className="mb-2 font-semibold">Latest project updates</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="mb-2 font-semibold">Laatste projectupdates</p>
             {(compact ? projectUpdates.slice(0, 3) : projectUpdates.slice(0, 6)).map((item) => (
               <div key={item.id} className="mb-2 rounded-md bg-muted/30 p-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{item.title}</span>
                   <Badge variant={item.status === "applied" ? "default" : "outline"}>{item.status}</Badge>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">Target: {item.targetArea} · Evidence: {item.evidenceStrength}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Doel: {item.targetArea} · Bewijs: {valueLabel(item.evidenceStrength)}</p>
               </div>
             ))}
-            {!projectUpdates.length ? <p className="text-xs text-muted-foreground">No project updates yet.</p> : null}
+            {!projectUpdates.length ? <p className="text-xs text-muted-foreground">Nog geen projectupdates.</p> : null}
           </div>
 
-          <div className="rounded-md border p-3 text-sm">
-            <p className="mb-2 font-semibold">Latest Operating Log</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="mb-2 font-semibold">Laatste logboek</p>
             {(compact ? operatingLog.slice(0, 3) : operatingLog.slice(0, 6)).map((item) => (
               <div key={item.id} className="mb-2 rounded-md bg-muted/30 p-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -315,12 +317,12 @@ const RuntimePersistencePilot = ({ projectId, compact = false }: RuntimePersiste
                 <p className="mt-1 text-xs text-muted-foreground">{item.summary}</p>
               </div>
             ))}
-            {!operatingLog.length ? <p className="text-xs text-muted-foreground">No Operating Log entries yet.</p> : null}
+            {!operatingLog.length ? <p className="text-xs text-muted-foreground">Nog geen logboekitems.</p> : null}
           </div>
         </div>
 
         {markdownPreview ? (
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
+          <pre className="pb-tile max-h-64 overflow-auto whitespace-pre-wrap p-3 text-xs text-muted-foreground">
             {markdownPreview}
           </pre>
         ) : null}

@@ -23,7 +23,7 @@ const assertHealthyPage = async (page: Page, heading: RegExp) => {
 test("1. opens the project portfolio and reopens persistent project memory", async ({ page }) => {
   test.setTimeout(75_000);
   await page.goto("/projects");
-  await assertHealthyPage(page, /Projectcatalogus/i);
+  await assertHealthyPage(page, /^Projecten$/i);
   await page.goto(`/projects/${projectId}/workspace`);
   await assertHealthyPage(page, workspaceHeading);
   await expect(page.getByRole("button", { name: /WideFrog/i }).first()).toBeVisible();
@@ -34,7 +34,7 @@ test("1. opens the project portfolio and reopens persistent project memory", asy
 
 test("2. capture and review surfaces form one navigable intake journey", async ({ page }) => {
   await page.goto(`/projects/${projectId}/capture`);
-  await assertHealthyPage(page, /Capture Center/i);
+  await assertHealthyPage(page, /^Vastleggen$/i);
   await page.goto(`/projects/${projectId}/review-queue`);
   await assertHealthyPage(page, /Te beoordelen/i);
 });
@@ -55,7 +55,7 @@ test("9. critical route remains operable on a constrained connection", async ({ 
   await page.goto(`/projects/${projectId}/review-queue`);
   await assertHealthyPage(page, /Te beoordelen/i);
   await page.getByText("Proces, bewijs en beheer", { exact: true }).click();
-  await expect(page.getByRole("button", { name: "Zichtbare reviews exporteren" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Zichtbare beoordelingen exporteren" })).toBeEnabled();
 });
 
 test("10. action surfaces expose one primary action while system status stays diagnostic", async ({ page }) => {
@@ -73,7 +73,7 @@ test("10. action surfaces expose one primary action while system status stays di
 });
 
 test("4. context, handoff and session-pack chain renders end to end", async ({ page }) => {
-  for (const [route, heading] of [["context-packs", /Context Packs/i], ["handoffs", /Codex Handoffs/i], ["session-packs", /Session Packs/i]] as const) {
+  for (const [route, heading] of [["context-packs", /^Contextpakketten$/i], ["handoffs", /^Overdrachten$/i], ["session-packs", /^Sessiepakketten$/i]] as const) {
     await page.goto(`/projects/${projectId}/${route}`);
     await assertHealthyPage(page, heading);
   }
@@ -81,7 +81,7 @@ test("4. context, handoff and session-pack chain renders end to end", async ({ p
 
 test("5. execution feedback links back to durable project history", async ({ page }) => {
   await page.goto(`/projects/${projectId}/execution-feedback`);
-  await assertHealthyPage(page, /Execution Feedback/i);
+  await assertHealthyPage(page, /^Uitvoeringsresultaat$/i);
   await page.goto(`/projects/${projectId}/history`);
   await assertHealthyPage(page, activityHeading);
 });
@@ -210,7 +210,7 @@ test("11. development workbench creates an isolated branch, commits a file and o
   await page.getByRole("button", { name: /Werkbranch maken/i }).click();
   await expect(page.getByText("chatgpt/widefrog-work").first()).toBeVisible();
   await page.getByRole("button", { name: /README.md/i }).click();
-  await page.getByRole("textbox", { name: "Repository file content" }).fill("# WideFrog\n\nUpdated.");
+  await page.getByRole("textbox", { name: "Inhoud van repositorybestand" }).fill("# WideFrog\n\nUpdated.");
   await page.getByRole("button", { name: /Bestand committen/i }).click();
   expect(fileSaved).toBe(true);
   await page.getByRole("button", { name: /Actions verifiëren/i }).click();

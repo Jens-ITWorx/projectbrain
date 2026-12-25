@@ -19,7 +19,7 @@ export class RuntimeErrorBoundary extends React.Component<React.PropsWithChildre
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     this.setState({ error, errorInfo });
-    appLogger.error("React runtime render failure", {
+    appLogger.error("Renderfout in React", {
       message: error.message,
       stack: error.stack,
       componentStack: errorInfo.componentStack,
@@ -29,10 +29,10 @@ export class RuntimeErrorBoundary extends React.Component<React.PropsWithChildre
   private getDiagnosticText() {
     const error = this.state.error;
     return [
-      "ProjectBrain frontend runtime failure",
-      error ? `${error.name}: ${error.message}` : "Unknown error",
-      error?.stack ?? "No stack available",
-      this.state.errorInfo?.componentStack ?? "No component stack available",
+      "ProjectBrain-frontendfout",
+      error ? `${error.name}: ${error.message}` : "Onbekende fout",
+      error?.stack ?? "Geen stacktrace beschikbaar",
+      this.state.errorInfo?.componentStack ?? "Geen componentstack beschikbaar",
       `Path: ${window.location.pathname}${window.location.search}`,
       `User agent: ${navigator.userAgent}`,
     ].join("\n\n");
@@ -42,7 +42,7 @@ export class RuntimeErrorBoundary extends React.Component<React.PropsWithChildre
     try {
       await navigator.clipboard.writeText(this.getDiagnosticText());
     } catch (error) {
-      appLogger.warn("Could not copy runtime diagnostics", { error });
+      appLogger.warn("Diagnostiek kopiëren mislukt", { error });
     }
   };
 
@@ -54,11 +54,11 @@ export class RuntimeErrorBoundary extends React.Component<React.PropsWithChildre
     return (
       <main className="min-h-screen bg-slate-950 p-6 text-slate-100">
         <div className="mx-auto flex min-h-[80vh] max-w-3xl items-center justify-center">
-          <Card className="w-full border-red-500/30 bg-slate-900 text-slate-100 shadow-2xl">
+          <Card className="w-full border-destructive/30 bg-slate-900 text-slate-100 shadow-2xl">
             <CardHeader className="space-y-3">
-              <Badge className="w-fit border-red-500/30 bg-red-500/10 text-red-200" variant="outline">
+              <Badge className="w-fit border-destructive/30 bg-destructive/10 text-destructive" variant="outline">
                 <AlertTriangle className="mr-2 h-4 w-4" />
-                Frontend runtime guard
+                Bewaker van de frontend
               </Badge>
               <CardTitle className="text-2xl">ProjectBrain kon deze pagina niet veilig renderen</CardTitle>
               <CardDescription className="text-slate-300">
@@ -66,26 +66,26 @@ export class RuntimeErrorBoundary extends React.Component<React.PropsWithChildre
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="rounded-lg border border-red-500/20 bg-red-950/30 p-4 font-mono text-sm text-red-100">
+              <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 font-mono text-sm text-destructive">
                 {this.state.error.name}: {this.state.error.message}
               </div>
               {this.state.errorInfo?.componentStack ? (
-                <pre className="max-h-56 overflow-auto rounded-lg border border-slate-700 bg-slate-950 p-4 text-xs text-slate-300">
+                <pre className="pb-tile max-h-56 overflow-auto border-slate-700 bg-slate-950 p-4 text-xs text-slate-300">
                   {this.state.errorInfo.componentStack.trim()}
                 </pre>
               ) : null}
               <div className="flex flex-wrap gap-3">
                 <Button onClick={() => window.location.reload()} className="gap-2">
                   <RefreshCcw className="h-4 w-4" />
-                  Reload app
+                  App herladen
                 </Button>
                 <Button variant="outline" onClick={this.copyDiagnostics} className="gap-2">
                   <Clipboard className="h-4 w-4" />
-                  Copy diagnostics
+                  Diagnostiek kopiëren
                 </Button>
                 <Button variant="outline" onClick={() => window.location.assign("/")} className="gap-2">
                   <Home className="h-4 w-4" />
-                  Go to Projects
+                  Naar Projecten
                 </Button>
               </div>
             </CardContent>

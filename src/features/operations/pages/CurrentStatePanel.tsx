@@ -14,12 +14,12 @@ type CurrentStatePanelProps = {
 };
 
 const lineList = (title: string, items: string[] = []) => (
-  <div className="rounded-md border p-3">
-    <p className="text-xs font-semibold uppercase text-muted-foreground">{title}</p>
+  <div className="pb-tile p-3">
+    <p className="text-xs font-semibold text-muted-foreground">{title}</p>
     <div className="mt-2 space-y-1">
       {items.length ? items.map((item) => (
         <p key={item} className="text-sm">- {item}</p>
-      )) : <p className="text-sm text-muted-foreground">No entries.</p>}
+      )) : <p className="text-sm text-muted-foreground">Geen items.</p>}
     </div>
   </div>
 );
@@ -29,7 +29,7 @@ const CurrentStatePanel = ({ report }: CurrentStatePanelProps) => {
   const [showMarkdown, setShowMarkdown] = useState(false);
   const [included, setIncluded] = useState(false);
 
-  const generatedAt = regeneratedAt ?? report?.generatedAt ?? "not generated";
+  const generatedAt = regeneratedAt ?? report?.generatedAt ?? "niet gegenereerd";
   const { captureItems, reviewItems, aiActionRuns, operatingLog, truthItems, handoffBundles, todoItems, projectUpdates, addReviewItem, addOperatingLog } = useOperationRuntime(report?.projectId);
   const unresolvedReviewItems = reviewItems.filter((item) => !item.reviewStatus || item.reviewStatus === "pending");
 
@@ -39,47 +39,47 @@ const CurrentStatePanel = ({ report }: CurrentStatePanelProps) => {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <CardTitle className="flex items-center gap-2">
             <PackageCheck size={18} />
-            Current State Report
+            Rapport Huidige toestand
           </CardTitle>
           <div className="flex flex-wrap gap-2">
             <Badge variant="outline">{generatedAt}</Badge>
-            <Badge variant={included ? "default" : "secondary"}>{included ? "included in context pack" : "not included"}</Badge>
+            <Badge variant={included ? "default" : "secondary"}>{included ? "opgenomen in contextpakket" : "niet opgenomen"}</Badge>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="rounded-md border bg-muted/30 p-3 text-sm">
-          <p className="font-medium">Active context pack</p>
-          <p className="text-muted-foreground">{report?.activeContextPackId ?? "No active context pack linked."}</p>
+        <div className="pb-tile p-3 text-sm">
+          <p className="font-medium">Actief contextpakket</p>
+          <p className="text-muted-foreground">{report?.activeContextPackId ?? "Geen actief contextpakket gekoppeld."}</p>
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8 text-sm">
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Runtime captures</p><p className="text-2xl font-semibold">{captureItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Pending reviews</p><p className="text-2xl font-semibold">{unresolvedReviewItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">AI runs</p><p className="text-2xl font-semibold">{aiActionRuns.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Accepted truth</p><p className="text-2xl font-semibold">{truthItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Handoffs</p><p className="text-2xl font-semibold">{handoffBundles.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Project updates</p><p className="text-2xl font-semibold">{projectUpdates.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Open todos</p><p className="text-2xl font-semibold">{todoItems.filter((item) => item.status !== "done").length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Operating log</p><p className="text-2xl font-semibold">{operatingLog.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Vastleggingen</p><p className="text-2xl font-semibold">{captureItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Openstaande beoordelingen</p><p className="text-2xl font-semibold">{unresolvedReviewItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">AI-uitvoeringen</p><p className="text-2xl font-semibold">{aiActionRuns.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Vastgestelde projectkennis</p><p className="text-2xl font-semibold">{truthItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Overdrachten</p><p className="text-2xl font-semibold">{handoffBundles.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Projectupdates</p><p className="text-2xl font-semibold">{projectUpdates.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Open taken</p><p className="text-2xl font-semibold">{todoItems.filter((item) => item.status !== "done").length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Logboek</p><p className="text-2xl font-semibold">{operatingLog.length}</p></div>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {lineList("What exists", report?.exists)}
-          {lineList("What works", report?.works)}
-          {lineList("What is uncertain", report?.uncertain)}
-          {lineList("What is broken", report?.broken)}
+          {lineList("Wat er is", report?.exists)}
+          {lineList("Wat werkt", report?.works)}
+          {lineList("Wat onzeker is", report?.uncertain)}
+          {lineList("Wat kapot is", report?.broken)}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
-          {lineList("Current risks", report?.currentRisks)}
-          {lineList("Pending review items", report?.pendingReviewItemIds)}
-          {lineList("Local accepted truth", truthItems.slice(0, 8).map((item) => `${item.kind}: ${item.title}`))}
-          {lineList("Runtime handoffs", handoffBundles.slice(0, 8).map((item) => `${item.target}: ${item.title} (${item.qualityScore}% quality)`))}
-          {lineList("Project updates", projectUpdates.slice(0, 8).map((item) => `${item.status}: ${item.targetArea} / ${item.title}`))}
-          {lineList("Open todos", todoItems.filter((item) => item.status !== "done").slice(0, 8).map((item) => `${item.priority}: ${item.title}`))}
-          {lineList("Recommended next actions", report?.recommendedNextActions)}
+          {lineList("Huidige risico's", report?.currentRisks)}
+          {lineList("Openstaande beoordelingsitems", report?.pendingReviewItemIds)}
+          {lineList("Lokale vastgestelde projectkennis", truthItems.slice(0, 8).map((item) => `${item.kind}: ${item.title}`))}
+          {lineList("Systeemoverdrachten", handoffBundles.slice(0, 8).map((item) => `${item.target}: ${item.title} (${item.qualityScore}% kwaliteit)`))}
+          {lineList("Projectupdates", projectUpdates.slice(0, 8).map((item) => `${item.status}: ${item.targetArea} / ${item.title}`))}
+          {lineList("Open taken", todoItems.filter((item) => item.status !== "done").slice(0, 8).map((item) => `${item.priority}: ${item.title}`))}
+          {lineList("Aanbevolen vervolgacties", report?.recommendedNextActions)}
         </div>
         {showMarkdown ? (
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">Markdown export preview</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Voorbeeld van markdown-export</p>
             <pre className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">{`# Current State
 
 Generated: ${generatedAt}
@@ -109,36 +109,36 @@ ${todoItems.filter((item) => item.status !== "done").map((item) => `- [${item.pr
               setRegeneratedAt(timestamp);
               const reviewItem = addReviewItem({
                 type: "documentation update",
-                title: "Review regenerated Current State Report",
-                description: "A regenerated Current State Report should be reviewed before it becomes approved project documentation.",
+                title: "Beoordeel opnieuw gegenereerd rapport Huidige toestand",
+                description: "Een opnieuw gegenereerd rapport Huidige toestand moet worden beoordeeld voordat het goedgekeurde projectdocumentatie wordt.",
                 source: "current-state-report",
                 priority: "important",
                 confidence: 82,
                 evidenceStrength: "medium",
-                suggestedAction: "Review the regenerated report, then include approved sections in the active Context Pack.",
+                suggestedAction: "Beoordeel het opnieuw gegenereerde rapport en neem goedgekeurde delen op in het actieve contextpakket.",
               });
               addOperatingLog(
-                "Current State regenerated",
-                `Current State Report regenerated at ${timestamp} and queued for review.`,
+                "Huidige toestand opnieuw gegenereerd",
+                `Rapport Huidige toestand opnieuw gegenereerd op ${timestamp} en klaargezet voor beoordeling.`,
                 reviewItem ? [reviewItem.id] : [],
                 "accepted AI suggestion",
               );
-              showSuccess("Current state preview regenerated and queued for Review Queue");
+              showSuccess("Voorbeeld van huidige toestand opnieuw gegenereerd en klaargezet voor Beoordelingen");
             }}
           >
             <RefreshCw size={14} className="mr-2" />
-            Regenerate preview
+            Voorbeeld opnieuw genereren
           </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() => {
               setShowMarkdown((value) => !value);
-              showSuccess("Markdown export preview prepared");
+              showSuccess("Voorbeeld van markdown-export voorbereid");
             }}
           >
             <FileText size={14} className="mr-2" />
-            Export Markdown preview
+            Markdown-voorbeeld exporteren
           </Button>
           <Button
             size="sm"
@@ -146,15 +146,15 @@ ${todoItems.filter((item) => item.status !== "done").map((item) => `- [${item.pr
             onClick={() => {
               setIncluded(true);
               addOperatingLog(
-                "Current State included in Context Pack",
-                "Current State Report inclusion was previewed for the active Context Pack.",
+                "Huidige toestand opgenomen in contextpakket",
+                "Opname van het rapport Huidige toestand in het actieve contextpakket is als voorbeeld getoond.",
                 report?.id ? [report.id] : [],
                 "accepted AI suggestion",
               );
-              showSuccess("Report inclusion preview added to active Context Pack");
+              showSuccess("Voorbeeld van rapportopname toegevoegd aan actief contextpakket");
             }}
           >
-            Include in Context Pack preview
+            Voorbeeld van opname in contextpakket
           </Button>
         </div>
       </CardContent>

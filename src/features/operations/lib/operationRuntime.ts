@@ -628,7 +628,7 @@ export const useOperationRuntime = (projectId: string | undefined) => {
       return {
         ...current,
         todoItems: [...newTodos, ...current.todoItems],
-        operatingLog: [makeLog(projectId, "Review Queue todos created", `${newTodos.length} pending review item(s) became actionable todos.`, newTodos.map((item) => item.id), "accepted AI suggestion"), ...current.operatingLog],
+        operatingLog: [makeLog(projectId, "Review Queue todos created", `${newTodos.length} pending review ${newTodos.length === 1 ? "item" : "items"} became actionable todos.`, newTodos.map((item) => item.id), "accepted AI suggestion"), ...current.operatingLog],
       };
     });
     return createdIds;
@@ -666,7 +666,7 @@ export const useOperationRuntime = (projectId: string | undefined) => {
       return {
         ...current,
         todoItems: [...newTodos, ...current.todoItems],
-        operatingLog: [makeLog(projectId, "Trace gap todos created", `${newTodos.length} runtime trace gap(s) became executable todos.`, newTodos.map((item) => item.id), "accepted AI suggestion"), ...current.operatingLog],
+        operatingLog: [makeLog(projectId, "Trace gap todos created", `${newTodos.length} runtime trace ${newTodos.length === 1 ? "gap" : "gaps"} became executable todos.`, newTodos.map((item) => item.id), "accepted AI suggestion"), ...current.operatingLog],
       };
     });
     return createdIds;
@@ -700,7 +700,7 @@ export const useOperationRuntime = (projectId: string | undefined) => {
       return {
         ...current,
         todoItems: [...newTodos, ...current.todoItems],
-        operatingLog: [makeLog(projectId, "Delivery gate todos created", `${newTodos.length} incomplete delivery gate(s) became executable todos.`, newTodos.map((item) => item.id), "accepted AI suggestion"), ...current.operatingLog],
+        operatingLog: [makeLog(projectId, "Delivery gate todos created", `${newTodos.length} incomplete delivery ${newTodos.length === 1 ? "gate" : "gates"} became executable todos.`, newTodos.map((item) => item.id), "accepted AI suggestion"), ...current.operatingLog],
       };
     });
     return createdIds;
@@ -963,7 +963,7 @@ export const useOperationRuntime = (projectId: string | undefined) => {
         ...current,
         reviewItems: [...newReviews, ...current.reviewItems],
         aiActionRuns: [actionRun, ...current.aiActionRuns].slice(0, 20),
-        operatingLog: [makeLog(projectId, "AI action generated review candidates", `${run.action} produced ${newReviews.length} review item(s).`, [actionRun.id, ...newReviews.map((item) => item.id)], "accepted AI suggestion"), ...current.operatingLog],
+        operatingLog: [makeLog(projectId, "AI action generated review candidates", `${run.action} produced ${newReviews.length} review ${newReviews.length === 1 ? "item" : "items"}.`, [actionRun.id, ...newReviews.map((item) => item.id)], "accepted AI suggestion"), ...current.operatingLog],
       };
     });
     return createdReviewIds;
@@ -1290,7 +1290,7 @@ export const useOperationRuntime = (projectId: string | undefined) => {
       return {
         ...current,
         projectUpdates: [...newUpdates, ...current.projectUpdates],
-        operatingLog: [makeLog(projectId, "Project updates prepared", `${newUpdates.length} accepted truth item(s) became project update candidates.`, newUpdates.map((item) => item.id), "accepted AI suggestion"), ...current.operatingLog],
+        operatingLog: [makeLog(projectId, "Project updates prepared", `${newUpdates.length} accepted truth ${newUpdates.length === 1 ? "item" : "items"} became project update candidates.`, newUpdates.map((item) => item.id), "accepted AI suggestion"), ...current.operatingLog],
       };
     });
     return createdIds;

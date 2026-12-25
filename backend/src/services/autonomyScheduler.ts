@@ -30,28 +30,53 @@ const priorityWeight = (priority: number | undefined) => Math.max(0, Math.min(10
 
 const dependencyIds = (item: AutonomyRoadmapItem) => Array.from(new Set(item.dependsOn ?? []));
 
-export const autonomyItemIsReady = (item: AutonomyRoadmapItem, allItems: AutonomyRoadmapItem[]) =>
-  item.status === "pending"
-  && item.scope !== "future"
-  && item.scope !== "stretch"
-  && !item.waitingExternal
-  && dependencyIds(item).every((dependencyId) => allItems.some((candidate) => candidate.id === dependencyId && candidate.status === "completed"));
+const isSchedulable = (item: AutonomyRoadmapItem) => item.scope !== "future" && item.scope !== "stretch";
 
-export const downstreamCountForAutonomyItem = (item: AutonomyRoadmapItem, allItems: AutonomyRoadmapItem[]) => {
-  const reverse = new Map(allItems
-    .filter((candidate) => candidate.scope !== "future" && candidate.scope !== "stretch" && candidate.status !== "completed")
-    .map((candidate) => [candidate.id, dependencyIds(candidate)]));
-  const seen = new Set<string>();
-  const visit = (id: string) => {
-    for (const [candidateId, dependencies] of reverse) {
-      if (!dependencies.includes(id) || seen.has(candidateId)) continue;
-      seen.add(candidateId);
-      visit(candidateId);
+/**
+ * Precomputed lookups for one ranking pass. Readiness and downstream impact
+ * were recomputed per item by scanning every item (O(n²) and worse for
+ * dependency chains); with the index both are linear in items + dependencies.
+ */
+type ScheduleIndex = { completed: Set<string>; dependents: Map<string, string[]>; downstream: Map<string, number> };
+const buildScheduleIndex = (allItems: AutonomyRoadmapItem[]): ScheduleIndex => {
+  const completed = new Set(allItems.filter((item) => item.status === "completed").map((item) => item.id));
+  const dependents = new Map<string, string[]>();
+  for (const candidate of allItems) {
+    if (!isSchedulable(candidate) || candidate.status === "completed") continue;
+    for (const dependencyId of dependencyIds(candidate)) {
+      const list = dependents.get(dependencyId);
+      if (list) list.push(candidate.id);
+      else dependents.set(dependencyId, [candidate.id]);
     }
-  };
-  visit(item.id);
+  }
+  return { completed, dependents, downstream: new Map() };
+};
+const isReadyIn = (item: AutonomyRoadmapItem, index: ScheduleIndex) =>
+  item.status === "pending"
+  && isSchedulable(item)
+  && !item.waitingExternal
+  && dependencyIds(item).every((dependencyId) => index.completed.has(dependencyId));
+const downstreamCountIn = (item: AutonomyRoadmapItem, index: ScheduleIndex) => {
+  const cached = index.downstream.get(item.id);
+  if (cached !== undefined) return cached;
+  const seen = new Set<string>();
+  const queue = [item.id];
+  while (queue.length) {
+    for (const dependentId of index.dependents.get(queue.pop()!) ?? []) {
+      if (seen.has(dependentId)) continue;
+      seen.add(dependentId);
+      queue.push(dependentId);
+    }
+  }
+  index.downstream.set(item.id, seen.size);
   return seen.size;
 };
+
+export const autonomyItemIsReady = (item: AutonomyRoadmapItem, allItems: AutonomyRoadmapItem[]) =>
+  isReadyIn(item, buildScheduleIndex(allItems));
+
+export const downstreamCountForAutonomyItem = (item: AutonomyRoadmapItem, allItems: AutonomyRoadmapItem[]) =>
+  downstreamCountIn(item, buildScheduleIndex(allItems));
 
 export const conflictKeysForAutonomyItem = (item: AutonomyRoadmapItem) => [
   ...(item.touchedPaths ?? []).map((path) => `path:${path.toLowerCase()}`),
@@ -59,14 +84,13 @@ export const conflictKeysForAutonomyItem = (item: AutonomyRoadmapItem) => [
   ...(item.deliveryId ? [`delivery:${item.deliveryId}`] : []),
 ];
 
-export const scoreAutonomyItem = (
+const scoreWithDownstream = (
   item: AutonomyRoadmapItem,
-  allItems: AutonomyRoadmapItem[],
-  phaseIndex = 0,
-  currentPhaseIndex = phaseIndex,
-  policy: AutonomySchedulingPolicy = "balanced",
+  downstreamCount: number,
+  phaseIndex: number,
+  currentPhaseIndex: number,
+  policy: AutonomySchedulingPolicy,
 ) => {
-  const downstreamCount = downstreamCountForAutonomyItem(item, allItems);
   const releaseBlocker = item.releaseBlocking ? 30 : 0;
   const userAssignment = item.source === "user_assignment" ? 36 : 0;
   const failurePenalty = Math.min(35, item.attempts * 7);
@@ -85,6 +109,33 @@ export const scoreAutonomyItem = (
     - estimatedScopePenalty;
 };
 
+export const scoreAutonomyItem = (
+  item: AutonomyRoadmapItem,
+  allItems: AutonomyRoadmapItem[],
+  phaseIndex = 0,
+  currentPhaseIndex = phaseIndex,
+  policy: AutonomySchedulingPolicy = "balanced",
+) => scoreWithDownstream(item, downstreamCountForAutonomyItem(item, allItems), phaseIndex, currentPhaseIndex, policy);
+
+const candidateFor = (
+  item: AutonomyRoadmapItem,
+  phase: AutonomyRoadmapPhase | undefined,
+  index: ScheduleIndex,
+  phaseIndex: number,
+  currentPhaseIndex: number,
+  policy: AutonomySchedulingPolicy,
+): AutonomyScheduleCandidate => {
+  const downstreamCount = downstreamCountIn(item, index);
+  return {
+    item,
+    phase,
+    phaseIndex,
+    score: scoreWithDownstream(item, downstreamCount, phaseIndex, currentPhaseIndex, policy),
+    downstreamCount,
+    conflictKeys: conflictKeysForAutonomyItem(item),
+  };
+};
+
 const compareAutonomyCandidates = (left: AutonomyScheduleCandidate, right: AutonomyScheduleCandidate) => {
   const leftManual = left.item.manualOrder;
   const rightManual = right.item.manualOrder;
@@ -101,35 +152,29 @@ export const rankAutonomyItems = (
   phaseIndex = 0,
   currentPhaseIndex = phaseIndex,
   policy: AutonomySchedulingPolicy = "balanced",
-): AutonomyScheduleCandidate[] => items
-  .filter((item) => autonomyItemIsReady(item, items))
-  .map((item) => ({
-    item,
-    phase: undefined,
-    phaseIndex,
-    score: scoreAutonomyItem(item, items, phaseIndex, currentPhaseIndex, policy),
-    downstreamCount: downstreamCountForAutonomyItem(item, items),
-    conflictKeys: conflictKeysForAutonomyItem(item),
-  }))
-  .sort(compareAutonomyCandidates);
+): AutonomyScheduleCandidate[] => {
+  const index = buildScheduleIndex(items);
+  return items
+    .filter((item) => isReadyIn(item, index))
+    .map((item) => candidateFor(item, undefined, index, phaseIndex, currentPhaseIndex, policy))
+    .sort(compareAutonomyCandidates);
+};
 
 export const chooseNextAutonomyWork = (
   phases: AutonomyRoadmapPhase[],
   currentPhaseIndex: number,
   policy: AutonomySchedulingPolicy = "balanced",
 ): AutonomyScheduleCandidate | undefined => {
-  const allItems = phases.flatMap((phase) => phase.items);
-  const candidates = phases.flatMap((phase, phaseIndex) => phase.items
-    .filter((item) => autonomyItemIsReady(item, allItems))
-    .map((item) => ({
-      item,
-      phase,
-      phaseIndex,
-      score: scoreAutonomyItem(item, allItems, phaseIndex, currentPhaseIndex, policy),
-      downstreamCount: downstreamCountForAutonomyItem(item, allItems),
-      conflictKeys: conflictKeysForAutonomyItem(item),
-    })));
-  return candidates.sort(compareAutonomyCandidates)[0];
+  const index = buildScheduleIndex(phases.flatMap((phase) => phase.items));
+  let best: AutonomyScheduleCandidate | undefined;
+  phases.forEach((phase, phaseIndex) => {
+    for (const item of phase.items) {
+      if (!isReadyIn(item, index)) continue;
+      const candidate = candidateFor(item, phase, index, phaseIndex, currentPhaseIndex, policy);
+      if (!best || compareAutonomyCandidates(candidate, best) < 0) best = candidate;
+    }
+  });
+  return best;
 };
 
 export const planParallelAutonomyWork = (candidates: AutonomyScheduleCandidate[]) => {

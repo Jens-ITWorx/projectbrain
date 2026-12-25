@@ -1,5 +1,5 @@
 export type ProjectSortMode = "recommended" | "updated" | "health" | "blockers" | "name";
-export type ProjectFilterMode = "all" | "attention" | "working" | "blocked" | "ready";
+export type ProjectFilterMode = "all" | "attention" | "working" | "waiting" | "blocked" | "ready";
 
 export const readProjectListView = (params: URLSearchParams) => {
   const sort = params.get("sort");
@@ -7,7 +7,7 @@ export const readProjectListView = (params: URLSearchParams) => {
   return {
     query: params.get("q") ?? "",
     sort: (["recommended", "updated", "health", "blockers", "name"].includes(sort ?? "") ? sort : "recommended") as ProjectSortMode,
-    filter: (["all", "attention", "working", "blocked", "ready"].includes(filter ?? "") ? filter : "all") as ProjectFilterMode,
+    filter: (["all", "attention", "working", "waiting", "blocked", "ready"].includes(filter ?? "") ? filter : "all") as ProjectFilterMode,
   };
 };
 

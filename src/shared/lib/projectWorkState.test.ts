@@ -163,4 +163,17 @@ describe("canonical project work state", () => {
     expect(state.autoWorking).toBe(false);
     expect(state.kind).toBe("queued");
   });
+
+  it("calls work blocked only when no recovery or execution is going on", () => {
+    const failed = [delivery("stuk", "failed", "2026-09-06T00:00:00.000Z")];
+    expect(resolveProjectWorkState("demo", failed, auto()).kind).toBe("blocked");
+    expect(resolveProjectWorkState("demo", failed, auto({ status: "blocked", blocker: { at: "2026-09-06T00:00:00.000Z", reason: "Test faalde", kind: "retryable" } })).lifecycle).toBe("recovering");
+  });
+
+  it("lets a live lease outrank a plan that only waits for a merge", () => {
+    const lease = { token: "t", kind: "implement" as const, actor: "chatgpt", roadmapId: "r", phaseId: "p", createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 60_000).toISOString() };
+    const waiting = [delivery("pr", "pull_request_open", "2026-09-06T00:00:00.000Z")];
+    expect(resolveProjectWorkState("demo", waiting, auto()).lifecycle).toBe("waiting");
+    expect(resolveProjectWorkState("demo", waiting, auto({ activeLease: lease })).lifecycle).toBe("running");
+  });
 });

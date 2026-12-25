@@ -28,16 +28,16 @@ export const presentAutoRuntimeProject = (project: AutonomyProjectRuntime, confi
     label: "Jouw aandacht", description: summarizeHumanBlocker(project.blockerReason), route: projectRoutePath(project.projectId, "attention"), variant: "destructive" as const,
   };
   if (confirmed) return {
-    label: "Uitvoering bevestigd", description: `${project.pendingWorkCount} werkitem(s) open · ${project.activeWorkKind}. Recente uitvoerder en geldige werkclaim bevestigd.`, route: projectRoutePath(project.projectId, "workspace"), variant: "default" as const,
+    label: "Uitvoering bevestigd", description: `${project.pendingWorkCount} ${project.pendingWorkCount === 1 ? "werkitem" : "werkitems"} open · ${project.activeWorkKind}. Recente uitvoerder en geldige werkclaim bevestigd.`, route: projectRoutePath(project.projectId, "workspace"), variant: "default" as const,
   };
   if (project.blockerKind === "retryable") return {
-    label: "Wacht op herstel", description: project.retryAt && Number.isFinite(Date.parse(project.retryAt)) ? `Retry mogelijk vanaf ${new Date(project.retryAt).toLocaleString("nl-BE")}; uitvoering is nog niet bevestigd.` : "Een technische retry is nodig; uitvoering is nog niet bevestigd.", route: overview, variant: "secondary" as const,
+    label: "Wacht op herstel", description: project.retryAt && Number.isFinite(Date.parse(project.retryAt)) ? `Retry mogelijk vanaf ${new Date(project.retryAt).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}; uitvoering is nog niet bevestigd.` : "Een technische retry is nodig; uitvoering is nog niet bevestigd.", route: overview, variant: "secondary" as const,
   };
   if (project.activeWorkKind) return {
     label: "Werkclaim, niet bevestigd", description: `${project.activeWorkKind} is geregistreerd, maar een actuele uitvoerder met dezelfde geldige werkclaim is niet bevestigd.`, route: overview, variant: "secondary" as const,
   };
   if (project.stalled) return {
-    label: "Voortgang ontbreekt", description: `${project.pendingWorkCount} werkitem(s) open, maar recente executorvoortgang ontbreekt.`, route: overview, variant: "secondary" as const,
+    label: "Voortgang ontbreekt", description: `${project.pendingWorkCount} ${project.pendingWorkCount === 1 ? "werkitem" : "werkitems"} open, maar de uitvoerder meldt geen voortgang.`, route: overview, variant: "secondary" as const,
   };
-  return { label: "In wachtrij", description: `${project.pendingWorkCount} werkitem(s) wachten op een volgende geldige uitvoerder-run.`, route: projectRoutePath(project.projectId, "workspace"), variant: "outline" as const };
+  return { label: "In wachtrij", description: `${project.pendingWorkCount} ${project.pendingWorkCount === 1 ? "werkitem wacht" : "werkitems wachten"} op de volgende uitvoerder.`, route: projectRoutePath(project.projectId, "workspace"), variant: "outline" as const };
 };

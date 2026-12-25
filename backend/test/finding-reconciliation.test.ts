@@ -99,17 +99,24 @@ describe("finding reconciliation lifecycle", () => {
   });
 
   it.each(["failed", "pending", "running", "cancelled"])("never verifies a %s analysis item even with a clean occurrence", async (status) => {
-    mocks.analysisJobItem.findMany.mockResolvedValue([{ status, findingOccurrences: [{ findingId: "finding-legacy", observed: false }] }]);
+    mocks.findingInvestigation.findMany.mockResolvedValue([{ id: "investigation", findingId: "finding-legacy",
+      finding: { owner: "Acme", repository: "Repo", projectId: null, issueLink: null }, deliveryPlan: null }]);
+    mocks.analysisJobItem.findMany.mockResolvedValue([{ status, owner: "Acme", repository: "Repo", findingOccurrences: [{ findingId: "finding-legacy", observed: false }] }]);
     expect(await finalizeFindingVerificationForJob(env, "job")).toEqual([]);
-    expect(mocks.findingInvestigation.findMany).not.toHaveBeenCalled();
     expect(mocks.repositoryFinding.update).not.toHaveBeenCalled();
+  });
+
+  it("ends verification with one query when nothing is being verified", async () => {
+    mocks.findingInvestigation.findMany.mockResolvedValue([]);
+    expect(await finalizeFindingVerificationForJob(env, "job")).toEqual([]);
+    expect(mocks.analysisJobItem.findMany).not.toHaveBeenCalled();
   });
 
   it.each([false, true])("requires an explicit clean occurrence for the exact finding (present: %s)", async (present) => {
     mocks.analysisJobItem.findMany.mockResolvedValue([{ status: "succeeded", owner: "Acme", repository: "Repo",
       findingOccurrences: [{ findingId: present ? "finding-legacy" : "other-finding", observed: false }] }]);
     mocks.findingInvestigation.findMany.mockResolvedValue([{ id: "investigation", findingId: "finding-legacy",
-      finding: { projectId: null, issueLink: null }, deliveryPlan: null }]);
+      finding: { owner: "Acme", repository: "Repo", projectId: null, issueLink: null }, deliveryPlan: null }]);
     mocks.repositoryFinding.update.mockResolvedValue({});
     const result = await finalizeFindingVerificationForJob(env, "job");
     expect(result).toEqual(present ? [{ findingId: "finding-legacy", resolved: true }] : []);

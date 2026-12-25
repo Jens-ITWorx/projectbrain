@@ -100,11 +100,11 @@ export const PortfolioExecutionPulse = () => {
       : runtime?.counts.dependencyBlocked
         ? `${runtime.counts.dependencyBlocked} job(s) wachten op een eerdere stap.`
         : connectedAutoExecutors.length
-          ? `${connectedAutoExecutors.length} Auto-uitvoerder(s) recent gezien · ${runtime?.autonomy.counts.pendingWorkItems ?? 0} open Auto-werkitems`
+          ? `${connectedAutoExecutors.length} ${connectedAutoExecutors.length === 1 ? "Auto-uitvoerder" : "Auto-uitvoerders"} recent gezien · ${runtime?.autonomy.counts.pendingWorkItems ?? 0} open Auto-werkitems`
           : "Er staat geen job klaar om door een runner opgepakt te worden.";
   const executionMismatch = Boolean(runtime && runtime.counts.runnable > 0 && capacity.idle > 0);
 
-  return <Card className={runtime?.availability === "unavailable" || executionMismatch ? "border-amber-300" : "border-primary/25"}>
+  return <Card className={runtime?.availability === "unavailable" || executionMismatch ? "border-warning/30" : "border-primary/25"}>
     <CardHeader className="pb-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -118,23 +118,23 @@ export const PortfolioExecutionPulse = () => {
       </div>
     </CardHeader>
     <CardContent className="space-y-4">
-      {error ? <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Live refresh mislukt. De laatst bekende uitvoeringsstatus blijft zichtbaar. {error}</div> : null}
+      {error ? <div role="alert" className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">Live refresh mislukt. De laatst bekende uitvoeringsstatus blijft zichtbaar. {error}</div> : null}
       {loading && !runtime ? <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 size={15} className="animate-spin" />Runner- en jobstatus laden…</div> : null}
       {runtime ? <>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-lg border bg-background p-3"><strong className="text-2xl">{capacity.online}/{capacity.enabled}</strong><p className="text-xs text-muted-foreground">runners online · {capacity.idle} vrij</p></div>
-          <div className="rounded-lg border border-primary/25 bg-primary/5 p-3"><strong className="text-2xl">{runtime.counts.running}</strong><p className="text-xs text-muted-foreground">jobs nu bezig</p></div>
-          <div className={runtime.counts.runnable ? "rounded-lg border border-amber-300/70 p-3" : "rounded-lg border p-3"}><strong className="text-2xl">{runtime.counts.runnable}</strong><p className="text-xs text-muted-foreground">klaar voor een runner</p></div>
-          <div className="rounded-lg border p-3"><strong className="text-2xl">{runtime.counts.dependencyBlocked}</strong><p className="text-xs text-muted-foreground">wachten op eerdere stap</p></div>
+          <div className="pb-tile p-3"><strong className="text-2xl">{capacity.online}/{capacity.enabled}</strong><p className="text-xs text-muted-foreground">runners online · {capacity.idle} vrij</p></div>
+          <div className="pb-tile p-3"><strong className="text-2xl">{runtime.counts.running}</strong><p className="text-xs text-muted-foreground">jobs nu bezig</p></div>
+          <div className={runtime.counts.runnable ? "rounded-lg border border-warning/30 p-3" : "pb-tile p-3"}><strong className="text-2xl">{runtime.counts.runnable}</strong><p className="text-xs text-muted-foreground">klaar voor een runner</p></div>
+          <div className="pb-tile p-3"><strong className="text-2xl">{runtime.counts.dependencyBlocked}</strong><p className="text-xs text-muted-foreground">wachten op eerdere stap</p></div>
         </div>
 
-        {runtime.warning ? <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><AlertTriangle size={16} className="mt-0.5 shrink-0" /><span>Uitvoeringsmonitoring is {runtime.availability}: {runtime.warning}</span></div> : null}
-        {executionMismatch ? <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50/70 p-3 text-sm text-amber-950"><Clock3 size={16} className="mt-0.5 shrink-0" /><span>{runtime.counts.runnable} job{runtime.counts.runnable === 1 ? " staat" : "s staan"} klaar terwijl {capacity.idle} runner{capacity.idle === 1 ? " vrij is" : "s vrij zijn"}. Een vrije runner kan nog ongeschikte labels of capabilities hebben; ProjectBrain blijft de dispatch volgen.</span></div> : null}
+        {runtime.warning ? <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning"><AlertTriangle size={16} className="mt-0.5 shrink-0" /><span>Uitvoeringsmonitoring is {runtime.availability}: {runtime.warning}</span></div> : null}
+        {executionMismatch ? <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning"><Clock3 size={16} className="mt-0.5 shrink-0" /><span>{runtime.counts.runnable} job{runtime.counts.runnable === 1 ? " staat" : "s staan"} klaar terwijl {capacity.idle} runner{capacity.idle === 1 ? " vrij is" : "s vrij zijn"}. Een vrije runner kan nog ongeschikte labels of capabilities hebben; ProjectBrain blijft de dispatch volgen.</span></div> : null}
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
           <section className="space-y-2" aria-labelledby="portfolio-active-jobs">
             <div className="flex items-center justify-between gap-2"><h3 id="portfolio-active-jobs" className="text-sm font-semibold">Actieve jobs</h3><Badge variant={groups.running.length ? "default" : "outline"}>{groups.running.length}</Badge></div>
-            {groups.running.length ? <RuntimeJobLane state="running" jobs={groups.running} defaultExpanded /> : <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-700" /><div className="min-w-0"><p className="text-sm font-semibold">Geen job actief</p><p className="mt-1 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{runtime.counts.runnable ? `${runtime.counts.runnable} job(s) staan klaar voor dispatch.` : runtime.counts.dependencyBlocked ? "Open werk wacht op een eerdere veilige stap." : "Er staat momenteel geen Gitea Actions-werk in de uitvoeringswachtrij."}</p></div></div>}
+            {groups.running.length ? <RuntimeJobLane state="running" jobs={groups.running} defaultExpanded /> : <div className="pb-tile flex items-start gap-3 p-3"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-info" /><div className="min-w-0"><p className="text-sm font-semibold">Geen job actief</p><p className="mt-1 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{runtime.counts.runnable ? `${runtime.counts.runnable} job(s) staan klaar voor dispatch.` : runtime.counts.dependencyBlocked ? "Open werk wacht op een eerdere veilige stap." : "Er staat momenteel geen Gitea Actions-werk in de uitvoeringswachtrij."}</p></div></div>}
             <RuntimeJobLane state="runnable" jobs={groups.runnable} />
             <RuntimeJobLane state="dependency-blocked" jobs={groups.dependencyBlocked} />
           </section>
@@ -152,7 +152,7 @@ export const PortfolioExecutionPulse = () => {
           </section>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3 md:flex-row md:items-center md:justify-between">
+        <div className="pb-tile flex flex-col gap-3 p-3 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0"><p className="font-semibold">{queuePreviewTitle}</p><p className="mt-1 truncate text-sm text-muted-foreground">{queuePreviewDetail}</p><p className="mt-1 text-xs text-muted-foreground">Gitea kiest welke geschikte job wordt uitgevoerd. Dit overzicht is alleen-lezen en toont de oudste aanmaaktijd eerst.</p></div>
           <Badge variant="secondary">{runtime.availability === "live" ? `Actueel · ${new Date(runtime.generatedAt).toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" })}` : runtime.availability}</Badge>
         </div>

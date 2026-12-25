@@ -40,7 +40,7 @@ export const GuidedWorkSessionCard = ({ project, compact = false, onOpen }: Guid
     setExpanded(true);
     setDone(false);
     setSavedRecord(undefined);
-    showSuccess("Guided work session started.");
+    showSuccess("Begeleide werksessie gestart.");
   };
 
   const completeSession = () => {
@@ -50,34 +50,34 @@ export const GuidedWorkSessionCard = ({ project, compact = false, onOpen }: Guid
     });
     setSavedRecord(record);
     setDone(true);
-    showSuccess(record ? "Guided work session saved to Project History." : "Guided work session marked done.");
+    showSuccess(record ? "Begeleide werksessie opgeslagen in de projectgeschiedenis." : "Begeleide werksessie als klaar gemarkeerd.");
   };
 
   const copySession = async () => {
     const markdown = formatGuidedWorkSessionMarkdown(project, evidence, Array.from(completedIds));
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Guided work session copied.");
+      showSuccess("Begeleide werksessie gekopieerd.");
     } catch {
-      showSuccess("Guided work session prepared; clipboard unavailable.");
+      showSuccess("Begeleide werksessie voorbereid; klembord niet beschikbaar.");
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-sky-500 bg-sky-500/5">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <div className="flex flex-wrap gap-2">
               <Badge className="gap-1.5">
                 <ListChecks size={12} />
-                Guided work session
+                Begeleide werksessie
               </Badge>
-              <Badge variant={started ? "secondary" : "outline"}>{started ? "active" : "not started"}</Badge>
+              <Badge variant={started ? "secondary" : "outline"}>{started ? "active" : "niet gestart"}</Badge>
               <Badge variant={done ? "secondary" : allChecked ? "outline" : "secondary"}>
-                {completedCount}/{session.checklist.length} checked
+                {completedCount}/{session.checklist.length} afgevinkt
               </Badge>
-              {savedRecord ? <Badge variant="secondary">saved to history</Badge> : null}
+              {savedRecord ? <Badge variant="secondary">opgeslagen in geschiedenis</Badge> : null}
             </div>
             <CardTitle className="mt-3">{session.title}</CardTitle>
             <CardDescription className="mt-1 max-w-3xl">{session.objective}</CardDescription>
@@ -85,16 +85,16 @@ export const GuidedWorkSessionCard = ({ project, compact = false, onOpen }: Guid
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             <Button className="gap-2" size="sm" onClick={startSession}>
               <Play size={14} />
-              {started ? "Restart session" : "Start session"}
+              {started ? "Sessie herstarten" : "Sessie starten"}
             </Button>
             <Button className="gap-2" size="sm" variant="outline" onClick={() => onOpen?.(session.route)}>
               <Route size={14} />
-              Open route
+              Route openen
             </Button>
             {compact ? (
               <Button className="gap-2" size="sm" variant="ghost" onClick={() => setExpanded((current) => !current)} aria-expanded={expanded}>
                 {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                {expanded ? "Hide checklist" : "Show checklist"}
+                {expanded ? "Checklist verbergen" : "Checklist tonen"}
               </Button>
             ) : null}
           </div>
@@ -103,7 +103,7 @@ export const GuidedWorkSessionCard = ({ project, compact = false, onOpen }: Guid
       {expanded ? <CardContent className={compact ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]" : "grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]"}>
         <div className="space-y-3">
           {session.checklist.map((item) => (
-            <label key={item.id} className="flex gap-3 rounded-lg border bg-background p-3 text-sm">
+            <label key={item.id} className="pb-tile flex gap-3 p-3 text-sm">
               <Checkbox
                 className="mt-0.5"
                 checked={completedIds.has(item.id)}
@@ -117,42 +117,42 @@ export const GuidedWorkSessionCard = ({ project, compact = false, onOpen }: Guid
           ))}
         </div>
 
-        <div className="space-y-3 rounded-lg border bg-background/70 p-3">
+        <div className="pb-tile space-y-3 p-3">
           <div>
-            <p className="text-sm font-semibold">Evidence note</p>
+            <p className="text-sm font-semibold">Bewijsnotitie</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Capture what changed, what was validated, and what still needs review.
+              Leg vast wat er veranderd is, wat gecontroleerd is en wat nog beoordeling nodig heeft.
             </p>
           </div>
           <Textarea
             value={evidence}
             onChange={(event) => setEvidence(event.target.value)}
             rows={compact ? 4 : 6}
-            placeholder="Example: completed repo intake, generated snapshot, copied validation output, no blockers left."
+            placeholder="Voorbeeld: repository-intake afgerond, momentopname gemaakt, controleresultaat gekopieerd, geen blokkades meer."
           />
-          <div className="rounded-md border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
+          <div className="pb-tile p-3 text-xs leading-5 text-muted-foreground">
             <ShieldCheck size={13} className="mr-1 inline" />
-            Proof to move on: {session.proof}
+            Bewijs om door te gaan: {session.proof}
           </div>
           <div className="flex flex-col gap-2">
             <Button size="sm" variant="outline" className="justify-start gap-2" onClick={copySession}>
               <ClipboardCopy size={14} />
-              Copy session brief
+              Sessiebriefing kopiëren
             </Button>
             <Button
               size="sm"
               className="justify-start gap-2"
-              title="Mark session done and save evidence"
+              title="Sessie als klaar markeren en bewijs opslaan"
               onClick={completeSession}
               disabled={!started || !allChecked || done}
             >
               <CheckCircle2 size={14} />
-              Save to Project History
+              Opslaan in projectgeschiedenis
             </Button>
             {savedRecord ? (
               <Button size="sm" variant="outline" className="justify-start gap-2" onClick={() => onOpen?.(`/projects/${project.id}/history`)}>
                 <Route size={14} />
-                Open saved evidence
+                Opgeslagen bewijs openen
               </Button>
             ) : null}
           </div>

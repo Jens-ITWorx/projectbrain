@@ -1,5 +1,6 @@
 import type { z } from "zod";
 
+export declare const deliveryWorkRank: Readonly<Record<"draft" | "awaiting_approval" | "approved" | "executing" | "validating" | "pull_request_open" | "merged" | "verified" | "released" | "blocked" | "failed" | "cancelled" | "superseded", number>>;
 export type ValidationIssue = { field?: string; message: string; code?: string };
 export type ApiMeta = { requestId: string; timestamp: string };
 export type ApiResponse<T> = { data: T; meta: ApiMeta };

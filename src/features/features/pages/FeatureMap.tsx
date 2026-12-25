@@ -1,5 +1,6 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui";
@@ -85,14 +86,14 @@ const FeatureMap = () => {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Feature Map"
-        subtitle="Workspace-first feature topology with context-ready actions."
+        title="Functiekaart"
+        subtitle="Functietopologie met werkruimte eerst en acties die klaar zijn voor context."
       />
 
       <Card>
         <CardHeader>
-          <CardTitle>Feature Map Controls</CardTitle>
-          <CardDescription>Filters are feature-group aware and trust-aware.</CardDescription>
+          <CardTitle>Besturing van de Functiekaart</CardTitle>
+          <CardDescription>Filters houden rekening met functiegroepen en betrouwbaarheid.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-4">
           <div className="relative">
@@ -100,38 +101,38 @@ const FeatureMap = () => {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search feature name..."
+              placeholder="Functienaam zoeken..."
               className="pl-9"
             />
           </div>
           <select
-            aria-label="Filter features by status"
+            aria-label="Functies filteren op status"
             className="rounded-md border border-input bg-background px-3 py-2 text-sm"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as SectionFilter)}
           >
-            <option value="all">All status</option>
-            <option value="Todo">Todo</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Done">Done</option>
+            <option value="all">Alle statussen</option>
+            <option value="Todo">Te doen</option>
+            <option value="In Progress">Bezig</option>
+            <option value="Done">Klaar</option>
           </select>
           <select
-            aria-label="Filter features by architecture source"
+            aria-label="Functies filteren op architectuurbron"
             className="rounded-md border border-input bg-background px-3 py-2 text-sm"
             value={architectureFirstFilter}
             onChange={(e) => setArchitectureFirstFilter(e.target.value as "all" | "from-architecture")}
           >
-            <option value="all">All features</option>
-            <option value="from-architecture">Discovered from architecture</option>
+            <option value="all">Alle functies</option>
+            <option value="from-architecture">Ontdekt uit architectuur</option>
           </select>
           <select
-            aria-label="Filter features by initiative"
+            aria-label="Functies filteren op opdracht"
             className="rounded-md border border-input bg-background px-3 py-2 text-sm"
             value={initiativeFilter}
             onChange={(e) => setInitiativeFilter(e.target.value as InitiativeFilter)}
           >
-            <option value="all">All initiatives</option>
-            <option value="initiative-linked">Initiative-linked only</option>
+            <option value="all">Alle opdrachten</option>
+            <option value="initiative-linked">Alleen aan opdracht gekoppeld</option>
             {initiatives.map((initiative) => (
               <option key={initiative.id} value={initiative.id}>{initiative.title}</option>
             ))}
@@ -140,13 +141,13 @@ const FeatureMap = () => {
 </Card>
 
       {selectedInitiative ? (
-        <Card className="border-emerald-500/30 bg-emerald-500/5">
+        <Card className="border-info/30 bg-info/10">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
             <div>
-              <p className="font-medium">Filtered by initiative: {selectedInitiative.title}</p>
-              <p className="text-muted-foreground">Materialized review candidates from this roadmap lane appear here after Review Queue acceptance.</p>
+              <p className="font-medium">Gefilterd op opdracht: {selectedInitiative.title}</p>
+              <p className="text-muted-foreground">Gematerialiseerde beoordelingskandidaten uit deze roadmapbaan verschijnen hier na acceptatie in Beoordelingen.</p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/initiatives/${selectedInitiative.id}`)}>Open initiative detail</Button>
+            <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/initiatives/${selectedInitiative.id}`)}>Opdrachtdetail openen</Button>
           </CardContent>
         </Card>
       ) : null}
@@ -154,24 +155,24 @@ const FeatureMap = () => {
       <Card className="border-dashed">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
           <div>
-            <p className="font-medium">Feature data source</p>
+            <p className="font-medium">Gegevensbron van functies</p>
             <p className="text-muted-foreground">
               {projectBrainClientMode === "real"
-                ? "Live data mode loads Feature Map and evidence from the backend."
-                : "Local data mode uses the local fixture-backed ProjectContext data."}
+                ? "De livemodus laadt de Functiekaart en het bewijs uit de backend."
+                : "De lokale modus gebruikt de lokale ProjectContext-testgegevens."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={projectBrainClientMode === "real" ? "default" : "secondary"}>
-              {projectBrainClientMode === "real" ? "Live data" : "Local data"}
+              {projectBrainClientMode === "real" ? "Live gegevens" : "Lokale gegevens"}
             </Badge>
             <Button variant="outline" size="sm" onClick={featureGroupsResource.reload}>
-              <RefreshCw size={14} className="mr-2" /> Reload features
+              <RefreshCw size={14} className="mr-2" /> Functies opnieuw laden
             </Button>
           </div>
           {featureGroupsResource.error && (
             <p className="basis-full text-xs text-destructive">
-              Feature data read failed: {featureGroupsResource.error.message}
+              Functiegegevens lezen mislukt: {featureGroupsResource.error.message}
             </p>
           )}
         </CardContent>
@@ -179,25 +180,25 @@ const FeatureMap = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <Card className="p-4">
-          <p className="text-sm text-muted-foreground">Total groups</p>
+          <p className="text-sm text-muted-foreground">Totaal groepen</p>
           <p className="text-xl font-bold mt-1">{featureGroups.length}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-muted-foreground">Total features</p>
+          <p className="text-sm text-muted-foreground">Totaal functies</p>
           <p className="text-xl font-bold mt-1">{totalFeatureCount}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-muted-foreground">Evidence entries</p>
+          <p className="text-sm text-muted-foreground">Bewijsitems</p>
           <p className="text-xl font-bold mt-1">{linkedEvidenceCount}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-muted-foreground">Initiative-linked</p>
+          <p className="text-sm text-muted-foreground">Aan opdracht gekoppeld</p>
           <p className="text-xl font-bold mt-1">{initiativeLinkedCount}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-sm text-muted-foreground">Architecture run</p>
+          <p className="text-sm text-muted-foreground">Architectuuruitvoering</p>
           <p className="text-xl font-bold mt-1">
-            {architectureModel ? `active` : "missing"}
+            {architectureModel ? "Actief" : "Ontbreekt"}
           </p>
         </Card>
       </div>
@@ -223,7 +224,7 @@ const FeatureMap = () => {
                     <div>
                       <CardTitle className="text-lg">{group.name}</CardTitle>
                       <p className="text-sm text-muted-foreground">
-                        {group.features.length} features
+                        {group.features.length} functies
                       </p>
                     </div>
                   </button>
@@ -233,7 +234,7 @@ const FeatureMap = () => {
                 <CardContent className="pt-0">
                   <div className="grid grid-cols-1 gap-4">
                     {visibleFeatures.length === 0 && (
-                      <p className="text-sm text-muted-foreground">No matching features.</p>
+                      <p className="text-sm text-muted-foreground">Geen overeenkomende functies.</p>
                     )}
                     {visibleFeatures.map((feature) => (
                       <Card key={feature.id} className="hover:shadow-md transition-shadow h-full">
@@ -255,16 +256,16 @@ const FeatureMap = () => {
                           <div className="flex items-center justify-between text-sm">
                             <StatusBadge status={feature.status} />
                             <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-2">
-                              <span>Trust: {feature.trust.approvalState}</span>
+                              <span>Betrouwbaarheid: {valueLabel(feature.trust.approvalState)}</span>
                               <span>•</span>
-                              <span>Confidence: {feature.trust.confidence}%</span>
-                              {feature.initiativeId ? <Badge variant="secondary">Initiative</Badge> : null}
+                              <span>Zekerheid: {feature.trust.confidence}%</span>
+                              {feature.initiativeId ? <Badge variant="secondary">Opdracht</Badge> : null}
                             </div>
                           </div>
                           <div className="flex items-center gap-3 text-xs text-muted-foreground">
                             <Bug size={12} /> {feature.bugs.length} bugs
-                            <CheckSquare size={12} className="ml-2" /> {feature.tasks.length} tasks
-                            <Layers size={12} className="ml-2" /> evidence {feature.codeEvidence.length}
+                            <CheckSquare size={12} className="ml-2" /> {feature.tasks.length} taken
+                            <Layers size={12} className="ml-2" /> bewijs {feature.codeEvidence.length}
                           </div>
                           <div className="flex flex-wrap gap-2">
                             <Button
@@ -272,7 +273,7 @@ const FeatureMap = () => {
                               className="gap-1"
                               onClick={() => navigate(`/projects/${project.id}/features/${feature.id}`)}
                             >
-                              <Link2 size={12} /> Open detail
+                              <Link2 size={12} /> Detail openen
                             </Button>
                             <Button
                               variant="outline"
@@ -284,7 +285,7 @@ const FeatureMap = () => {
                                 )
                               }
                             >
-                              <PlayCircle size={12} /> Open context pack setup
+                              <PlayCircle size={12} /> Contextpakket instellen
                             </Button>
                           </div>
                         </CardContent>

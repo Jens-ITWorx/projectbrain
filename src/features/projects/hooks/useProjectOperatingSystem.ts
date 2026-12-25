@@ -14,7 +14,7 @@ export type ProjectOperatingSystemState = {
   graphUnavailable: boolean;
 };
 
-type OperatingSystemPart = "werkgraph" | "Definition of Done" | "Auto Mode-vooruitblik" | "Project Pulse";
+type OperatingSystemPart = "werkplanning" | "Definition of Done" | "Auto Mode-vooruitblik" | "Project Pulse";
 
 const failureMessage = (failed: OperatingSystemPart[]) =>
   failed.length ? `${failed.join(", ")} ${failed.length === 1 ? "is" : "zijn"} tijdelijk niet beschikbaar.` : undefined;
@@ -49,7 +49,7 @@ export const useProjectOperatingSystem = (projectId?: string): ProjectOperatingS
 
     const [graph, completion, simulation, pulse] = results;
     const failed = ([
-      graph.status === "rejected" ? "werkgraph" : undefined,
+      graph.status === "rejected" ? "werkplanning" : undefined,
       completion.status === "rejected" ? "Definition of Done" : undefined,
       simulation.status === "rejected" ? "Auto Mode-vooruitblik" : undefined,
       pulse.status === "rejected" ? "Project Pulse" : undefined,

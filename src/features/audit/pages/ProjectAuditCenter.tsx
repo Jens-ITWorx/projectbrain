@@ -1,7 +1,9 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { labRoutesAvailable } from "@/shared/lib/labRoutes";
 import { Activity, CheckCircle2, Filter, Gauge, GitBranch, ListChecks, MessageCircleWarning, MessageSquareText, PackageCheck, Search, ShieldAlert, ShieldCheck, Terminal, TerminalSquare, TriangleAlert, Workflow } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,7 +31,7 @@ const statusVariant = (status: ProjectAuditStatus): "default" | "secondary" | "d
   status === "implemented_in_v59" ? "default" : "secondary";
 
 const statusLabel = (status: ProjectAuditStatus) =>
-  status === "implemented_in_v57" ? "implemented in V57" : status === "implemented_in_v58" ? "implemented in V58" : "implemented in V59";
+  status === "implemented_in_v57" ? "doorgevoerd in V57" : status === "implemented_in_v58" ? "doorgevoerd in V58" : "doorgevoerd in V59";
 
 const FindingCard = ({ finding }: { finding: ProjectAuditFinding }) => (
   <Card className="border-primary/30">
@@ -37,26 +39,26 @@ const FindingCard = ({ finding }: { finding: ProjectAuditFinding }) => (
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <CardTitle className="text-base">{finding.id} · {finding.title}</CardTitle>
-          <CardDescription className="mt-1">Rank #{finding.rank} · impact {finding.impactScore}/200 · effort {finding.effort}</CardDescription>
+          <CardDescription className="mt-1">Rang #{finding.rank} · impact {finding.impactScore}/200 · inspanning {finding.effort}</CardDescription>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Badge variant="outline">was {finding.severity}</Badge>
+        <div className="flex flex-wrap gap-2 sm:justify-end">
+          <Badge variant="outline">was {valueLabel(finding.severity)}</Badge>
           <Badge variant="outline">{finding.area}</Badge>
           <Badge variant={statusVariant(finding.status)}>{statusLabel(finding.status)}</Badge>
         </div>
       </div>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
-      <div className="rounded-md border bg-muted/30 p-3">
-        <p className="text-xs font-medium uppercase text-muted-foreground">Problem</p>
+      <div className="pb-tile p-3">
+        <p className="text-xs font-medium text-muted-foreground">Probleem</p>
         <p>{finding.problem}</p>
       </div>
-      <div className="rounded-md border p-3">
-        <p className="text-xs font-medium uppercase text-muted-foreground">Improvement</p>
+      <div className="pb-tile p-3">
+        <p className="text-xs font-medium text-muted-foreground">Verbetering</p>
         <p>{finding.improvement}</p>
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-medium uppercase text-muted-foreground">Acceptance criteria</p>
+        <p className="text-xs font-medium text-muted-foreground">Acceptatiecriteria</p>
         {finding.acceptanceCriteria.map((criteria) => (
           <div key={criteria} className="flex gap-2 text-xs text-muted-foreground">
             <CheckCircle2 size={13} className="mt-0.5 text-primary" />
@@ -151,22 +153,22 @@ const ProjectAuditCenter = () => {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Project Audit Center"
-        subtitle="Completed CSI baseline with searchable evidence, validation gates and historical closure details. This page reports implemented work only; new improvements are made in the product, not parked here as a to-do list."
+        title="Projectaudit"
+        subtitle="Afgeronde CSI-basislijn met doorzoekbaar bewijs, controlepoorten en historische afsluitingsdetails. Deze pagina toont alleen uitgevoerd werk; nieuwe verbeteringen maak je in het product en parkeer je niet hier als takenlijst."
         actions={
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/runtime`)}>
-              <Gauge size={14} className="mr-2" /> Runtime Readiness
+              <Gauge size={14} className="mr-2" /> Systeemgereedheid
             </Button>
           </div>
         }
       />
 
-      <Card className="border-l-4 border-l-violet-500 bg-violet-50/40">
+      <Card className="">
         <CardHeader>
           <CardTitle>{moduleExplanation.title}</CardTitle>
           <CardDescription>
-            Use this when: {moduleExplanation.useWhen} Outputs: {moduleExplanation.outputs} Next step: {moduleExplanation.nextStep}
+            Gebruik dit wanneer {moduleExplanation.useWhen} Resultaat: {moduleExplanation.outputs} Volgende stap: {moduleExplanation.nextStep}
           </CardDescription>
         </CardHeader>
         {buildLoopStatus?.risks.length ? (
@@ -184,26 +186,26 @@ const ProjectAuditCenter = () => {
         ) : null}
       </Card>
 
-      <Card className="border-l-4 border-l-primary bg-primary/5">
+      <Card className="">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Activity size={18} /> RC baseline completion verdict</CardTitle>
-          <CardDescription>The historical CSI queue is closed. New work should now start from live runtime evidence and fresh findings.</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Activity size={18} /> Oordeel over afronding van de RC-basislijn</CardTitle>
+          <CardDescription>De historische CSI-wachtrij is gesloten. Nieuw werk start nu vanuit actueel systeembewijs en nieuwe bevindingen.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-5">
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Findings mapped</p><p className="text-2xl font-semibold">{summary.total}</p></div>
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Implemented</p><p className="text-2xl font-semibold">{summary.implemented}</p><p className="text-xs text-muted-foreground">+{summary.implementedInV59} in V59</p></div>
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Queued</p><p className="text-2xl font-semibold">{summary.queued}</p></div>
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Completion</p><p className="text-2xl font-semibold">{summary.completionPercent}%</p></div>
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">P0/P1 remaining</p><p className="text-2xl font-semibold">{summary.p0p1Remaining}</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Bevindingen in kaart</p><p className="text-2xl font-semibold">{summary.total}</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Uitgevoerd</p><p className="text-2xl font-semibold">{summary.implemented}</p><p className="text-xs text-muted-foreground">+{summary.implementedInV59} in V59</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">In wachtrij</p><p className="text-2xl font-semibold">{summary.queued}</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Voltooiing</p><p className="text-2xl font-semibold">{summary.completionPercent}%</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">P0/P1 resterend</p><p className="text-2xl font-semibold">{summary.p0p1Remaining}</p></div>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted">
             <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${summary.completionPercent}%` }} />
           </div>
           <div className="grid gap-3 md:grid-cols-3 text-sm">
-            <div className="rounded-md border bg-background p-3"><p className="font-medium">What changed</p><p className="text-muted-foreground">The queue is now closed: {summary.implementedInV59} final queued items moved to implemented and the audit script reports a completed baseline.</p></div>
-            <div className="rounded-md border bg-background p-3"><p className="font-medium">Why it matters</p><p className="text-muted-foreground">The Audit Center is now a completed baseline. Future work can start from new findings instead of rediscovering the old queue.</p></div>
-            <div className="rounded-md border bg-background p-3"><p className="font-medium">Boundary</p><p className="text-muted-foreground">Database smoke and runtime validation still need to run locally, but the Audit Center queue itself is no longer open.</p></div>
+            <div className="pb-tile p-3"><p className="font-medium">Wat is er veranderd</p><p className="text-muted-foreground">De wachtrij is nu gesloten: {summary.implementedInV59} laatste items uit de wachtrij zijn uitgevoerd en het auditscript meldt een afgeronde basislijn.</p></div>
+            <div className="pb-tile p-3"><p className="font-medium">Waarom dit telt</p><p className="text-muted-foreground">De Audit is nu een afgeronde basislijn. Toekomstig werk kan starten vanuit nieuwe bevindingen in plaats van de oude wachtrij opnieuw te ontdekken.</p></div>
+            <div className="pb-tile p-3"><p className="font-medium">Grens</p><p className="text-muted-foreground">De databasetest en de controle van het systeem moeten nog lokaal draaien, maar de wachtrij van de Audit zelf staat niet meer open.</p></div>
           </div>
         </CardContent>
       </Card>
@@ -212,35 +214,35 @@ const ProjectAuditCenter = () => {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Filter size={18} /> Audit filters</CardTitle>
-              <CardDescription>Search and slice the 200-item CSI map by area, severity and implementation state.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Filter size={18} /> Auditfilters</CardTitle>
+              <CardDescription>Doorzoek en filter de CSI-kaart met 200 items op gebied, ernst en uitvoeringsstatus.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 md:grid-cols-4">
               <div className="relative md:col-span-2">
                 <Search size={15} className="absolute left-3 top-3 text-muted-foreground" />
-                <Input className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search audit findings..." />
+                <Input className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Auditbevindingen zoeken..." />
               </div>
               <Select value={area} onValueChange={setArea}>
-                <SelectTrigger><SelectValue placeholder="Area" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Gebied" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All areas</SelectItem>
+                  <SelectItem value="all">Alle gebieden</SelectItem>
                   {areas.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={severity} onValueChange={(value) => setSeverity(value as ProjectAuditSeverity | "all")}>
-                <SelectTrigger><SelectValue placeholder="Severity" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Ernst" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All severities</SelectItem>
+                  <SelectItem value="all">Alle ernstniveaus</SelectItem>
                   {(["P0", "P1", "P2", "P3", "P4"] as ProjectAuditSeverity[]).map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={status} onValueChange={(value) => setStatus(value as ProjectAuditStatus | "all")}>
                 <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
-                  <SelectItem value="implemented_in_v57">Implemented in V57</SelectItem>
-                  <SelectItem value="implemented_in_v58">Implemented in V58</SelectItem>
-                  <SelectItem value="implemented_in_v59">Implemented in V59</SelectItem>
+                  <SelectItem value="all">Alle statussen</SelectItem>
+                  <SelectItem value="implemented_in_v57">Uitgevoerd in V57</SelectItem>
+                  <SelectItem value="implemented_in_v58">Uitgevoerd in V58</SelectItem>
+                  <SelectItem value="implemented_in_v59">Uitgevoerd in V59</SelectItem>
                 </SelectContent>
               </Select>
             </CardContent>
@@ -248,11 +250,11 @@ const ProjectAuditCenter = () => {
 
           <Tabs defaultValue="implemented" className="space-y-4">
             <TabsList className="flex flex-wrap h-auto justify-start">
-              <TabsTrigger value="implemented">Implemented</TabsTrigger>
-              <TabsTrigger value="v58">V58 burndown</TabsTrigger>
-              <TabsTrigger value="v59">V59 completion</TabsTrigger>
-              <TabsTrigger value="all">All filtered</TabsTrigger>
-              <TabsTrigger value="critical">Critical completed</TabsTrigger>
+              <TabsTrigger value="implemented">Uitgevoerd</TabsTrigger>
+              <TabsTrigger value="v58">V58-burndown</TabsTrigger>
+              <TabsTrigger value="v59">V59-voltooiing</TabsTrigger>
+              <TabsTrigger value="all">Alles gefilterd</TabsTrigger>
+              <TabsTrigger value="critical">Kritiek afgerond</TabsTrigger>
             </TabsList>
             <TabsContent value="implemented" className="space-y-3">
               {implemented.filter((item) => filtered.includes(item)).map((finding) => <FindingCard key={finding.id} finding={finding} />)}
@@ -275,15 +277,15 @@ const ProjectAuditCenter = () => {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ListChecks size={18} /> Historical closure evidence</CardTitle>
-              <CardDescription>These were formerly high-priority items. They remain here as traceability evidence, not as open critical work.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><ListChecks size={18} /> Historisch afsluitingsbewijs</CardTitle>
+              <CardDescription>Dit waren eerder items met hoge prioriteit. Ze blijven hier als traceerbaar bewijs en zijn geen openstaand kritiek werk.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               {v59Completed.slice(0, 10).map((finding) => (
-                <div key={finding.id} className="rounded-md border p-3">
+                <div key={finding.id} className="pb-tile p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-medium">{finding.id}</p>
-                    <Badge variant="outline">was {finding.severity}</Badge>
+                    <Badge variant="outline">was {valueLabel(finding.severity)}</Badge>
                   </div>
                   <p className="mt-1 text-muted-foreground">{finding.title}</p>
                 </div>
@@ -293,8 +295,8 @@ const ProjectAuditCenter = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ShieldAlert size={18} /> Validation gates</CardTitle>
-              <CardDescription>Run these locally after extracting the current build.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><ShieldAlert size={18} /> Controlepoorten</CardTitle>
+              <CardDescription>Voer deze lokaal uit nadat je de huidige build hebt uitgepakt.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <code className="block rounded bg-muted p-2">pnpm run typecheck</code>
@@ -307,32 +309,32 @@ const ProjectAuditCenter = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Release proof records</CardTitle>
-              <CardDescription>Persisted release evidence from Runtime Readiness and operator smoke runs.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Releasebewijs</CardTitle>
+              <CardDescription>Opgeslagen releasebewijs uit Systeemgereedheid en smoketests door de operator.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Records</p><p className="text-xl font-semibold">{releaseEvidenceRecords.length}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Verified</p><p className="text-xl font-semibold">{verifiedReleaseEvidence}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Smoke proof</p><p className="text-xl font-semibold">{releaseEvidenceHygiene.smokeCount}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Operator proof</p><p className="text-xl font-semibold">{releaseEvidenceHygiene.operatorCount}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Kinds</p><p className="text-xl font-semibold">{releaseEvidenceKinds}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">API</p><p className="text-xl font-semibold">{releaseEvidenceResource.error ? "warn" : "ok"}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Records</p><p className="text-xl font-semibold">{releaseEvidenceRecords.length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Geverifieerd</p><p className="text-xl font-semibold">{verifiedReleaseEvidence}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Smoketestbewijs</p><p className="text-xl font-semibold">{releaseEvidenceHygiene.smokeCount}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Operatorbewijs</p><p className="text-xl font-semibold">{releaseEvidenceHygiene.operatorCount}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Soorten</p><p className="text-xl font-semibold">{releaseEvidenceKinds}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">API</p><p className="text-xl font-semibold">{releaseEvidenceResource.error ? "warn" : "ok"}</p></div>
               </div>
               <p className="text-muted-foreground">
                 {releaseEvidenceRecords.length
-                  ? "Release proof is no longer only a checklist; it is stored as project-owned evidence and appears in Project History."
-                  : "No persisted release proof is visible yet. Capture release evidence from Runtime Readiness after deploy and browser smoke."}
+                  ? "Releasebewijs is niet langer alleen een checklist. Het wordt opgeslagen als projecteigen bewijs en verschijnt in de projectgeschiedenis."
+                  : "Er is nog geen opgeslagen releasebewijs zichtbaar. Leg releasebewijs vast via Systeemgereedheid na de deploy en de browsertest."}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/history`)} disabled={!projectId}>
-                  Open proof timeline
+                  Bewijstijdlijn openen
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/history?proofFilter=release-proof&releaseEvidenceScope=smoke`)} disabled={!projectId}>
-                  Review smoke proof
+                  Smoketestbewijs beoordelen
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/runtime`)} disabled={!projectId}>
-                  Open Runtime proof
+                  Systeembewijs openen
                 </Button>
               </div>
             </CardContent>
@@ -340,166 +342,166 @@ const ProjectAuditCenter = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Terminal size={18} /> Skill coverage</CardTitle>
-              <CardDescription>Current project skills now inform repo readiness, execution handoffs and generated prompts.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Terminal size={18} /> Dekking van profielen</CardTitle>
+              <CardDescription>Huidige projectprofielen bepalen nu de repositorygereedheid, uitvoeringsoverdrachten en gegenereerde prompts.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Active skills</p><p className="text-xl font-semibold">{skillCoverage?.activeCount ?? 0}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Validation commands</p><p className="text-xl font-semibold">{skillCoverage?.validationCommandCount ?? 0}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Actieve profielen</p><p className="text-xl font-semibold">{skillCoverage?.activeCount ?? 0}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Controlecommando's</p><p className="text-xl font-semibold">{skillCoverage?.validationCommandCount ?? 0}</p></div>
               </div>
-              <p className="text-muted-foreground">{skillCoverage?.summary ?? "Open a project to inspect Codex skill coverage."}</p>
+              <p className="text-muted-foreground">{skillCoverage?.summary ?? "Open een project om de dekking van de uitvoeringsprofielen te bekijken."}</p>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/skills`)} disabled={!projectId}>
-                Open Codex Skills
+                Uitvoeringsprofielen openen
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><GitBranch size={18} /> Repository intake coverage</CardTitle>
-              <CardDescription>Imported repository evidence is tracked separately from live filesystem truth.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><GitBranch size={18} /> Dekking van repositoryintake</CardTitle>
+              <CardDescription>Geïmporteerd repositorybewijs wordt los bijgehouden van de actuele toestand van het bestandssysteem.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Active intakes</p><p className="text-xl font-semibold">{activeRepositoryIntakes.length}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Repo gaps</p><p className="text-xl font-semibold">{repositoryIntakeGapCount}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Actieve intakes</p><p className="text-xl font-semibold">{activeRepositoryIntakes.length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Repositoryhiaten</p><p className="text-xl font-semibold">{repositoryIntakeGapCount}</p></div>
               </div>
               <p className="text-muted-foreground">
                 {activeRepositoryIntakes.length
-                  ? "Repo Builder can derive snapshots and gap packages from imported evidence, but those facts still need review before becoming project truth."
-                  : "No existing repository intake has been captured for this project yet."}
+                  ? "De Repositorybouwer kan momentopnamen en hiaatpakketten afleiden uit geïmporteerd bewijs, maar die feiten moeten nog beoordeeld worden voordat ze vastgestelde projectkennis worden."
+                  : "Voor dit project is nog geen bestaande repositoryintake vastgelegd."}
               </p>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/repo-builder#repository-intake`)} disabled={!projectId}>
-                Open repository intake
+                Repositoryintake openen
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><TerminalSquare size={18} /> Codex handoff quality</CardTitle>
-              <CardDescription>Controlled build prompts should include scope, validation, rollback and report format.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><TerminalSquare size={18} /> Kwaliteit van Codex-overdrachten</CardTitle>
+              <CardDescription>Gecontroleerde buildprompts moeten bereik, controle, rollback en rapportformaat bevatten.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Handoffs</p><p className="text-xl font-semibold">{activeHandoffs.length}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Avg score</p><p className="text-xl font-semibold">{handoffAverageScore}%</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">No validation</p><p className="text-xl font-semibold">{handoffsWithoutValidation}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">No rollback / broad</p><p className="text-xl font-semibold">{handoffsWithoutRollback + handoffsWithWideScope}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Overdrachten</p><p className="text-xl font-semibold">{activeHandoffs.length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Gem. score</p><p className="text-xl font-semibold">{handoffAverageScore}%</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Geen controle</p><p className="text-xl font-semibold">{handoffsWithoutValidation}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Geen rollback / te breed</p><p className="text-xl font-semibold">{handoffsWithoutRollback + handoffsWithWideScope}</p></div>
               </div>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/handoffs`)} disabled={!projectId}>
-                Open Codex Handoffs
+                Codex-overdrachten openen
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><ListChecks size={18} /> Handoff review simulation</CardTitle>
-              <CardDescription>Impact reviews are simulated from ProjectBrain context, not live git diffs.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><ListChecks size={18} /> Gesimuleerde beoordeling van overdrachten</CardTitle>
+              <CardDescription>Impactbeoordelingen worden gesimuleerd vanuit de ProjectBrain-context, niet vanuit echte git-diffs.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">No review</p><p className="text-xl font-semibold">{handoffsWithoutReview}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">High risk</p><p className="text-xl font-semibold">{highRiskReviews}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Approved</p><p className="text-xl font-semibold">{approvedReviews}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Validation avg</p><p className="text-xl font-semibold">{averageReviewValidation}%</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Missing validation</p><p className="text-xl font-semibold">{activeHandoffReviews.filter((review) => review.validationCoverage.coverageScore < 70).length}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Missing rollback</p><p className="text-xl font-semibold">{reviewsMissingRollback}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Geen beoordeling</p><p className="text-xl font-semibold">{handoffsWithoutReview}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Hoog risico</p><p className="text-xl font-semibold">{highRiskReviews}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Goedgekeurd</p><p className="text-xl font-semibold">{approvedReviews}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Gem. controle</p><p className="text-xl font-semibold">{averageReviewValidation}%</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Controle ontbreekt</p><p className="text-xl font-semibold">{activeHandoffReviews.filter((review) => review.validationCoverage.coverageScore < 70).length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Rollback ontbreekt</p><p className="text-xl font-semibold">{reviewsMissingRollback}</p></div>
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><PackageCheck size={18} /> Codex session pack readiness</CardTitle>
-              <CardDescription>Session packs are the runnable export boundary between approved handoff review and Codex execution.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><PackageCheck size={18} /> Gereedheid van Codex-sessiepakketten</CardTitle>
+              <CardDescription>Sessiepakketten vormen de uitvoerbare exportgrens tussen de goedgekeurde beoordeling van de overdracht en de uitvoering door Codex.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Session packs</p><p className="text-xl font-semibold">{activeSessionPacks.length}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Avg score</p><p className="text-xl font-semibold">{sessionPackAverageScore}%</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Operator preflight issues</p><p className="text-xl font-semibold">{sessionPacksWithOperatorPreflightIssues}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Approved handoffs without pack</p><p className="text-xl font-semibold">{approvedHandoffsWithoutSessionPack}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Pack without approved review</p><p className="text-xl font-semibold">{sessionPacksWithoutApprovedReview}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Missing validation/template</p><p className="text-xl font-semibold">{sessionPacksWithoutValidationPlan + sessionPacksWithoutFeedbackTemplate}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Missing allowed/rollback</p><p className="text-xl font-semibold">{sessionPacksWithoutAllowedFiles + sessionPacksWithoutRollbackPlan}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Warnings</p><p className="text-xl font-semibold">{sessionPackWarnings}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Sessiepakketten</p><p className="text-xl font-semibold">{activeSessionPacks.length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Gem. score</p><p className="text-xl font-semibold">{sessionPackAverageScore}%</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Problemen bij de preflight van de operator</p><p className="text-xl font-semibold">{sessionPacksWithOperatorPreflightIssues}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Goedgekeurde overdrachten zonder pakket</p><p className="text-xl font-semibold">{approvedHandoffsWithoutSessionPack}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Pakket zonder goedgekeurde beoordeling</p><p className="text-xl font-semibold">{sessionPacksWithoutApprovedReview}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Controle of sjabloon ontbreekt</p><p className="text-xl font-semibold">{sessionPacksWithoutValidationPlan + sessionPacksWithoutFeedbackTemplate}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Toegestane bestanden of rollback ontbreken</p><p className="text-xl font-semibold">{sessionPacksWithoutAllowedFiles + sessionPacksWithoutRollbackPlan}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Waarschuwingen</p><p className="text-xl font-semibold">{sessionPackWarnings}</p></div>
               </div>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/session-packs`)} disabled={!projectId}>
-                Open Session Packs
+                Sessiepakketten openen
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><MessageCircleWarning size={18} /> Execution feedback intake</CardTitle>
-              <CardDescription>Feedback is user-provided execution evidence, not live git truth.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><MessageCircleWarning size={18} /> Intake van uitvoeringsresultaat</CardTitle>
+              <CardDescription>Feedback is door de gebruiker aangeleverd uitvoeringsbewijs, geen actuele git-waarheid.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">No feedback</p><p className="text-xl font-semibold">{handoffsWithoutFeedback}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Awaiting review</p><p className="text-xl font-semibold">{feedbackAwaitingReview}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Failed/not-run validation</p><p className="text-xl font-semibold">{failedValidationResults}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Outside scope</p><p className="text-xl font-semibold">{changedFilesOutsideScope}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Open follow-ups</p><p className="text-xl font-semibold">{unresolvedFeedbackFollowUps}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Accepted</p><p className="text-xl font-semibold">{acceptedFeedback}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Geen feedback</p><p className="text-xl font-semibold">{handoffsWithoutFeedback}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Wacht op beoordeling</p><p className="text-xl font-semibold">{feedbackAwaitingReview}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Mislukte of niet uitgevoerde controle</p><p className="text-xl font-semibold">{failedValidationResults}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Buiten bereik</p><p className="text-xl font-semibold">{changedFilesOutsideScope}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Openstaande vervolgacties</p><p className="text-xl font-semibold">{unresolvedFeedbackFollowUps}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Geaccepteerd</p><p className="text-xl font-semibold">{acceptedFeedback}</p></div>
               </div>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/execution-feedback`)} disabled={!projectId}>
-                Open Execution Feedback
+                Uitvoeringsresultaat openen
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><MessageSquareText size={18} /> Browser Bridge control</CardTitle>
-              <CardDescription>No API cost browser sessions must still become review-gated execution feedback.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><MessageSquareText size={18} /> Beheer van Browserkoppeling</CardTitle>
+              <CardDescription>Browsersessies zonder API-kosten moeten nog steeds uitvoeringsresultaat worden dat eerst beoordeeld wordt.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Active sessions</p><p className="text-xl font-semibold">{activeBrowserBridgeSessions.length}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">No feedback</p><p className="text-xl font-semibold">{browserBridgeWithoutFeedback}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Response awaiting feedback</p><p className="text-xl font-semibold">{browserBridgeResponsesAwaitingFeedback}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Feedback awaiting review</p><p className="text-xl font-semibold">{browserBridgeFeedbackAwaitingReview}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Actieve sessies</p><p className="text-xl font-semibold">{activeBrowserBridgeSessions.length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Geen feedback</p><p className="text-xl font-semibold">{browserBridgeWithoutFeedback}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Antwoord wacht op feedback</p><p className="text-xl font-semibold">{browserBridgeResponsesAwaitingFeedback}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Feedback wacht op beoordeling</p><p className="text-xl font-semibold">{browserBridgeFeedbackAwaitingReview}</p></div>
               </div>
               <p className="text-muted-foreground">
-                ProjectBrain only prepares prompts and parses pasted responses. It does not automate login, read browser secrets or accept bridge evidence automatically.
+                ProjectBrain bereidt alleen prompts voor en verwerkt geplakte antwoorden. Het automatiseert geen aanmelding, leest geen browsergeheimen en accepteert geen koppelingsbewijs automatisch.
               </p>
-              <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/browser-bridge`)} disabled={!projectId}>
-                Open Browser Bridge
-              </Button>
+              {labRoutesAvailable ? <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/browser-bridge`)} disabled={!projectId}>
+                Browserkoppeling openen
+              </Button> : null}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Workflow size={18} /> Build Loop cockpit</CardTitle>
-              <CardDescription>Central phase, blockers, skill gaps and next action across the repo-build cycle.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Workflow size={18} /> Cockpit van de Uitvoeringscyclus</CardTitle>
+              <CardDescription>Centrale fase, blokkades, profielhiaten en volgende actie binnen de repositorybuildcyclus.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Current phase</p><p className="text-xl font-semibold">{buildLoopStatus?.phaseLabel ?? "n/a"}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Blockers/risks</p><p className="text-xl font-semibold">{buildLoopStatus?.risks.length ?? 0}</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Readiness</p><p className="text-xl font-semibold">{buildLoopStatus?.readinessScore ?? 0}%</p></div>
-                <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Skill gaps</p><p className="text-xl font-semibold">{buildLoopStatus?.skillCoverage.missingRecommendedSkills.length ?? 0}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Huidige fase</p><p className="text-xl font-semibold">{buildLoopStatus?.phaseLabel ?? "n/a"}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Blokkades en risico's</p><p className="text-xl font-semibold">{buildLoopStatus?.risks.length ?? 0}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Gereedheid</p><p className="text-xl font-semibold">{buildLoopStatus?.readinessScore ?? 0}%</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Profielhiaten</p><p className="text-xl font-semibold">{buildLoopStatus?.skillCoverage.missingRecommendedSkills.length ?? 0}</p></div>
               </div>
-              <p className="text-muted-foreground">{buildLoopStatus?.recommendedAction.reason ?? "Open a project to inspect build-loop status."}</p>
+              <p className="text-muted-foreground">{buildLoopStatus?.recommendedAction.reason ?? "Open een project om de status van de Uitvoeringscyclus te bekijken."}</p>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/build-loop`)} disabled={!projectId}>
-                Open Build Loop
+                Uitvoeringscyclus openen
               </Button>
             </CardContent>
           </Card>
 
-          <Card className="border-amber-500/40 bg-amber-500/10">
+          <Card className="border-warning/30 bg-warning/10">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><TriangleAlert size={18} /> Honest remaining risk</CardTitle>
+              <CardTitle className="flex items-center gap-2"><TriangleAlert size={18} /> Eerlijk resterend risico</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>The historical audit queue is closed. Runtime evidence should now come from live database/backend smoke runs and visible product behaviour.</p>
-              <p>The next truly high-impact technical pass should run against Postgres and create new findings from real runtime evidence.</p>
+              <p>De historische auditwachtrij is gesloten. Systeembewijs moet nu komen uit echte database- en backendtests en zichtbaar productgedrag.</p>
+              <p>De volgende echt impactvolle technische ronde moet draaien tegen Postgres en nieuwe bevindingen opleveren uit echt systeembewijs.</p>
             </CardContent>
           </Card>
         </div>

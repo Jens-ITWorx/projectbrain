@@ -16,12 +16,12 @@ const ArchitectureMap = () => {
   if (!architecture) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Architecture Map" subtitle="Architecture-first discovery output for the selected project." />
+        <PageHeader title="Architectuur" subtitle="Resultaat van de architectuurverkenning voor het gekozen project." />
         <Card>
-          <CardHeader><CardTitle>No architecture model yet</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Nog geen architectuurmodel</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>Run an architecture-first check to seed frontend, backend, services, API, deployment and data layers.</p>
-            <Button size="sm" onClick={() => navigate(`/projects/${projectId}/brainstorm?scope=architecture&mode=structure&title=${encodeURIComponent("Architecture discovery")}&prompt=${encodeURIComponent("Explore the missing architecture model for this project before committing to implementation.")}`)}>Brainstorm architecture</Button>
+            <p>Voer een architectuurcontrole uit om frontend, backend, services, API, deployment en datalagen op te zetten.</p>
+            <Button size="sm" onClick={() => navigate(`/projects/${projectId}/brainstorm?scope=architecture&mode=structure&title=${encodeURIComponent("Architectuurverkenning")}&prompt=${encodeURIComponent("Verken het ontbrekende architectuurmodel van dit project voordat je aan de uitvoering begint.")}`)}>Architectuur brainstormen</Button>
           </CardContent>
         </Card>
       </div>
@@ -31,22 +31,22 @@ const ArchitectureMap = () => {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Architecture Map"
-        subtitle="Architecture-first project model used before feature detection and context-pack generation."
+        title="Architectuur"
+        subtitle="Architectuurmodel van het project dat wordt gebruikt vóór functiedetectie en het maken van contextpakketten."
       />
 
-      <Card className="border-l-4 border-l-primary">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Boxes className="h-5 w-5" /> {architecture.summary}</CardTitle>
-          <CardDescription>Discovery run {architecture.discoveryRunId} - last updated {architecture.lastUpdated}</CardDescription>
+          <CardDescription>Verkenningsuitvoering {architecture.discoveryRunId} - laatst bijgewerkt {architecture.lastUpdated}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {architecture.stack.map((tech) => <Badge key={tech} variant="secondary">{tech}</Badge>)}
           </div>
           {architecture.risks.length > 0 && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-              <div className="mb-2 flex items-center gap-2 font-semibold"><ShieldAlert className="h-4 w-4" /> Architecture risks</div>
+            <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+              <div className="mb-2 flex items-center gap-2 font-semibold"><ShieldAlert className="h-4 w-4" /> Architectuurrisico's</div>
               <ul className="list-disc space-y-1 pl-5">
                 {architecture.risks.map((risk) => <li key={risk}>{risk}</li>)}
               </ul>
@@ -64,7 +64,7 @@ const ArchitectureMap = () => {
             </CardHeader>
             <CardContent className="space-y-3">
               {layer.artifacts.map((artifact) => (
-                <div key={artifact.id} className="rounded-md border p-3">
+                <div key={artifact.id} className="pb-tile p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-medium">{artifact.name}</p>
@@ -72,7 +72,7 @@ const ArchitectureMap = () => {
                     </div>
                     <Badge variant="outline">{artifact.confidence}%</Badge>
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground">Source: {artifact.source} - observed {artifact.lastObservedAt}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">Bron: {artifact.source} - waargenomen {artifact.lastObservedAt}</p>
                 </div>
               ))}
             </CardContent>
@@ -81,21 +81,21 @@ const ArchitectureMap = () => {
       </div>
 
 
-      <Card className="border-l-4 border-l-fuchsia-500 bg-fuchsia-500/5">
+      <Card className="">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><BrainCircuit className="h-5 w-5" /> Architecture Brainstorm CPU</CardTitle>
-          <CardDescription>Stress-test the architecture model before turning recommendations into accepted truth.</CardDescription>
+          <CardTitle className="flex items-center gap-2"><BrainCircuit className="h-5 w-5" /> Architectuurbrainstorm</CardTitle>
+          <CardDescription>Test het architectuurmodel grondig voordat aanbevelingen vastgestelde projectkennis worden.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => navigate(`/projects/${projectId}/brainstorm?scope=architecture&mode=stress-test&title=${encodeURIComponent(architecture.summary)}&prompt=${encodeURIComponent([...architecture.stack, ...architecture.risks, ...architecture.recommendations].join("\n"))}`)}>Stress-test architecture</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/brainstorm?scope=architecture&mode=implementation&title=${encodeURIComponent("Architecture implementation slice")}&prompt=${encodeURIComponent(architecture.recommendations[0] ?? architecture.summary)}`)}>Brainstorm implementation slice</Button>
+          <Button size="sm" onClick={() => navigate(`/projects/${projectId}/brainstorm?scope=architecture&mode=stress-test&title=${encodeURIComponent(architecture.summary)}&prompt=${encodeURIComponent([...architecture.stack, ...architecture.risks, ...architecture.recommendations].join("\n"))}`)}>Architectuur grondig testen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/brainstorm?scope=architecture&mode=implementation&title=${encodeURIComponent("Uitvoeringsdeel van de architectuur")}&prompt=${encodeURIComponent(architecture.recommendations[0] ?? architecture.summary)}`)}>Uitvoeringsdeel brainstormen</Button>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Recommended next architecture actions</CardTitle>
-          <CardDescription>Architecture suggestions are review-gated before becoming project truth.</CardDescription>
+          <CardTitle>Aanbevolen volgende architectuuracties</CardTitle>
+          <CardDescription>Architectuursuggesties moeten eerst beoordeeld worden voordat ze vastgestelde projectkennis worden.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {architecture.recommendations.map((recommendation) => (

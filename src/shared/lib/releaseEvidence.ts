@@ -51,11 +51,11 @@ export const buildReleaseOperatorSmokeEvidencePayload = (
 
   return {
     kind: "browser_audit",
-    title: "Release operator smoke passed",
-    summary: "Release evidence lane click-through and review decision receipt recovery both passed against the deployed ProjectBrain URL.",
+    title: "Smoketest van de releaseoperator geslaagd",
+    summary: "De click-through van de releasebewijsstrook en het herstel van het beslissingsbewijs zijn beide geslaagd op de gedeployde ProjectBrain-URL.",
     status: "verified",
     command,
-    outputText: "Paste the PASS output from pnpm run smoke:release-operator here before saving the release evidence record.",
+    outputText: "Plak hier de PASS-uitvoer van pnpm run smoke:release-operator voordat je het releasebewijs opslaat.",
     route: `${publicBaseUrl}/projects/${projectId}/runtime#release-evidence`,
     source: "release-operator-smoke",
     confidence: 100,
@@ -65,7 +65,7 @@ export const buildReleaseOperatorSmokeEvidencePayload = (
     verifiedBy: "operator",
     metadata: {
       projectId,
-      proofSignals: ["release evidence lane click-through", "review decision receipt recovery"],
+      proofSignals: ["click-through van de releasebewijsstrook", "herstel van het beslissingsbewijs"],
       commandSource: "releaseOperatorSmokeCommand",
     },
   };
@@ -90,85 +90,85 @@ export const formatReleaseEvidenceCurl = (
 export const towerBackupSteps: ReleaseEvidenceStep[] = [
   {
     id: "stop-container",
-    title: "Pause ProjectBrain",
-    description: "Stop the single ProjectBrain container before copying embedded database files.",
+    title: "ProjectBrain pauzeren",
+    description: "Stop de enige ProjectBrain-container voordat je de ingebedde databasebestanden kopieert.",
     command: "docker stop projectbrain",
-    expectedEvidence: "Docker reports the projectbrain container stopped cleanly.",
+    expectedEvidence: "Docker meldt dat de projectbrain-container netjes is gestopt.",
   },
   {
     id: "create-backup",
-    title: "Create appdata backup",
-    description: "Archive persistent ProjectBrain appdata, including the embedded Postgres data directory.",
+    title: "Appdata-back-up maken",
+    description: "Archiveer de blijvende ProjectBrain-appdata, inclusief de ingebedde Postgres-gegevensmap.",
     command: "mkdir -p /mnt/pool/appdata/projectbrain-backups && tar -C /mnt/pool/appdata -czf /mnt/pool/appdata/projectbrain-backups/projectbrain-appdata-$(date +%Y%m%d-%H%M%S).tgz projectbrain",
-    expectedEvidence: "A timestamped archive exists in /mnt/pool/appdata/projectbrain-backups.",
+    expectedEvidence: "Er bestaat een archief met tijdstempel in /mnt/pool/appdata/projectbrain-backups.",
   },
   {
     id: "restart-container",
-    title: "Restart ProjectBrain",
-    description: "Bring the app back after the backup archive is written.",
+    title: "ProjectBrain herstarten",
+    description: "Zet de app terug nadat het back-uparchief is geschreven.",
     command: "docker start projectbrain && docker ps --filter name=projectbrain",
-    expectedEvidence: "The projectbrain container returns to healthy/running state.",
+    expectedEvidence: "De projectbrain-container keert terug naar de status gezond/actief.",
   },
 ];
 
 export const towerRestoreDryRunSteps: ReleaseEvidenceStep[] = [
   {
     id: "inspect-archive",
-    title: "Inspect latest backup",
-    description: "List archive contents before extracting anything.",
+    title: "Laatste back-up inspecteren",
+    description: "Toon de inhoud van het archief voordat je iets uitpakt.",
     command: "tar -tzf /mnt/pool/appdata/projectbrain-backups/<backup-file>.tgz | head",
-    expectedEvidence: "Archive contains the expected projectbrain appdata paths.",
+    expectedEvidence: "Het archief bevat de verwachte projectbrain-appdatapaden.",
   },
   {
     id: "extract-dry-run",
-    title: "Extract to dry-run folder",
-    description: "Restore into a separate folder, never over the live appdata path.",
+    title: "Uitpakken naar een testmap",
+    description: "Herstel naar een aparte map, nooit over het live appdata-pad.",
     command: "rm -rf /mnt/pool/appdata/projectbrain-restore-dry-run && mkdir -p /mnt/pool/appdata/projectbrain-restore-dry-run && tar -xzf /mnt/pool/appdata/projectbrain-backups/<backup-file>.tgz -C /mnt/pool/appdata/projectbrain-restore-dry-run --strip-components=1",
-    expectedEvidence: "Dry-run folder contains restored appdata without touching the live projectbrain folder.",
+    expectedEvidence: "De testmap bevat het herstelde appdata zonder de live projectbrain-map aan te raken.",
   },
   {
     id: "verify-dry-run",
-    title: "Verify restored structure",
-    description: "Check for the persistent database and runtime folders in the restored copy.",
+    title: "Herstelde structuur controleren",
+    description: "Controleer in de herstelde kopie op de blijvende database- en runtimemappen.",
     command: "find /mnt/pool/appdata/projectbrain-restore-dry-run -maxdepth 2 -type d | sort | head -20",
-    expectedEvidence: "The restored structure includes the expected runtime and database directories.",
+    expectedEvidence: "De herstelde structuur bevat de verwachte runtime- en databasemappen.",
   },
 ];
 
 export const releaseEvidenceChecklist: ReleaseEvidenceChecklistItem[] = [
   {
     id: "local-validation",
-    label: "Local validation green",
-    detail: "Typecheck, lint, build, audit:all and backend validation completed after the last code change.",
+    label: "Lokale controle groen",
+    detail: "Typecheck, lint, build, audit:all en backendcontrole zijn voltooid na de laatste codewijziging.",
   },
   {
     id: "tower-rebuild",
-    label: "Tower rebuild completed",
-    detail: "Unraid pulled the intended commit, rebuilt ProjectBrain and restarted the single container.",
+    label: "Tower-rebuild voltooid",
+    detail: "Unraid heeft de beoogde commit opgehaald, ProjectBrain opnieuw gebouwd en de enige container herstart.",
   },
   {
     id: "health-smoke",
-    label: "Health and readiness smoke captured",
-    detail: "Frontend route, /api/health and /api/system/readiness returned expected release signals.",
+    label: "Gezondheids- en gereedheidssmoketest vastgelegd",
+    detail: "De frontendroute, /api/health en /api/system/readiness gaven de verwachte releasesignalen.",
   },
   {
     id: "release-operator-smoke",
-    label: "Release operator smoke captured",
-    detail: "The release evidence lane click-through and review decision receipt recovery browser proofs both passed against the deployed URL.",
+    label: "Smoketest van de releaseoperator vastgelegd",
+    detail: "De browserbewijzen voor de click-through van de releasebewijsstrook en het herstel van het beslissingsbewijs zijn beide geslaagd op de gedeployde URL.",
   },
   {
     id: "backup-created",
-    label: "Backup archive created",
-    detail: "A timestamped appdata backup exists outside the live appdata directory.",
+    label: "Back-uparchief gemaakt",
+    detail: "Er bestaat een appdata-back-up met tijdstempel buiten de live appdata-map.",
   },
   {
     id: "restore-dry-run",
-    label: "Restore dry-run inspected",
-    detail: "Backup archive was extracted to a separate dry-run folder and inspected without touching live data.",
+    label: "Testherstel geïnspecteerd",
+    detail: "Het back-uparchief is uitgepakt in een aparte testmap en geïnspecteerd zonder live gegevens aan te raken.",
   },
   {
     id: "browser-flow",
-    label: "Browser flow checked",
-    detail: "Projects, Workspace, Build Loop, Repo Builder, Session Packs, Handoffs and Feedback were opened after rebuild.",
+    label: "Browserflow gecontroleerd",
+    detail: "Projecten, Werkruimte, Uitvoeringscyclus, Repositorybouwer, sessiepakketten, overdrachten en feedback zijn na de rebuild geopend.",
   },
 ];

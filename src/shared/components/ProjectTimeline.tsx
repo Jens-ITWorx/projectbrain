@@ -12,16 +12,16 @@ const iconByType: Record<string, React.ComponentType<{ size?: number }>> = {
 };
 
 const colorByType: Record<string, string> = {
-  feature: "text-blue-500",
+  feature: "text-info",
   bug: "text-destructive",
-  decision: "text-green-500",
+  decision: "text-info",
   sync: "text-primary",
 };
 
 const bgByType: Record<string, string> = {
-  feature: "bg-blue-50",
+  feature: "bg-info/10",
   bug: "bg-destructive/10",
-  decision: "bg-green-50",
+  decision: "bg-info/10",
   sync: "bg-primary/10",
 };
 
@@ -29,7 +29,7 @@ const ProjectTimeline = () => {
   const { timelineActivities } = useProject();
 
   if (timelineActivities.length === 0) {
-    return <p className="text-xs text-muted-foreground">No recent activity yet.</p>;
+    return <p className="text-xs text-muted-foreground">Nog geen recente activiteit.</p>;
   }
 
   return (

@@ -1,5 +1,7 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Brain, Inbox, Library, Loader2, Send } from "lucide-react";
@@ -51,7 +53,7 @@ const CaptureCenter = () => {
 
   const handleAddCapture = async () => {
     if (!draft.trim()) {
-      showError("Capture needs input first");
+      showError("Vul eerst iets in om vast te leggen");
       return;
     }
 
@@ -65,9 +67,9 @@ const CaptureCenter = () => {
         });
         await realCaptures.reload();
         setDraft("");
-        showSuccess("Capture saved through the live API");
+        showSuccess("Vastlegging opgeslagen via de live API");
       } catch (error) {
-        showError(error instanceof Error ? error.message : "Capture could not be saved.");
+        showError(getUserFacingError(error, "De vastlegging kon niet worden opgeslagen."));
       } finally {
         setBusyId(undefined);
       }
@@ -76,7 +78,7 @@ const CaptureCenter = () => {
 
     addCapture({ type: captureType, content: draft });
     setDraft("");
-    showSuccess("Capture added to persistent local runtime inbox");
+    showSuccess("Vastlegging toegevoegd aan de blijvende lokale inbox");
   };
 
   const action = async (item: typeof projectItems[number], label: string, flowState: (typeof flowStates)[number], classification?: CaptureClassification) => {
@@ -89,9 +91,9 @@ const CaptureCenter = () => {
           await realReviews.reload();
         }
         await realCaptures.reload();
-        showSuccess(`${label} saved through the live API`);
+        showSuccess(`${label} opgeslagen via de live API`);
       } catch (error) {
-        showError(error instanceof Error ? error.message : `${label} could not be saved.`);
+        showError(getUserFacingError(error, `${label} kon niet worden opgeslagen.`));
       } finally {
         setBusyId(undefined);
       }
@@ -101,107 +103,107 @@ const CaptureCenter = () => {
     if (flowState === "classified") classifyCapture(item.id, classification);
     if (flowState === "ignored") ignoreCapture(item.id);
     if (flowState === "sent_to_review") sendCaptureToReview(item.id, classification);
-    showSuccess(`${label} updated the shared local runtime state`);
+    showSuccess(`${label} heeft de gedeelde lokale toestand bijgewerkt`);
   };
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Capture Center"
-        subtitle="Central inbox for raw notes, AI output, build summaries, errors and documentation snippets."
+        title="Vastleggen"
+        subtitle="Centrale inbox voor ruwe notities, AI-uitvoer, buildsamenvattingen, fouten en documentatiefragmenten."
       />
 
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
           <div>
-            <p className="font-semibold">Capture data source</p>
-            <p className="text-muted-foreground">{isRealMode ? "Live data mode creates, classifies and sends captures through the backend." : "Local runtime mode: captures stay in browser storage."}</p>
+            <p className="font-semibold">Gegevensbron voor vastleggen</p>
+            <p className="text-muted-foreground">{isRealMode ? "In live modus worden vastleggingen via de backend gemaakt, ingedeeld en verstuurd." : "Lokale modus: vastleggingen blijven in de opslag van je browser."}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live data" : "Local runtime"}</Badge>
-            <Button size="sm" variant="outline" asChild><Link to={`/projects/${projectId}/source-library`}><Library size={14} className="mr-2" /> Source Library</Link></Button>
-            {isRealMode ? <Button size="sm" variant="outline" onClick={() => realCaptures.reload()}>Reload</Button> : null}
+            <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live gegevens" : "Lokale modus"}</Badge>
+            <Button size="sm" variant="outline" asChild><Link to={`/projects/${projectId}/source-library`}><Library size={14} className="mr-2" /> Bronnen</Link></Button>
+            {isRealMode ? <Button size="sm" variant="outline" onClick={() => realCaptures.reload()}>Opnieuw laden</Button> : null}
           </div>
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-primary">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Inbox size={18} />
-            Capture anything
+            Leg alles vast
           </CardTitle>
-          <CardDescription>Captured input is classified first, then sent to Review Queue before it can become truth.</CardDescription>
+          <CardDescription>Vastgelegde invoer wordt eerst ingedeeld en daarna naar Beoordelingen gestuurd voordat het vastgestelde projectkennis kan worden.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-            {["Raw input", "AI classification preview", "Review candidate"].map((step, index) => (
-              <div key={step} className="rounded-md border bg-muted/30 p-3">
-                <p className="text-xs font-semibold uppercase text-muted-foreground">Step {index + 1}</p>
+            {["Ruwe invoer", "Voorbeeld van AI-indeling", "Kandidaat voor beoordeling"].map((step, index) => (
+              <div key={step} className="pb-tile p-3">
+                <p className="text-xs font-semibold text-muted-foreground">Stap {index + 1}</p>
                 <p>{step}</p>
               </div>
             ))}
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-3">
-            <Label className="sr-only" htmlFor="capture-type">Capture type</Label>
+            <Label className="sr-only" htmlFor="capture-type">Type vastlegging</Label>
             <select
               id="capture-type"
               value={captureType}
               onChange={(event) => setCaptureType(event.target.value)}
               className="h-10 rounded-md border bg-background px-3 text-sm"
-              aria-label="Capture type"
+              aria-label="Type vastlegging"
             >
-              {captureTypes.map((type) => <option key={type}>{type}</option>)}
+              {captureTypes.map((type) => <option key={type} value={type}>{valueLabel(type)}</option>)}
             </select>
             <div>
-              <Label className="sr-only" htmlFor="capture-content">Capture content</Label>
+              <Label className="sr-only" htmlFor="capture-content">Inhoud van vastlegging</Label>
               <Textarea
                 id="capture-content"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Paste a note, build summary, Codex output, error log, docs snippet..."
+                placeholder="Plak een notitie, buildsamenvatting, Codex-uitvoer, foutlog of documentatiefragment..."
                 className="min-h-28"
               />
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+          <div className="pb-tile flex flex-wrap items-center justify-between gap-3 p-3">
             <div>
-              <p className="text-xs uppercase text-muted-foreground">AI classification preview</p>
+              <p className="text-xs text-muted-foreground">Voorbeeld van AI-indeling</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {classifications.map((item) => (
                   <Badge key={item} variant={item === preview.suggestedType ? "default" : "outline"}>{item}</Badge>
                 ))}
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                {preview.confidence}% confidence, {preview.evidenceStrength} evidence. Suggested action: {preview.suggestedAction}.
+                {preview.confidence}% zekerheid, {valueLabel(preview.evidenceStrength)} bewijs. Voorgestelde actie: {preview.suggestedAction}.
               </p>
             </div>
             <Button onClick={handleAddCapture} disabled={busyId === "create" || !draft.trim()}>
               {busyId === "create" ? <Loader2 size={14} className="mr-2 animate-spin" /> : <Send size={14} className="mr-2" />}
-              {busyId === "create" ? "Saving..." : "Add to capture inbox"}
+              {busyId === "create" ? "Opslaan…" : "Toevoegen aan inbox"}
             </Button>
           </div>
         </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Captured</p><p className="text-2xl font-semibold">{projectItems.filter((item) => item.flowState === "captured").length}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Classified</p><p className="text-2xl font-semibold">{projectItems.filter((item) => item.flowState === "classified").length}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Sent to Review</p><p className="text-2xl font-semibold">{linkedReviewCount}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Review Queue</p><p className="text-2xl font-semibold">{isRealMode ? realReviews.data?.length ?? 0 : reviewItems.length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Vastgelegd</p><p className="text-2xl font-semibold">{projectItems.filter((item) => item.flowState === "captured").length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Ingedeeld</p><p className="text-2xl font-semibold">{projectItems.filter((item) => item.flowState === "classified").length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Naar beoordeling gestuurd</p><p className="text-2xl font-semibold">{linkedReviewCount}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Te beoordelen</p><p className="text-2xl font-semibold">{isRealMode ? realReviews.data?.length ?? 0 : reviewItems.length}</p></CardContent></Card>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {isRealMode && realCaptures.isLoading ? <Card className="xl:col-span-2"><CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" />Captures loading...</CardContent></Card> : null}
-        {isRealMode && realCaptures.error ? <Card className="border-destructive xl:col-span-2"><CardContent className="p-6 text-sm text-destructive">Captures could not be loaded: {realCaptures.error.message}</CardContent></Card> : null}
-        {!realCaptures.isLoading && !realCaptures.error && projectItems.length === 0 ? <Card className="xl:col-span-2"><CardContent className="p-6 text-sm text-muted-foreground">No captures yet. Add the first source item above.</CardContent></Card> : null}
+        {isRealMode && realCaptures.isLoading ? <Card className="xl:col-span-2"><CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" />Vastleggingen laden...</CardContent></Card> : null}
+        {isRealMode && realCaptures.error ? <Card className="border-destructive xl:col-span-2"><CardContent className="p-6 text-sm text-destructive">Vastleggingen konden niet worden geladen: {realCaptures.error.message}</CardContent></Card> : null}
+        {!realCaptures.isLoading && !realCaptures.error && projectItems.length === 0 ? <Card className="xl:col-span-2"><CardContent className="p-6 text-sm text-muted-foreground">Nog geen vastleggingen. Voeg hierboven het eerste bronitem toe.</CardContent></Card> : null}
         {projectItems.map((item) => (
           <Card key={item.id}>
             <CardHeader>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <CardTitle className="text-base">{item.title}</CardTitle>
-                  <CardDescription>{item.sourceType} - captured {item.capturedAt}</CardDescription>
+                  <CardDescription>{valueLabel(item.sourceType)} - vastgelegd {item.capturedAt}</CardDescription>
                 </div>
                 <div className="flex flex-col items-end gap-2">
                   <Badge variant="outline">{item.flowState}</Badge>
@@ -211,27 +213,27 @@ const CaptureCenter = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">{item.content}</p>
-              <div className="rounded-md border bg-muted/20 p-3">
+              <div className="pb-tile p-3">
                 <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
                   <Brain size={14} />
-                  What AI thinks
+                  Wat AI denkt
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-sm">
-                  <div><p className="text-xs text-muted-foreground">Suggested type</p><p className="font-medium">{item.aiPreview.suggestedType}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Confidence</p><p className="font-medium">{item.aiPreview.confidence}%</p></div>
-                  <div><p className="text-xs text-muted-foreground">Evidence</p><p className="font-medium">{item.aiPreview.evidenceStrength}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Suggested action</p><p className="font-medium">{item.aiPreview.suggestedAction}</p></div>
+                  <div><p className="text-xs text-muted-foreground">Voorgesteld type</p><p className="font-medium">{item.aiPreview.suggestedType}</p></div>
+                  <div><p className="text-xs text-muted-foreground">Zekerheid</p><p className="font-medium">{item.aiPreview.confidence}%</p></div>
+                  <div><p className="text-xs text-muted-foreground">Bewijs</p><p className="font-medium">{valueLabel(item.aiPreview.evidenceStrength)}</p></div>
+                  <div><p className="text-xs text-muted-foreground">Voorgestelde actie</p><p className="font-medium">{item.aiPreview.suggestedAction}</p></div>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" disabled={busyId === item.id || item.flowState !== "captured"} onClick={() => action(item, "Classify preview", "classified", item.aiPreview.suggestedType)}>
+                <Button size="sm" variant="outline" disabled={busyId === item.id || item.flowState !== "captured"} onClick={() => action(item, "Voorbeeld van indeling", "classified", item.aiPreview.suggestedType)}>
                   {busyId === item.id ? <Loader2 size={14} className="mr-2 animate-spin" /> : null}
-                  {item.flowState === "captured" ? "Classify preview" : "Classified"}
+                  {item.flowState === "captured" ? "Voorbeeld van indeling" : "Ingedeeld"}
                 </Button>
-                <Button size="sm" disabled={busyId === item.id || item.flowState !== "classified"} onClick={() => action(item, "Send to Review Queue", "sent_to_review")}>
-                  {item.flowState === "sent_to_review" ? "Already in Review Queue" : "Send to Review Queue"}
+                <Button size="sm" disabled={busyId === item.id || item.flowState !== "classified"} onClick={() => action(item, "Naar Beoordelingen sturen", "sent_to_review")}>
+                  {item.flowState === "sent_to_review" ? "Al in Beoordelingen" : "Naar Beoordelingen sturen"}
                 </Button>
-                {!isRealMode ? <Button size="sm" variant="outline" disabled={busyId === item.id || item.flowState === "sent_to_review" || item.flowState === "ignored"} onClick={() => action(item, "Ignore", "ignored")}>Ignore</Button> : null}
+                {!isRealMode ? <Button size="sm" variant="outline" disabled={busyId === item.id || item.flowState === "sent_to_review" || item.flowState === "ignored"} onClick={() => action(item, "Ignore", "ignored")}>Negeren</Button> : null}
               </div>
             </CardContent>
           </Card>

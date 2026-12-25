@@ -1,5 +1,7 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ClipboardCopy, ExternalLink, GitBranch, GitMerge, History, Route, ShieldCheck } from "lucide-react";
@@ -180,7 +182,7 @@ const ReviewQueue = () => {
       `# ProjectBrain Review Queue`,
       ``,
       `Project: ${projectId ?? "unknown"}`,
-      `Priority filter: ${priority}`,
+      `Prioriteitsfilter: ${priority}`,
       `Generated: ${new Date().toISOString()}`,
       ``,
       ...items.map((item) => `- [${item.priority}] ${item.title} (${item.type})\n  Source: ${item.source} | Confidence: ${item.confidence}% | Evidence: ${item.evidenceStrength} | Status: ${item.reviewStatus ?? "pending"}\n  ${item.description}`),
@@ -188,9 +190,9 @@ const ReviewQueue = () => {
     setMarkdownPreview(markdown);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Review Queue markdown copied");
+      showSuccess("Markdown van Beoordelingen gekopieerd");
     } catch {
-      showSuccess("Review Queue markdown prepared below");
+      showSuccess("Markdown van Beoordelingen hieronder voorbereid");
     }
   };
 
@@ -199,10 +201,10 @@ const ReviewQueue = () => {
     const markdown = formatReviewDecisionReceiptMarkdown(lastDecisionReceipt);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Review decision receipt copied");
+      showSuccess("Bewijs van beoordelingsbeslissing gekopieerd");
     } catch {
       setMarkdownPreview(markdown);
-      showSuccess("Review decision receipt prepared below");
+      showSuccess("Bewijs van beoordelingsbeslissing hieronder voorbereid");
     }
   };
 
@@ -215,20 +217,20 @@ const ReviewQueue = () => {
     const pending = items.filter((item) => !item.reviewStatus || item.reviewStatus === "pending");
     if (!bulkConfirm) {
       setBulkConfirm(true);
-      showSuccess(`Confirm bulk accept for ${pending.length} visible pending item(s). Click again to apply.`);
+      showSuccess(`Bevestig bulkacceptatie van ${pending.length} zichtbare openstaande ${pending.length === 1 ? "item" : "items"}. Klik opnieuw om toe te passen.`);
       return;
     }
     if (isRealMode && projectId) {
       setActionInFlight(true);
       try {
         await Promise.all(pending.map((item) =>
-          realClient.reviewQueue.acceptReviewItem(projectId, item.id, "Bulk accepted from visible Review Queue selection"),
+          realClient.reviewQueue.acceptReviewItem(projectId, item.id, "In bulk geaccepteerd uit de zichtbare selectie in Beoordelingen"),
         ));
         await realReviews.reload();
         setBulkConfirm(false);
-        showSuccess(`${pending.length} visible review item(s) accepted through the backend`);
+        showSuccess(`${pending.length} zichtbare ${pending.length === 1 ? "beoordelingsitem" : "beoordelingsitems"} geaccepteerd via de backend`);
       } catch (error) {
-        showError(error instanceof Error ? error.message : "The visible reviews could not all be accepted.");
+        showError(getUserFacingError(error, "Niet alle zichtbare beoordelingen konden worden geaccepteerd."));
       } finally {
         setActionInFlight(false);
       }
@@ -236,13 +238,13 @@ const ReviewQueue = () => {
     }
     pending.forEach((item) => {
       if (projectId && (project?.starterReviewItems ?? []).some((starter) => starter.id === item.id)) {
-        decideStarterReviewItem(projectId, item.id, "accepted", "Bulk accepted from visible Review Queue selection");
+        decideStarterReviewItem(projectId, item.id, "accepted", "In bulk geaccepteerd uit de zichtbare selectie in Beoordelingen");
       } else {
-        decideReviewItem(item.id, "accepted", "Bulk accepted from visible Review Queue selection");
+        decideReviewItem(item.id, "accepted", "In bulk geaccepteerd uit de zichtbare selectie in Beoordelingen");
       }
     });
     setBulkConfirm(false);
-    showSuccess(`${pending.length} visible review item(s) accepted in local runtime`);
+    showSuccess(`${pending.length} zichtbare ${pending.length === 1 ? "beoordelingsitem" : "beoordelingsitems"} geaccepteerd in de lokale modus`);
   };
 
   const syncGuidedFollowUpAfterReviewAction = (label: ReviewDecisionReceiptAction, extra: string) => {
@@ -255,11 +257,11 @@ const ReviewQueue = () => {
     if (!closureState) return false;
     const updated = updateGuidedWorkSessionClosure(projectId, selectedGuidedSession.id, {
       closureState,
-      closureNote: `Review Queue ${label.toLowerCase()}${extra}.`,
+      closureNote: `Beoordelingen ${label.toLowerCase()}${extra}.`,
     });
     if (updated) {
       setLastGuidedFollowUpResult(
-        `Guided evidence now ${guidedSessionClosureLabels[closureState].toLowerCase()} from this Review Queue follow-up.`,
+        `Begeleid bewijs is nu ${guidedSessionClosureLabels[closureState].toLowerCase()} vanuit deze opvolging in Beoordelingen.`,
       );
       return true;
     }
@@ -269,15 +271,15 @@ const ReviewQueue = () => {
   const action = async (label: ReviewDecisionReceiptAction) => {
     if (!selectedItem) return;
     if (selectedReviewIsFinal) {
-      showError(`This review already has the final status '${selectedDecisionStatus}'.`);
+      showError(`Deze beoordeling heeft al de definitieve status '${selectedDecisionStatus}'.`);
       return;
     }
     if (label === "Merge" && !mergeTarget.trim()) {
-      showError("Enter the exact ID of an existing project entity before merging.");
+      showError("Geef het exacte ID van een bestaand projectitem op voordat je samenvoegt.");
       return;
     }
     const extra =
-      label === "Edit" ? ` with edited draft: ${draftEdit || selectedItem.description}` :
+      label === "Edit" ? ` met bewerkt concept: ${draftEdit || selectedItem.description}` :
       label === "Merge" ? ` into ${mergeTarget}` :
       label === "Convert" ? ` as ${convertTarget}` :
       "";
@@ -294,7 +296,7 @@ const ReviewQueue = () => {
           const updated = (await realClient.reviewQueue.updateReviewItem(projectId, selectedItem.id, { description: draftEdit.trim() || selectedItem.description })).data;
           response = {
             success: true,
-            message: `Review item '${updated.id}' was edited. It remains pending until a final decision is applied.`,
+            message: `Beoordelingsitem '${updated.id}' is bewerkt. Het blijft openstaan totdat een definitieve beslissing is toegepast.`,
             updatedEntityId: updated.id,
             affectedEntities: [updated.id],
           };
@@ -316,7 +318,7 @@ const ReviewQueue = () => {
         await realReviews.reload();
         showSuccess(response.initiativeSync?.message ?? response.message);
       } catch (error) {
-        showError(error instanceof Error ? error.message : `${label} could not be persisted.`);
+        showError(getUserFacingError(error, `${label} kon niet worden opgeslagen.`));
       } finally {
         setActionInFlight(false);
       }
@@ -343,12 +345,12 @@ const ReviewQueue = () => {
         decisionDetail: extra,
         mode: "local-runtime",
         guidedSession: selectedGuidedSession,
-        backendMessages: syncedGuidedFollowUp ? [`Guided evidence follow-up updated from ${label}.`] : [],
+        backendMessages: syncedGuidedFollowUp ? [`Begeleide bewijsopvolging bijgewerkt vanuit ${label}.`] : [],
       }));
       showSuccess(
         syncedGuidedFollowUp
-          ? `${label} resolved the guided evidence follow-up and updated Project History`
-          : `${label} persisted to the starter project review queue and operating log`,
+          ? `${label} heeft de begeleide bewijsopvolging afgehandeld en de Projectgeschiedenis bijgewerkt`
+          : `${label} opgeslagen in de beoordelingen en het logboek van het startproject`,
       );
       return;
     }
@@ -361,9 +363,9 @@ const ReviewQueue = () => {
       decisionDetail: extra,
       mode: "local-runtime",
       guidedSession: selectedGuidedSession,
-      backendMessages: syncedGuidedFollowUp ? [`Guided evidence follow-up updated from ${label}.`] : [],
+      backendMessages: syncedGuidedFollowUp ? [`Begeleide bewijsopvolging bijgewerkt vanuit ${label}.`] : [],
     }));
-    showSuccess(`${label} persisted to shared local runtime state${["Accept", "Merge", "Convert"].includes(label) ? " and local truth ledger" : ""}`);
+    showSuccess(`${label} opgeslagen in de gedeelde lokale toestand${["Accept", "Merge", "Convert"].includes(label) ? "en het lokale register van projectkennis" : ""}`);
   };
 
   const closeSelectedReviewIntoState = async () => {
@@ -376,15 +378,15 @@ const ReviewQueue = () => {
         const acceptResult = (await realClient.reviewQueue.acceptReviewItem(
           projectId,
           selectedItem.id,
-          "Accepted from RC closure flow before materializing accepted truth.",
+          "Geaccepteerd via de RC-afsluiting voordat de vastgestelde projectkennis wordt vastgelegd.",
         )).data;
         acceptedMessage = acceptResult.message;
       }
 
       const truthResult = (await realClient.runtimePersistence.materializeReviewItemAsTruth(projectId, selectedItem.id)).data;
       const truthId = truthResult.createdEntityId;
-      let updateMessage = "No project update was created.";
-      let applyMessage = "No project update was applied.";
+      let updateMessage = "Er is geen projectupdate gemaakt.";
+      let applyMessage = "Er is geen projectupdate toegepast.";
       let projectUpdateId = "";
       let appliedProjectUpdateId = "";
 
@@ -399,7 +401,7 @@ const ReviewQueue = () => {
         }
       }
 
-      syncGuidedFollowUpAfterReviewAction("Accept", " through live closure");
+      syncGuidedFollowUpAfterReviewAction("Accept", "via live afsluiting");
 
       await realClient.runtimeV7.generateCurrentStateReport(projectId);
       await Promise.all([
@@ -418,7 +420,7 @@ const ReviewQueue = () => {
         projectId,
         item: selectedItem,
         action: "Accept",
-        decisionDetail: "Accepted and closed into backend project state.",
+        decisionDetail: "Geaccepteerd en afgesloten in de projectstatus van de backend.",
         mode: "real-backend",
         guidedSession: selectedGuidedSession,
         backendMessages: [acceptedMessage, truthResult.message, updateMessage, applyMessage].filter(Boolean),
@@ -426,9 +428,9 @@ const ReviewQueue = () => {
         projectUpdateId,
         appliedProjectUpdateId,
       }));
-      showSuccess("Review closed into backend project state.");
+      showSuccess("Beoordeling afgesloten in de projectstatus van de backend.");
     } catch (error) {
-      showError(error instanceof Error ? error.message : "The review could not be closed into project state.");
+      showError(getUserFacingError(error, "De beoordeling kon niet in de projectstatus worden afgesloten."));
     } finally {
       setClosingReview(false);
     }
@@ -461,7 +463,7 @@ const ReviewQueue = () => {
         <div className="space-y-6 border-t p-4">
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={exportVisibleReviews}>
-              <ClipboardCopy size={14} className="mr-2" /> Zichtbare reviews exporteren
+              <ClipboardCopy size={14} className="mr-2" /> Zichtbare beoordelingen exporteren
             </Button>
             <Button size="sm" variant={bulkConfirm ? "destructive" : "outline"} disabled={actionInFlight || pendingItems.length === 0} onClick={acceptVisiblePending}>
               {bulkConfirm ? "Bulkacceptatie bevestigen" : "Zichtbare open items accepteren"}
@@ -469,17 +471,17 @@ const ReviewQueue = () => {
           </div>
 
       {openedFromReviewItemRoute ? (
-        <Card className="border-l-4 border-l-emerald-500 bg-emerald-500/5">
+        <Card className="">
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">Opened from receipt recovery</Badge>
-              <Badge variant="outline">Review item route context</Badge>
+              <Badge variant="secondary">Geopend vanuit herstel van bewijs</Badge>
+              <Badge variant="outline">Routecontext van beoordelingsitem</Badge>
             </div>
             <CardTitle className="mt-3 flex items-center gap-2">
-              <Route size={18} /> Review item recovery context
+              <Route size={18} /> Herstelcontext van beoordelingsitem
             </CardTitle>
             <CardDescription>
-              This Review Queue item was opened from a saved decision receipt. Inspect the current state, proof trail and next safe action before applying another decision.
+              Dit item in Beoordelingen is geopend vanuit een opgeslagen beslissingsbewijs. Bekijk de huidige status, het bewijsspoor en de volgende veilige actie voordat je een nieuwe beslissing toepast.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -493,75 +495,75 @@ const ReviewQueue = () => {
         reviewCount={items.length}
         truthCount={isRealMode ? realTruth.data?.length ?? 0 : truthItems.length}
         currentStateCount={isRealMode ? realCurrentState.data?.length ?? 0 : 0}
-        title="Close evidence into project state"
-        description="Review Queue is the gate: accept imported evidence, materialize truth, apply a project update, and refresh Current State."
+        title="Bewijs afsluiten in projectstatus"
+        description="Beoordelingen is de poort: accepteer geïmporteerd bewijs, leg projectkennis vast, pas een projectupdate toe en vernieuw de Huidige toestand."
       />
 
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
           <div>
-            <p className="font-semibold">Review Queue data source</p>
-            <p className="text-muted-foreground">{isRealMode ? "Live data mode sends review decisions to the backend and reloads the queue." : "Local runtime mode: review decisions stay in browser storage."}</p>
+            <p className="font-semibold">Gegevensbron van Beoordelingen</p>
+            <p className="text-muted-foreground">{isRealMode ? "In live modus worden beoordelingsbeslissingen naar de backend gestuurd en wordt de lijst opnieuw geladen." : "Lokale modus: beoordelingsbeslissingen blijven in de opslag van je browser."}</p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live data" : "Local runtime"}</Badge>
-            {isRealMode ? <Button size="sm" variant="outline" onClick={() => realReviews.reload()}>Reload</Button> : null}
+            <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live gegevens" : "Lokale modus"}</Badge>
+            {isRealMode ? <Button size="sm" variant="outline" onClick={() => realReviews.reload()}>Opnieuw laden</Button> : null}
           </div>
         </CardContent>
       </Card>
 
       {isRealMode && realReviews.isLoading ? (
-        <Card><CardContent className="p-4 text-sm text-muted-foreground">Review Queue loading...</CardContent></Card>
+        <Card><CardContent className="p-4 text-sm text-muted-foreground">Beoordelingen laden...</CardContent></Card>
       ) : null}
       {isRealMode && realReviews.error ? (
-        <Card className="border-destructive"><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-destructive"><span>Review Queue could not be loaded: {realReviews.error.message}</span><Button size="sm" variant="outline" onClick={() => realReviews.reload()}>Try again</Button></CardContent></Card>
+        <Card className="border-destructive"><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-destructive"><span>Beoordelingen konden niet worden geladen: {realReviews.error.message}</span><Button size="sm" variant="outline" onClick={() => realReviews.reload()}>Opnieuw proberen</Button></CardContent></Card>
       ) : null}
 
       {bulkConfirm ? (
-        <Card className="border-l-4 border-l-amber-500 bg-amber-500/5">
+        <Card className="bg-warning/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertTriangle size={18} />
-              Bulk accept confirmation armed
+              Bulkacceptatie wacht op bevestiging
             </CardTitle>
             <CardDescription>
-              Pressing Accept visible pending again will approve every visible pending review item in the current filter.
+              Als je opnieuw op Zichtbare open items accepteren drukt, wordt elk zichtbaar openstaand beoordelingsitem in het huidige filter goedgekeurd.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 text-sm md:grid-cols-3">
-            <div className="rounded-md border bg-background p-3">
-              <p className="text-xs text-muted-foreground">Visible pending</p>
+            <div className="pb-tile p-3">
+              <p className="text-xs text-muted-foreground">Zichtbaar openstaand</p>
               <p className="text-2xl font-semibold">{pendingItems.length}</p>
             </div>
-            <div className="rounded-md border bg-background p-3">
-              <p className="text-xs text-muted-foreground">Persistence mode</p>
-              <p className="font-semibold">{isRealMode ? "backend live data" : "browser-local runtime"}</p>
+            <div className="pb-tile p-3">
+              <p className="text-xs text-muted-foreground">Opslagmodus</p>
+              <p className="font-semibold">{isRealMode ? "live gegevens van de backend" : "lokaal in de browser"}</p>
             </div>
-            <div className="rounded-md border bg-background p-3">
-              <p className="text-xs text-muted-foreground">Safer option</p>
-              <p className="font-semibold">Select one item and review its action impact first.</p>
+            <div className="pb-tile p-3">
+              <p className="text-xs text-muted-foreground">Veiligere optie</p>
+              <p className="font-semibold">Kies één item en bekijk eerst de impact van de actie.</p>
             </div>
           </CardContent>
         </Card>
       ) : null}
 
-      <ReviewApprovalStateGuide title="Approval-state legend" pendingDescription="Draft suggestion. It is not project truth yet." />
+      <ReviewApprovalStateGuide title="Legenda van goedkeuringsstatus" pendingDescription="Conceptsuggestie. Het is nog geen vastgestelde projectkennis." />
 
-      <Card className="border-l-4 border-l-emerald-500">
+      <Card className="">
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <CardTitle>Live review closure</CardTitle>
+              <CardTitle>Live afsluiten van beoordeling</CardTitle>
               <CardDescription>
-                Real-mode bridge: accept the selected review, materialize accepted truth, prepare/apply a project update, then regenerate current state.
+                Koppeling in live modus: accepteer de gekozen beoordeling, leg vastgestelde projectkennis vast, bereid een projectupdate voor of pas die toe en genereer daarna de huidige toestand opnieuw.
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live data" : "Local runtime"}</Badge>
-              {isRealMode ? <Button size="sm" variant="outline" onClick={() => realTruth.reload()}>Reload closure state</Button> : null}
+              <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live gegevens" : "Lokale modus"}</Badge>
+              {isRealMode ? <Button size="sm" variant="outline" onClick={() => realTruth.reload()}>Afsluitstatus opnieuw laden</Button> : null}
               {isRealMode ? (
                 <Button size="sm" disabled={!canCloseSelectedReview || closingReview} onClick={closeSelectedReviewIntoState}>
-                  {closingReview ? "Closing..." : "Accept + close selected review"}
+                  {closingReview ? "Bezig met afsluiten…" : "Gekozen beoordeling accepteren en afsluiten"}
                 </Button>
               ) : null}
             </div>
@@ -570,21 +572,21 @@ const ReviewQueue = () => {
         <CardContent className="space-y-3 text-sm">
           {!isRealMode ? (
             <div className="rounded-lg border border-dashed bg-muted/20 p-4 text-muted-foreground">
-              Local runtime still uses the browser ledger. Switch `VITE_PROJECTBRAIN_CLIENT_MODE=real` to close imported reviews into backend truth and current state.
+              De lokale modus gebruikt nog het register in de browser. Zet VITE_PROJECTBRAIN_CLIENT_MODE=real om geïmporteerde beoordelingen af te sluiten in de projectkennis van de backend en de huidige toestand.
             </div>
           ) : (
             <>
               <div className="grid gap-2 md:grid-cols-4">
-                <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Accepted truth</p><p className="text-2xl font-semibold">{realTruth.data?.length ?? 0}</p></div>
-                <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Project updates</p><p className="text-2xl font-semibold">{realUpdates.data?.length ?? 0}</p></div>
-                <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Operating log</p><p className="text-2xl font-semibold">{realOperatingLog.data?.length ?? 0}</p></div>
-                <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Current state</p><p className="text-2xl font-semibold">{realCurrentState.data?.length ?? 0}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Vastgestelde projectkennis</p><p className="text-2xl font-semibold">{realTruth.data?.length ?? 0}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Projectupdates</p><p className="text-2xl font-semibold">{realUpdates.data?.length ?? 0}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Logboek</p><p className="text-2xl font-semibold">{realOperatingLog.data?.length ?? 0}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Huidige toestand</p><p className="text-2xl font-semibold">{realCurrentState.data?.length ?? 0}</p></div>
               </div>
-              <div className="rounded-lg border bg-muted/20 p-3 text-muted-foreground">
-                Selected review: <span className="font-medium text-foreground">{selectedItem?.title ?? "none"}</span>. This action is explicit reviewer approval; Codex output still enters truth only after review.
+              <div className="pb-tile p-3 text-muted-foreground">
+                Gekozen beoordeling: <span className="font-medium text-foreground">{selectedItem?.title ?? "none"}</span>. Deze actie is een expliciete goedkeuring door de beoordelaar; Codex-uitvoer wordt pas na beoordeling vastgestelde projectkennis.
               </div>
               {lastClosureResult ? (
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-emerald-800">
+                <div className="pb-tile p-3 text-info">
                   {lastClosureResult}
                 </div>
               ) : null}
@@ -594,33 +596,33 @@ const ReviewQueue = () => {
       </Card>
 
       {hiddenSmokeItemCount ? (
-        <Card className="border-dashed bg-muted/20">
+        <Card className="border-dashed bg-transparent shadow-none">
           <CardContent className="flex flex-col gap-2 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-semibold">Release queue is filtered</p>
-              <p className="text-muted-foreground">{hiddenSmokeItemCount} internal verification item(s) hidden from the normal reviewer flow.</p>
+              <p className="font-semibold">Releaselijst is gefilterd</p>
+              <p className="text-muted-foreground">{hiddenSmokeItemCount} interne {hiddenSmokeItemCount === 1 ? "controle-item" : "controle-items"} verborgen voor de normale beoordelingsflow.</p>
             </div>
-            <Badge variant="outline">internal proof preserved</Badge>
+            <Badge variant="outline">intern bewijs bewaard</Badge>
           </CardContent>
         </Card>
       ) : null}
 
       {selectedItem ? (
-        <Card className="border-l-4 border-l-primary bg-primary/5">
+        <Card className="">
           <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-semibold">Current review</p>
+              <p className="text-sm font-semibold">Huidige beoordeling</p>
               <p className="truncate text-sm text-muted-foreground">{selectedItem.title}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Badge variant={itemDecisionStatus(selectedItem) === "pending" ? "outline" : "secondary"}>
-                Current state: {itemDecisionStatus(selectedItem)}
+                Huidige status: {itemDecisionStatus(selectedItem)}
               </Badge>
               <Badge variant={itemDecisionStatus(selectedItem) === "pending" ? "destructive" : "secondary"}>
-                Truth gate: {itemDecisionStatus(selectedItem) === "pending" ? "not truth yet" : "can update truth"}
+                Poort naar projectkennis: {itemDecisionStatus(selectedItem) === "pending" ? "nog geen projectkennis" : "kan projectkennis bijwerken"}
               </Badge>
               <Button size="sm" variant="outline" onClick={() => document.getElementById("review-action-panel")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-                Review action impact
+                Impact van beoordelingsactie
               </Button>
             </div>
           </CardContent>
@@ -628,30 +630,30 @@ const ReviewQueue = () => {
       ) : null}
 
       {latestSavedDecisionReceipt && latestSavedDecisionReceiptHistoryRoute ? (
-        <Card className="border-l-4 border-l-emerald-500 bg-emerald-500/5">
+        <Card className="">
           <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">Last decision saved</Badge>
+                <Badge variant="secondary">Laatste beslissing opgeslagen</Badge>
                 <Badge variant={latestSavedDecisionReceipt.mode === "real-backend" ? "default" : "outline"}>
-                  {latestSavedDecisionReceipt.mode === "real-backend" ? "backend persisted" : "local runtime"}
+                  {latestSavedDecisionReceipt.mode === "real-backend" ? "opgeslagen in backend" : "lokale modus"}
                 </Badge>
                 <Badge variant="outline">{latestSavedDecisionReceipt.statusLabel}</Badge>
               </div>
               <p className="mt-2 truncate text-sm font-semibold">{latestSavedDecisionReceipt.summary}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Recovery point: this Review Queue decision already has a saved receipt, so you can reopen the proof trail or return to the originating review item.
+                Herstelpunt: voor deze beslissing in Beoordelingen is al een bewijs opgeslagen, zodat je het bewijsspoor opnieuw kunt openen of terug kunt naar het oorspronkelijke beoordelingsitem.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Button size="sm" onClick={() => navigate(latestSavedDecisionReceiptHistoryRoute)}>
-                <History size={14} className="mr-2" /> Open saved receipt
+                <History size={14} className="mr-2" /> Opgeslagen bewijs openen
               </Button>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/review-queue?reviewItemId=${encodeURIComponent(latestSavedDecisionReceipt.reviewItemId)}`)}>
-                <Route size={14} className="mr-2" /> Review item
+                <Route size={14} className="mr-2" /> Beoordelingsitem
               </Button>
               <Button size="sm" variant="ghost" onClick={() => navigate(`/projects/${projectId}/workspace`)}>
-                Workspace
+                Werkruimte
               </Button>
             </div>
           </CardContent>
@@ -659,64 +661,64 @@ const ReviewQueue = () => {
       ) : null}
 
       {lastDecisionReceipt ? (
-        <Card className="border-l-4 border-l-emerald-500 bg-emerald-500/5" aria-live="polite">
+        <Card className="" aria-live="polite">
           <CardHeader>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <ShieldCheck size={18} />
-                  Decision receipt
+                  Beslissingsbewijs
                 </CardTitle>
                 <CardDescription>
-                  What changed after the latest Review Queue decision, where the proof lives, and what to do next.
+                  Wat er veranderde na de laatste beslissing in Beoordelingen, waar het bewijs staat en wat je hierna doet.
                 </CardDescription>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Badge variant="secondary">{lastDecisionReceipt.statusLabel}</Badge>
                 <Badge variant={lastDecisionReceipt.mode === "real-backend" ? "default" : "outline"}>
-                  {lastDecisionReceipt.mode === "real-backend" ? "backend persisted" : "local runtime"}
+                  {lastDecisionReceipt.mode === "real-backend" ? "opgeslagen in backend" : "lokale modus"}
                 </Badge>
               </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="grid gap-2 md:grid-cols-3">
-              <div className="rounded-md border bg-background p-3">
-                <p className="text-xs text-muted-foreground">Decision</p>
+              <div className="pb-tile p-3">
+                <p className="text-xs text-muted-foreground">Beslissing</p>
                 <p className="font-semibold">{lastDecisionReceipt.summary}</p>
               </div>
-              <div className="rounded-md border bg-background p-3">
-                <p className="text-xs text-muted-foreground">Confidence</p>
+              <div className="pb-tile p-3">
+                <p className="text-xs text-muted-foreground">Zekerheid</p>
                 <p className="font-semibold">{lastDecisionReceipt.confidenceLabel}</p>
               </div>
-              <div className="rounded-md border bg-background p-3">
-                <p className="text-xs text-muted-foreground">Affected areas</p>
+              <div className="pb-tile p-3">
+                <p className="text-xs text-muted-foreground">Betrokken gebieden</p>
                 <p className="font-semibold">{lastDecisionReceipt.affectedAreas.join(", ")}</p>
               </div>
             </div>
             <div className="grid gap-3 lg:grid-cols-2">
-              <div className="rounded-md border bg-background p-3">
-                <p className="font-medium">What changed</p>
+              <div className="pb-tile p-3">
+                <p className="font-medium">Wat is er veranderd</p>
                 <ul className="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
                   {lastDecisionReceipt.stateDelta.map((item) => <li key={item}>- {item}</li>)}
                 </ul>
               </div>
-              <div className="rounded-md border bg-background p-3">
-                <p className="font-medium">Proof trail</p>
+              <div className="pb-tile p-3">
+                <p className="font-medium">Bewijsspoor</p>
                 <ul className="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
                   {lastDecisionReceipt.proofTrail.map((item) => <li key={item}>- {item}</li>)}
                 </ul>
               </div>
             </div>
-            <div className="rounded-md border bg-background p-3">
-              <p className="font-medium">Next safe action</p>
+            <div className="pb-tile p-3">
+              <p className="font-medium">Volgende veilige actie</p>
               <p className="mt-1 text-muted-foreground">{lastDecisionReceipt.nextStep}</p>
               <p className="mt-2 text-xs text-muted-foreground">{lastDecisionReceipt.riskNote}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {lastDecisionReceiptHistoryRoute ? (
                 <Button size="sm" onClick={() => navigate(lastDecisionReceiptHistoryRoute)}>
-                  <History size={14} className="mr-2" /> Open saved receipt
+                  <History size={14} className="mr-2" /> Opgeslagen bewijs openen
                 </Button>
               ) : null}
               {lastDecisionReceipt.routes.filter((route) => route.route !== lastDecisionReceiptHistoryRoute).map((route) => (
@@ -725,7 +727,7 @@ const ReviewQueue = () => {
                 </Button>
               ))}
               <Button size="sm" variant="outline" onClick={copyDecisionReceipt}>
-                <ClipboardCopy size={14} className="mr-2" /> Copy receipt
+                <ClipboardCopy size={14} className="mr-2" /> Bewijs kopiëren
               </Button>
             </div>
           </CardContent>
@@ -733,16 +735,16 @@ const ReviewQueue = () => {
       ) : null}
 
       {selectedGuidedSession ? (
-        <Card className="border-l-4 border-l-sky-500 bg-sky-500/5">
+        <Card className="">
           <CardHeader>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <History size={18} />
-                  Guided evidence follow-up
+                  Begeleide bewijsopvolging
                 </CardTitle>
                 <CardDescription>
-                  This review item was routed from Project History. Resolve it here, then return to the evidence trail or workspace without losing context.
+                  Dit beoordelingsitem is doorgestuurd vanuit de Projectgeschiedenis. Handel het hier af en ga daarna terug naar het bewijsspoor of de werkruimte zonder context te verliezen.
                 </CardDescription>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -757,93 +759,93 @@ const ReviewQueue = () => {
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="grid gap-2 md:grid-cols-3">
-              <div className="rounded-md border bg-background p-3">
-                <p className="text-xs text-muted-foreground">Source session</p>
+              <div className="pb-tile p-3">
+                <p className="text-xs text-muted-foreground">Bronsessie</p>
                 <p className="truncate font-semibold">{selectedGuidedSession.title}</p>
               </div>
-              <div className="rounded-md border bg-background p-3">
+              <div className="pb-tile p-3">
                 <p className="text-xs text-muted-foreground">Checklist</p>
-                <p className="font-semibold">{selectedGuidedSession.completedChecklistIds.length}/{selectedGuidedSession.checklist.length} completed</p>
+                <p className="font-semibold">{selectedGuidedSession.completedChecklistIds.length}/{selectedGuidedSession.checklist.length} voltooid</p>
               </div>
-              <div className="rounded-md border bg-background p-3">
-                <p className="text-xs text-muted-foreground">Routed at</p>
-                <p className="font-semibold">{selectedGuidedSession.routedAt ? new Date(selectedGuidedSession.routedAt).toLocaleString() : "Not routed yet"}</p>
+              <div className="pb-tile p-3">
+                <p className="text-xs text-muted-foreground">Gerouteerd op</p>
+                <p className="font-semibold">{selectedGuidedSession.routedAt ? new Date(selectedGuidedSession.routedAt).toLocaleString() : "Nog niet gerouteerd"}</p>
               </div>
             </div>
-            <div className="rounded-md border bg-background p-3">
-              <p className="text-xs font-medium text-muted-foreground">Evidence note</p>
+            <div className="pb-tile p-3">
+              <p className="text-xs font-medium text-muted-foreground">Bewijsnotitie</p>
               <p className="mt-1 leading-6">{selectedGuidedSession.evidenceNote}</p>
             </div>
             {selectedGuidedSession.closureNote || selectedGuidedSession.routingNote ? (
-              <div className="rounded-md border bg-background p-3">
-                <p className="text-xs font-medium text-muted-foreground">Closure and routing note</p>
+              <div className="pb-tile p-3">
+                <p className="text-xs font-medium text-muted-foreground">Afsluit- en routeringsnotitie</p>
                 <p className="mt-1 leading-6">{selectedGuidedSession.closureNote || selectedGuidedSession.routingNote}</p>
               </div>
             ) : null}
             {lastGuidedFollowUpResult ? (
-              <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 text-emerald-800">
+              <div className="pb-tile p-3 text-info">
                 {lastGuidedFollowUpResult}
               </div>
             ) : null}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => navigate(guidedSessionHistoryLink(projectId, selectedGuidedSession.id))}>
-                <ExternalLink size={14} className="mr-2" /> Open evidence in History
+                <ExternalLink size={14} className="mr-2" /> Bewijs openen in Geschiedenis
               </Button>
               <Button size="sm" variant="outline" onClick={() => navigate(selectedGuidedSession.route || `/projects/${projectId}/workspace`)}>
-                <Route size={14} className="mr-2" /> Open source route
+                <Route size={14} className="mr-2" /> Bronroute openen
               </Button>
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/workspace`)}>
-                Return to Workspace
+                Terug naar Werkruimte
               </Button>
             </div>
           </CardContent>
         </Card>
       ) : null}
 
-      <Card className="border-l-4 border-l-violet-500 bg-violet-50/40">
+      <Card className="">
         <CardHeader>
           <CardTitle>{moduleExplanation.title}</CardTitle>
           <CardDescription>
-            Use this when: {moduleExplanation.useWhen} Outputs: {moduleExplanation.outputs} Next step: {moduleExplanation.nextStep}
+            Gebruik dit wanneer {moduleExplanation.useWhen} Resultaat: {moduleExplanation.outputs} Volgende stap: {moduleExplanation.nextStep}
           </CardDescription>
         </CardHeader>
       </Card>
 
-      <Card className="border-l-4 border-l-amber-500">
+      <Card className="bg-warning/10">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ShieldCheck size={18} />
-            Review before truth
+            Beoordelen vóór projectkennis
           </CardTitle>
-          <CardDescription>AI output can suggest, but only accepted, edited, merged or converted review items update ProjectBrain.</CardDescription>
+          <CardDescription>AI-uitvoer kan suggesties doen, maar alleen geaccepteerde, bewerkte, samengevoegde of omgezette beoordelingsitems werken ProjectBrain bij.</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-7">
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Pending suggestions</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Openstaande suggesties</p>
             <p className="text-2xl font-semibold">{pendingItems.length}</p>
           </div>
-          <div className="rounded-md border p-3">
+          <div className="pb-tile p-3">
             <p className="text-xs text-muted-foreground">Critical</p>
             <p className="text-2xl font-semibold">{items.filter((item) => item.priority === "critical").length}</p>
           </div>
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Needs verification</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Controle nodig</p>
             <p className="text-2xl font-semibold">{pendingItems.filter((item) => item.verificationState !== "verified").length}</p>
           </div>
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Governance categories</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Beheercategorieën</p>
             <div className="mt-2 flex flex-wrap gap-1">{categories.map((category) => <Badge key={category} variant="secondary">{category}</Badge>)}</div>
           </div>
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Capture links</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Gekoppelde vastleggingen</p>
             <p className="text-2xl font-semibold">{captureItems.filter((item) => item.projectId === projectId && item.flowState === "sent_to_review").length}</p>
           </div>
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Operating log</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Logboek</p>
             <p className="text-2xl font-semibold">{operatingLog.length}</p>
           </div>
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Accepted truth</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Vastgestelde projectkennis</p>
             <p className="text-2xl font-semibold">{truthItems.length}</p>
           </div>
         </CardContent>
@@ -854,7 +856,7 @@ const ReviewQueue = () => {
 
       <div className="order-2 flex h-auto flex-col gap-2 rounded-xl border bg-card p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div>
-          <p className="text-sm font-semibold">Reviewwerk</p>
+          <p className="text-sm font-semibold">Beoordelingswerk</p>
           <p className="text-xs text-muted-foreground">{pendingItems.length} van {items.length} zichtbare items wachten op een beslissing.</p>
         </div>
         <div className="flex max-w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-md bg-muted p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter de reviewlijst op prioriteit">
@@ -874,7 +876,7 @@ const ReviewQueue = () => {
               <CardDescription>Markdownoverzicht van de huidige selectie.</CardDescription>
             </CardHeader>
             <CardContent>
-              <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">{markdownPreview}</pre>
+              <pre className="pb-tile max-h-72 overflow-auto whitespace-pre-wrap p-3 text-xs text-muted-foreground">{markdownPreview}</pre>
             </CardContent>
           </Card>
         </div>
@@ -883,7 +885,7 @@ const ReviewQueue = () => {
       <div className="order-3 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-4">
           {(!isRealMode || (!realReviews.isLoading && !realReviews.error)) && items.length === 0 ? (
-            <Card><CardContent className="p-6 text-sm text-muted-foreground">Geen reviews gevonden. Pas het prioriteitsfilter aan of voeg nieuw bewijs toe via het Capture Center.</CardContent></Card>
+            <Card><CardContent className="p-6 text-sm text-muted-foreground">Geen beoordelingen gevonden. Pas het prioriteitsfilter aan of voeg nieuw bewijs toe via Vastleggen.</CardContent></Card>
           ) : null}
           {items.map((item) => (
             <Card
@@ -906,9 +908,9 @@ const ReviewQueue = () => {
                     <CardTitle className="text-base">{item.title}</CardTitle>
                     <CardDescription>{item.type} · bron: {item.source}</CardDescription>
                   </div>
-                    <div className="flex flex-wrap justify-end gap-2">
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
                       {(item as RuntimeReviewItem & { blueprint?: unknown }).blueprint ? <Badge variant="secondary">Blueprint</Badge> : null}
-                      <Badge variant="outline">{item.confidence}% zeker</Badge>
+                      <Badge variant="outline">{item.confidence}% zekerheid</Badge>
                       <Badge variant={item.priority === "critical" ? "destructive" : "outline"}>{item.priority}</Badge>
                     </div>
                 </div>
@@ -917,20 +919,20 @@ const ReviewQueue = () => {
                 <p className="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <Badge variant={itemDecisionStatus(item) === "pending" ? "default" : "secondary"}>{reviewStatusLabel(itemDecisionStatus(item))}</Badge>
-                  <span>{item.evidenceStrength} bewijs</span>
+                  <span>{valueLabel(item.evidenceStrength)} bewijs</span>
                   <span aria-hidden="true">·</span>
-                  <span>{item.verificationState}</span>
+                  <span>{valueLabel(item.verificationState)}</span>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        <Card className="order-first h-fit border-l-4 border-l-primary lg:order-none lg:sticky lg:top-24">
+        <Card className="order-first h-fit lg:order-none lg:sticky lg:top-24">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <GitMerge size={18} />
-              Reviewbeslissing
+              Beoordelingsbeslissing
             </CardTitle>
             <CardDescription>Controleer het voorstel en pas daarna bewust één beslissing toe.</CardDescription>
           </CardHeader>
@@ -942,13 +944,13 @@ const ReviewQueue = () => {
                   <p className="text-sm text-muted-foreground">{selectedItem.description}</p>
                 </div>
                 {selectedReviewIsFinal ? (
-                  <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
+                  <div className="pb-tile p-3 text-sm">
                     <p className="font-medium">Definitieve beslissing: {reviewStatusLabel(selectedDecisionStatus)}</p>
                     <p className="mt-1 text-muted-foreground">Dit item is alleen-lezen; een definitieve beslissing kan niet worden overschreven.</p>
                   </div>
                 ) : null}
                 {selectedGuidedSession ? (
-                  <div className="rounded-md border border-sky-500/30 bg-sky-500/5 p-3 text-sm">
+                  <div className="pb-tile p-3 text-sm">
                     <p className="font-medium">Bron van begeleid bewijs</p>
                     <p className="mt-1 text-muted-foreground">
                       Vervolg op {selectedGuidedSession.title}. Accepteren, samenvoegen of omzetten neemt het bewijs op; afwijzen bewaart het alleen voor audit.
@@ -977,44 +979,44 @@ const ReviewQueue = () => {
                   />
                 ) : null}
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Prioriteit</p><p>{priorityLabels[selectedItem.priority as (typeof priorities)[number]] ?? selectedItem.priority}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Zekerheid</p><p>{selectedItem.confidence}%</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Bewijs</p><p>{selectedItem.evidenceStrength}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Verificatie</p><p>{selectedItem.verificationState}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Bron</p><p>{selectedItem.source}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Contextpakket</p><p>{selectedBlueprint?.contextPackId ?? selectedItem.linkedContextPackId ?? "cp-widefrog-core"}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Prioriteit</p><p>{priorityLabels[selectedItem.priority as (typeof priorities)[number]] ?? selectedItem.priority}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Zekerheid</p><p>{selectedItem.confidence}%</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Bewijs</p><p>{valueLabel(selectedItem.evidenceStrength)}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Verificatie</p><p>{valueLabel(selectedItem.verificationState)}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Bron</p><p>{selectedItem.source}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Contextpakket</p><p>{selectedBlueprint?.contextPackId ?? selectedItem.linkedContextPackId ?? "cp-widefrog-core"}</p></div>
                 </div>
                 {selectedItem.source === "initiative_center" ? (
-                  <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-                    <p className="font-medium">Initiative-linked review</p>
-                    <p className="mt-1 text-muted-foreground">Accepting this candidate can materialize it into the Feature Map and link it back to its roadmap initiative.</p>
+                  <div className="pb-tile p-3 text-sm">
+                    <p className="font-medium">Beoordeling gekoppeld aan opdracht</p>
+                    <p className="mt-1 text-muted-foreground">Als je deze kandidaat accepteert, kan die in de Functiekaart worden opgenomen en teruggekoppeld aan de bijbehorende roadmap-opdracht.</p>
                   </div>
                 ) : null}
                 {selectedBlueprint ? (
-                  <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
-                    <p className="font-medium">Blueprint-linked review</p>
-                    <p className="mt-1 text-muted-foreground">Accept/reject syncs back to the Blueprint Engine node and can mark downstream docs stale.</p>
+                  <div className="pb-tile p-3 text-sm">
+                    <p className="font-medium">Beoordeling gekoppeld aan Blauwdruk</p>
+                    <p className="mt-1 text-muted-foreground">Accepteren of afwijzen wordt teruggesynchroniseerd naar het knooppunt in Blauwdruk en kan afhankelijke documenten als verouderd markeren.</p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      <div><p className="text-xs text-muted-foreground">Graph</p><p className="truncate">{selectedBlueprint.graphId ?? "unknown"}</p></div>
-                      <div><p className="text-xs text-muted-foreground">Node</p><p className="truncate">{selectedBlueprint.nodeId ?? "unknown"}</p></div>
-                      <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Repo path</p><p className="break-all">{selectedBlueprint.outputPath ?? "not set"}</p></div>
+                      <div><p className="text-xs text-muted-foreground">Grafiek</p><p className="truncate">{selectedBlueprint.graphId ?? "unknown"}</p></div>
+                      <div><p className="text-xs text-muted-foreground">Knooppunt</p><p className="truncate">{selectedBlueprint.nodeId ?? "unknown"}</p></div>
+                      <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Repositorypad</p><p className="break-all">{selectedBlueprint.outputPath ?? "niet ingesteld"}</p></div>
                     </div>
                   </div>
                 ) : null}
                 {lastActionResult?.initiativeSync ? (
-                  <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-                    <div className="flex items-center gap-2 font-medium"><GitBranch size={14} /> Initiative sync result</div>
+                  <div className="pb-tile p-3 text-sm">
+                    <div className="flex items-center gap-2 font-medium"><GitBranch size={14} /> Resultaat van opdrachtsynchronisatie</div>
                     <p className="mt-1 text-muted-foreground">{lastActionResult.initiativeSync.message}</p>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      <div><p className="text-xs text-muted-foreground">Feature</p><p className="truncate">{lastActionResult.initiativeSync.featureId ?? "not materialized"}</p></div>
-                      <div><p className="text-xs text-muted-foreground">Accepted truth</p><p className="truncate">{lastActionResult.initiativeSync.acceptedTruthId ?? "not created"}</p></div>
+                      <div><p className="text-xs text-muted-foreground">Functie</p><p className="truncate">{lastActionResult.initiativeSync.featureId ?? "niet vastgelegd"}</p></div>
+                      <div><p className="text-xs text-muted-foreground">Vastgestelde projectkennis</p><p className="truncate">{lastActionResult.initiativeSync.acceptedTruthId ?? "niet gemaakt"}</p></div>
                     </div>
                     {lastActionResult.initiativeSync.featureId ? (
-                      <Button size="sm" variant="outline" className="mt-3" onClick={() => navigate(`/projects/${projectId}/features?initiativeId=${lastActionResult.initiativeSync?.initiativeId ?? ""}`)}>Open initiative features</Button>
+                      <Button size="sm" variant="outline" className="mt-3" onClick={() => navigate(`/projects/${projectId}/features?initiativeId=${lastActionResult.initiativeSync?.initiativeId ?? ""}`)}>Functies van opdracht openen</Button>
                     ) : null}
                   </div>
                 ) : null}
-                <div className="rounded-md border bg-muted/30 p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-medium">Bij acceptatie kan dit:</p>
                   <ul className="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
                     {selectedImpact.map((impact) => <li key={impact}>- {impact}</li>)}
@@ -1053,7 +1055,7 @@ const ReviewQueue = () => {
                     </select>
                   </label>
                 </div>
-                <div className="rounded-md border bg-muted/30 p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-medium">Voorbeeld van beslissing</p>
                   <p className="text-muted-foreground">{decisionState[selectedItem.id] ?? "Wacht op een beslissing."}</p>
                 </div>

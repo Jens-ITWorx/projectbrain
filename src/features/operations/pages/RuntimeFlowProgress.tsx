@@ -39,59 +39,59 @@ const RuntimeFlowProgress = ({ projectId, compact = false }: RuntimeFlowProgress
   const steps: FlowStep[] = [
     {
       key: "capture",
-      label: "Capture",
-      description: "Raw notes, Codex output, bugs or docs snippets are captured.",
+      label: "Vastleggen",
+      description: "Ruwe notities, Codex-uitvoer, bugs of documentatiefragmenten worden vastgelegd.",
       complete: captureItems.length > 0,
       count: captureItems.length,
-      nextAction: "Add a capture in Capture Center.",
+      nextAction: "Voeg een vastlegging toe in Vastleggen.",
     },
     {
       key: "review",
-      label: "Review",
-      description: "Captured or generated suggestions wait for governance.",
+      label: "Beoordeling",
+      description: "Vastgelegde of gegenereerde suggesties wachten op goedkeuring.",
       complete: reviewItems.length > 0,
       count: reviewItems.length,
-      nextAction: "Send a capture or AI output to Review Queue.",
+      nextAction: "Stuur een vastlegging of AI-uitvoer naar Beoordelingen.",
     },
     {
       key: "decision",
-      label: "Decision",
-      description: "Review items are accepted, converted, merged or rejected.",
+      label: "Beslissing",
+      description: "Beoordelingsitems worden geaccepteerd, omgezet, samengevoegd of afgewezen.",
       complete: decidedReviews.length > 0,
       count: decidedReviews.length,
-      nextAction: "Accept, convert or merge a pending review item.",
+      nextAction: "Accepteer, zet om of voeg een openstaand beoordelingsitem samen.",
     },
     {
       key: "truth",
-      label: "Accepted Truth",
-      description: "Accepted decisions materialize as local project truth.",
+      label: "Vastgestelde projectkennis",
+      description: "Geaccepteerde beslissingen worden lokale vastgestelde projectkennis.",
       complete: truthItems.length > 0,
       count: truthItems.length,
-      nextAction: "Accept/convert/merge a review item to populate the truth ledger.",
+      nextAction: "Accepteer, zet om of voeg een beoordelingsitem samen om het register van projectkennis te vullen.",
     },
     {
       key: "handoff",
-      label: "Handoff",
-      description: "Truth and review context become a current-state context bundle.",
+      label: "Overdracht",
+      description: "Projectkennis en beoordelingscontext worden een bundel voor context, Codex of huidige toestand.",
       complete: handoffBundles.length > 0,
       count: handoffBundles.length,
-      nextAction: "Create a runtime handoff bundle from accepted truth.",
+      nextAction: "Maak een overdrachtsbundel van de vastgestelde projectkennis.",
     },
     {
       key: "codex",
-      label: "Codex Task",
-      description: "A Codex-oriented handoff is ready for external execution.",
+      label: "Codex-taak",
+      description: "Een overdracht voor Codex is klaar voor externe uitvoering.",
       complete: codexHandoffs.length > 0,
       count: codexHandoffs.length,
-      nextAction: "Create a Codex handoff or copy a Codex Task preview.",
+      nextAction: "Maak een Codex-overdracht of kopieer een voorbeeld van een Codex-taak.",
     },
     {
       key: "trace",
-      label: "Trace",
-      description: "Important actions are written to the operating log.",
+      label: "Spoor",
+      description: "Belangrijke acties worden in het logboek vastgelegd.",
       complete: operatingLog.length > 0,
       count: operatingLog.length,
-      nextAction: "Run a review/action/handoff step to create trace entries.",
+      nextAction: "Voer een stap voor beoordeling, actie of overdracht uit om sporen te maken.",
     },
   ];
 
@@ -101,35 +101,35 @@ const RuntimeFlowProgress = ({ projectId, compact = false }: RuntimeFlowProgress
 
   const createSuggestedHandoff = () => {
     if (!truthItems.length) {
-      showSuccess("Accept or convert a Review Queue item first");
+      showSuccess("Accepteer of zet eerst een item in Beoordelingen om");
       return;
     }
     const target = codexHandoffs.length ? "context-pack" : "codex-task";
-    const bundle = createHandoffBundle(target, target === "codex-task" ? "Runtime vertical slice Codex handoff" : "Runtime vertical slice context handoff");
-    showSuccess(bundle ? `${bundle.title} created` : "Handoff could not be created");
+    const bundle = createHandoffBundle(target, target === "codex-task" ? "Codex-overdracht van verticale doorsnede" : "Contextoverdracht van verticale doorsnede");
+    showSuccess(bundle ? `${bundle.title} created` : "Overdracht kon niet worden gemaakt");
   };
 
   const runGuidedFlow = () => {
     const result = runGuidedVerticalSlice();
-    showSuccess(result?.message ?? "Guided vertical slice could not be created");
+    showSuccess(result?.message ?? "Begeleide verticale doorsnede kon niet worden gemaakt");
   };
 
   return (
-    <Card className="border-l-4 border-l-primary">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Route size={18} />
-              Runtime Vertical Slice Progress
+              Voortgang van verticale doorsnede
             </CardTitle>
             <CardDescription>
-              Tracks the core ProjectBrain loop from capture to review, accepted truth, handoff, Codex task and trace.
+              Volgt de kernlus van ProjectBrain van vastleggen naar beoordeling, vastgestelde projectkennis, overdracht, Codex-taak en spoor.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge>{percentage}% ready</Badge>
-            <Badge variant="outline">{completed}/{steps.length} steps</Badge>
+            <Badge>{percentage}% klaar</Badge>
+            <Badge variant="outline">{completed}/{steps.length} stappen</Badge>
           </div>
         </div>
       </CardHeader>
@@ -138,10 +138,10 @@ const RuntimeFlowProgress = ({ projectId, compact = false }: RuntimeFlowProgress
           {steps.map((step) => {
             const Icon = step.complete ? CheckCircle2 : Circle;
             return (
-              <div key={step.key} className="rounded-md border p-3 text-sm">
+              <div key={step.key} className="pb-tile p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <p className="flex items-center gap-2 font-semibold">
-                    <Icon size={15} className={step.complete ? "text-green-600" : "text-muted-foreground"} />
+                    <Icon size={15} className={step.complete ? "text-info" : "text-muted-foreground"} />
                     {step.label}
                   </p>
                   <Badge variant={step.complete ? "default" : "secondary"}>{step.count}</Badge>
@@ -152,19 +152,19 @@ const RuntimeFlowProgress = ({ projectId, compact = false }: RuntimeFlowProgress
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 p-3 text-sm">
+        <div className="pb-tile flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
           <div>
-            <p className="font-medium">Next best runtime step</p>
-            <p className="text-muted-foreground">{nextStep ? nextStep.nextAction : "The local runtime vertical slice is complete enough for export/import smoke."}</p>
+            <p className="font-medium">Beste volgende stap</p>
+            <p className="text-muted-foreground">{nextStep ? nextStep.nextAction : "De lokale verticale doorsnede is compleet genoeg voor de export- en importtest."}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={runGuidedFlow}>
               <Route size={14} className="mr-2" />
-              Run guided local slice
+              Begeleide lokale doorsnede uitvoeren
             </Button>
             <Button size="sm" variant="outline" onClick={createSuggestedHandoff}>
               <PackagePlus size={14} className="mr-2" />
-              Create suggested handoff
+              Voorgestelde overdracht maken
             </Button>
           </div>
         </div>

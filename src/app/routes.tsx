@@ -3,7 +3,6 @@ import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-rou
 import { ProjectProvider, useProject } from "@/shared/contexts/ProjectContext";
 import AppLayout from "@/components/layout/AppLayout";
 import Projects from "@/features/projects/pages/Projects";
-import GuidedStart from "@/features/start/pages/GuidedStart";
 import NotFound from "@/shared/pages/NotFound";
 import { Button } from "@/components/ui/button";
 import { projectBrainClientMode } from "@/shared/api/projectBrainClient";
@@ -12,6 +11,7 @@ import { resolveProjectResume } from "@/shared/lib/projectResume";
 import { projectRoutePath, projectRoutePattern } from "@/shared/lib/routeRegistry";
 import { resetApplicationScroll } from "./scrollReset";
 
+const GuidedStart = React.lazy(() => import("@/features/start/pages/GuidedStart"));
 const ProjectSetupFlow = React.lazy(() => import("@/features/projects/pages/FirstRunProjectWizard"));
 const ProjectOverview = React.lazy(() => import("@/features/projects/pages/ProjectOverview"));
 const Workspace = React.lazy(() => import("@/features/projects/pages/Workspace"));
@@ -95,11 +95,11 @@ const projectElement = (page: React.ReactNode) => <AppLayout><ProjectPageScope>{
 const LocalLabBoundary = ({ children }: { children: React.ReactNode }) => {
   const { projectId } = useParams();
   if (projectBrainClientMode !== "real") return children;
-  return <div className="mx-auto max-w-2xl rounded-xl border border-amber-300 bg-amber-50 p-6 text-amber-950">
-    <h1 className="text-xl font-semibold">Deze technische labmodule is niet actief</h1>
-    <p className="mt-2 text-sm leading-6">Deze oudere expertmodule gebruikt nog lokale voorbeelddata. ProjectBrain blokkeert hier bewust opslagacties zodat er geen schijnbare wijzigingen ontstaan.</p>
-    <div className="mt-4 flex flex-wrap gap-2"><Button asChild><Link to={`/projects/${projectId}/workspace`}>Opdracht geven</Link></Button><Button asChild variant="outline"><Link to={`/projects/${projectId}/history`}>Activiteit bekijken</Link></Button></div>
-  </div>;
+  return <section className="pb-panel mx-auto max-w-2xl">
+    <h1 className="text-xl font-semibold tracking-[-0.02em]">Deze module is uitgeschakeld</h1>
+    <p className="mt-2 text-sm leading-6 text-muted-foreground">Ze werkt alleen met lokale voorbeeldgegevens. Om te vermijden dat iets bewaard lijkt terwijl dat niet zo is, staat ze uit op een echte ProjectBrain.</p>
+    <div className="mt-5 flex flex-wrap gap-2"><Button asChild><Link to={projectRoutePath(projectId ?? "", "overview")}>Naar het overzicht</Link></Button><Button asChild variant="outline"><Link to={projectRoutePath(projectId ?? "", "activity")}>Activiteit bekijken</Link></Button></div>
+  </section>;
 };
 const labElement = (page: React.ReactNode) => projectElement(<LocalLabBoundary>{page}</LocalLabBoundary>);
 
@@ -200,7 +200,7 @@ export const AppRoutes = () => (
     <ProjectRouteSync />
     <Routes>
       <Route path="/" element={<DefaultHomeRedirect />} />
-      <Route path="/start" element={projectElement(<GuidedStart />)} />
+      <Route path="/start" element={projectElement(lazyElement(<GuidedStart />))} />
       <Route path="/portfolio" element={projectElement(<PortfolioHome />)} />
       <Route path="/platform" element={projectElement(<PortfolioCommandCenter />)} />
       <Route path="/projects" element={projectElement(<Projects />)} />

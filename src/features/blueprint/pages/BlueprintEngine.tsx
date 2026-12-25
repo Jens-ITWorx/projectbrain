@@ -1,5 +1,6 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -132,10 +133,10 @@ const BlueprintEngine = () => {
     return statusMatch && clusterMatch;
   });
   const exportRiskLevel = includeDraftsInExport
-    ? "Draft-inclusive export: useful for repository scaffolding, but generated drafts are not accepted truth."
+    ? "Export met concepten: handig voor het opzetten van een repository, maar gegenereerde concepten zijn geen vastgestelde projectkennis."
     : staleNodes || reviewNodes
-      ? "Accepted-only export: safe by default, but some pending/stale docs will be skipped."
-      : "Accepted-only export: safest export mode.";
+      ? "Export met alleen geaccepteerde documenten: standaard veilig, maar sommige documenten die wachten of verouderd zijn worden overgeslagen."
+      : "Export met alleen geaccepteerde documenten: de veiligste exportmodus.";
   const nextReadyNode = plan.nodes.find((node) => node.status === "ready") ?? plan.nodes.find((node) => node.status === "pending");
   const rootRunnableNodes = plan.nodes.filter((node) => node.dependsOn.length === 0 && !["accepted", "exported", "needs_review", "blocked"].includes(node.status));
   const reviewPath = `/projects/${plan.projectId}/review-queue`;
@@ -143,34 +144,34 @@ const BlueprintEngine = () => {
   const contextPath = `/projects/${plan.projectId}/context-packs`;
   const blueprintStages = [
     {
-      title: "1. Plan",
+      title: "1. Plannen",
       status: plan.nodes.length ? "ready" : "blocked",
-      summary: `${plan.totalNodes} docs mapped across ${plan.clusters.length} clusters`,
-      action: "Documentation graph exists",
+      summary: `${plan.totalNodes} documenten verdeeld over ${plan.clusters.length} clusters`,
+      action: "Documentatiegrafiek bestaat",
     },
     {
-      title: "2. Generate",
+      title: "2. Genereren",
       status: reviewNodes || acceptedNodes ? "ready" : nextReadyNode ? "active" : "blocked",
-      summary: nextReadyNode ? `Next: ${nextReadyNode.title}` : "No ready node found",
-      action: "Generate next ready doc",
+      summary: nextReadyNode ? `Next: ${nextReadyNode.title}` : "Geen klaar knooppunt gevonden",
+      action: "Volgend klaar document genereren",
     },
     {
-      title: "3. Review",
+      title: "3. Beoordelen",
       status: reviewNodes ? "active" : acceptedNodes ? "ready" : "pending",
-      summary: `${reviewNodes} documents waiting for approval`,
-      action: "Open Review Queue",
+      summary: `${reviewNodes} documenten wachten op goedkeuring`,
+      action: "Beoordelingen openen",
     },
     {
-      title: "4. Export",
+      title: "4. Exporteren",
       status: acceptedNodes ? "active" : "pending",
-      summary: `${acceptedNodes} accepted docs ready for safe export`,
-      action: "Download repo zip",
+      summary: `${acceptedNodes} geaccepteerde documenten klaar voor veilige export`,
+      action: "Repository-zip downloaden",
     },
     {
-      title: "5. Maintain",
+      title: "5. Onderhouden",
       status: staleNodes ? "active" : "ready",
-      summary: staleNodes ? `${staleNodes} stale docs need regeneration` : "No stale docs detected",
-      action: "Regenerate stale docs",
+      summary: staleNodes ? `${staleNodes} verouderde documenten moeten opnieuw worden gegenereerd` : "Geen verouderde documenten gevonden",
+      action: "Verouderde documenten opnieuw genereren",
     },
   ];
 
@@ -183,26 +184,26 @@ const BlueprintEngine = () => {
       });
       setNodeRun(response.data);
       await blueprintResource.reload();
-      showSuccess(successMessage ?? `${node.title} generated and sent to review.`);
+      showSuccess(successMessage ?? `${node.title} gegenereerd en ter beoordeling verstuurd.`);
       return response.data;
     }
     const preview = createBlueprintNodeRunPreview(plan, node);
     setNodeRun(preview);
-    showSuccess(successMessage ?? `${node.title} draft preview generated locally.`);
+    showSuccess(successMessage ?? `${node.title} conceptvoorbeeld lokaal gegenereerd.`);
     return preview;
   };
 
   const generateNextReadyNode = async () => {
     if (!nextReadyNode) {
-      showSuccess("No ready blueprint node found. Review, accept, or regenerate existing nodes first.");
+      showSuccess("Geen klaar blauwdrukknooppunt gevonden. Beoordeel, accepteer of genereer eerst bestaande knooppunten opnieuw.");
       return;
     }
     setIsGeneratingNext(true);
     try {
-      await generateNode(nextReadyNode, `Next blueprint document generated: ${nextReadyNode.title}`);
+      await generateNode(nextReadyNode, `Volgend blauwdrukdocument gegenereerd: ${nextReadyNode.title}`);
     } catch (error) {
-      appLogger.error("Blueprint next document generation failed", error);
-      showError("Generating the next ready blueprint document failed. Check database mode or use local preview.");
+      appLogger.error("Volgend blauwdrukdocument genereren mislukt", error);
+      showError("Het volgende klare blauwdrukdocument genereren is mislukt. Controleer de databasemodus of gebruik het lokale voorbeeld.");
     } finally {
       setIsGeneratingNext(false);
     }
@@ -210,7 +211,7 @@ const BlueprintEngine = () => {
 
   const generateRootBatch = async () => {
     if (!rootRunnableNodes.length) {
-      showSuccess("No root blueprint documents are ready for batch generation.");
+      showSuccess("Er zijn geen blauwdrukdocumenten op rootniveau klaar voor batchgeneratie.");
       return;
     }
     setIsGeneratingRootBatch(true);
@@ -223,16 +224,16 @@ const BlueprintEngine = () => {
           });
         }
         await blueprintResource.reload();
-        showSuccess(`${Math.min(rootRunnableNodes.length, 5)} root blueprint documents generated and sent to review.`);
+        showSuccess(`${Math.min(rootRunnableNodes.length, 5)} blauwdrukdocumenten op rootniveau gegenereerd en ter beoordeling verstuurd.`);
         return;
       }
       const first = rootRunnableNodes[0];
       setSelectedNodeId(first.id);
       setNodeRun(createBlueprintNodeRunPreview(plan, first));
-      showSuccess(`Local batch preview generated for ${first.title}. Database mode persists the full root batch.`);
+      showSuccess(`Lokaal batchvoorbeeld gegenereerd voor ${first.title}. In databasemodus wordt de volledige rootbatch opgeslagen.`);
     } catch (error) {
-      appLogger.error("Blueprint root batch generation failed", error);
-      showError("Root blueprint batch generation failed. Check database mode and try again.");
+      appLogger.error("Rootbatch genereren mislukt", error);
+      showError("Het genereren van de rootbatch is mislukt. Controleer de databasemodus en probeer opnieuw.");
     } finally {
       setIsGeneratingRootBatch(false);
     }
@@ -240,7 +241,7 @@ const BlueprintEngine = () => {
 
   const copyExportManifest = async () => {
     await navigator.clipboard.writeText(indexMarkdown);
-    showSuccess("Blueprint export manifest copied.");
+    showSuccess("Exportmanifest van de blauwdruk gekopieerd.");
   };
 
   const prepareRepoExport = async () => {
@@ -249,19 +250,19 @@ const BlueprintEngine = () => {
         const response = await realClient.blueprints.exportBlueprint(plan.projectId, plan.id, includeDraftsInExport);
         setExportBundle(response.data);
         await navigator.clipboard.writeText(response.data.manifestMarkdown);
-        showSuccess("Blueprint repo export prepared and manifest copied.");
+        showSuccess("Repositoryexport van de blauwdruk voorbereid en manifest gekopieerd.");
         return;
       }
       const bundle = createBlueprintRepoExportBundle(plan, { includeDrafts: includeDraftsInExport });
       setExportBundle(bundle);
       await navigator.clipboard.writeText(bundle.manifestMarkdown);
-      showSuccess("Local blueprint repo export manifest prepared and copied.");
+      showSuccess("Lokaal exportmanifest van de blauwdrukrepository voorbereid en gekopieerd.");
     } catch (error) {
-      appLogger.error("Blueprint repo export failed", error);
+      appLogger.error("Repositoryexport van de blauwdruk mislukt", error);
       const fallback = createBlueprintRepoExportBundle(plan, { includeDrafts: includeDraftsInExport });
       setExportBundle(fallback);
       await navigator.clipboard.writeText(fallback.manifestMarkdown);
-      showSuccess("Backend export failed; local export manifest copied instead.");
+      showSuccess("Backend-export mislukt; in plaats daarvan is het lokale exportmanifest gekopieerd.");
     }
   };
 
@@ -278,7 +279,7 @@ const BlueprintEngine = () => {
         anchor.click();
         anchor.remove();
         URL.revokeObjectURL(url);
-        showSuccess("Blueprint repo zip download started.");
+        showSuccess("Download van de repository-zip van de blauwdruk gestart.");
         return;
       }
       const fallback = createBlueprintRepoExportBundle(plan, { includeDrafts: includeDraftsInExport });
@@ -291,10 +292,10 @@ const BlueprintEngine = () => {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      showSuccess("Local mode cannot create the backend zip; manifest markdown download started instead.");
+      showSuccess("De lokale modus kan de backend-zip niet maken; in plaats daarvan is de download van het manifest als markdown gestart.");
     } catch (error) {
-      appLogger.error("Blueprint repo zip download failed", error);
-      showError("Blueprint repo zip could not be downloaded; prepare the export manifest instead.");
+      appLogger.error("Download van de repository-zip mislukt", error);
+      showError("De repository-zip van de blauwdruk kon niet worden gedownload; bereid in plaats daarvan het exportmanifest voor.");
     }
   };
 
@@ -313,10 +314,10 @@ const BlueprintEngine = () => {
         return;
       }
       setNodeRun(createBlueprintNodeRunPreview(plan, selectedNode));
-      showSuccess("Local node regeneration preview generated. Database mode persists it as a review-gated draft.");
+      showSuccess("Lokaal voorbeeld van knooppuntregeneratie gemaakt. In databasemodus wordt het opgeslagen als concept dat eerst beoordeeld moet worden.");
     } catch (error) {
-      appLogger.error("Blueprint node regeneration failed", error);
-      showError("Blueprint node regeneration failed; check database mode and blueprint persistence.");
+      appLogger.error("Knooppunt opnieuw genereren mislukt", error);
+      showError("Het opnieuw genereren van het blauwdrukknooppunt is mislukt; controleer de databasemodus en de opslag van de blauwdruk.");
     } finally {
       setIsRegeneratingSelected(false);
     }
@@ -325,7 +326,7 @@ const BlueprintEngine = () => {
   const regenerateStaleNodes = async () => {
     const staleCount = plan.nodes.filter((node) => node.status === "stale").length;
     if (!staleCount) {
-      showSuccess("No stale blueprint nodes need regeneration.");
+      showSuccess("Geen verouderde blauwdrukknooppunten om opnieuw te genereren.");
       return;
     }
     setIsRegeneratingStale(true);
@@ -342,10 +343,10 @@ const BlueprintEngine = () => {
       }
       const staleNode = plan.nodes.find((node) => node.status === "stale") ?? selectedNode;
       if (staleNode) setNodeRun(createBlueprintNodeRunPreview(plan, staleNode));
-      showSuccess("Local preview generated for the first stale node. Database mode is required to create review-gated regenerated drafts.");
+      showSuccess("Lokaal voorbeeld gemaakt voor het eerste verouderde knooppunt. Databasemodus is nodig om opnieuw gegenereerde concepten te maken die eerst beoordeeld worden.");
     } catch (error) {
-      appLogger.error("Blueprint stale-node regeneration failed", error);
-      showError("Stale-node regeneration failed; check database mode and blueprint persistence.");
+      appLogger.error("Verouderde knooppunten opnieuw genereren mislukt", error);
+      showError("Het opnieuw genereren van verouderde knooppunten is mislukt; controleer de databasemodus en de opslag van de blauwdruk.");
     } finally {
       setIsRegeneratingStale(false);
     }
@@ -362,15 +363,15 @@ const BlueprintEngine = () => {
         });
         setNodeRun(response.data);
         blueprintResource.reload();
-        showSuccess("Blueprint node generated, saved as documentation draft and sent to review.");
+        showSuccess("Blauwdrukknooppunt gegenereerd, opgeslagen als documentatieconcept en ter beoordeling verstuurd.");
         return;
       }
       const preview = createBlueprintNodeRunPreview(plan, selectedNode);
       setNodeRun(preview);
-      showSuccess("Blueprint draft preview generated locally; generated documents still require review before truth.");
+      showSuccess("Lokaal conceptvoorbeeld van de blauwdruk gegenereerd; gegenereerde documenten moeten nog beoordeeld worden voordat ze als vastgestelde projectkennis gelden.");
     } catch (error) {
-      appLogger.error("Blueprint node run persistence failed", error);
-      showError("Blueprint node run could not be persisted; local preview remains available.");
+      appLogger.error("Opslaan van de knooppuntuitvoering mislukt", error);
+      showError("De knooppuntuitvoering kon niet worden opgeslagen; het lokale voorbeeld blijft beschikbaar.");
       setNodeRun(createBlueprintNodeRunPreview(plan, selectedNode));
     } finally {
       setIsRunningNode(false);
@@ -380,47 +381,47 @@ const BlueprintEngine = () => {
   const copyDraft = async () => {
     if (!nodeRun) return;
     await navigator.clipboard.writeText(nodeRun.draftMarkdown);
-    showSuccess("Blueprint draft copied.");
+    showSuccess("Blauwdrukconcept gekopieerd.");
   };
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Blueprint Engine"
-        subtitle="Build a dynamic design-documentation graph for this project before generating AI/Codex-ready docs."
+        title="Blauwdruk"
+        subtitle="Bouw een dynamische ontwerpdocumentatiegrafiek voor dit project voordat je documenten voor AI of Codex genereert."
       />
 
-      <Card className="border-l-4 border-l-primary">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BrainCircuit size={18} />
-            Dynamic documentation blueprint
+            Dynamische documentatieblauwdruk
           </CardTitle>
           <CardDescription>
-            V56 turns the Blueprint Engine into a visible workbench: a guided launchpad, one-click next-document generation, root-doc batch generation, a document board, review/export shortcuts and clearer progress states make the feature feel usable instead of buried in contracts.
+            V56 maakt van de Blauwdruk een zichtbare werkbank: een geleide startpagina, het volgende document genereren met één klik, batchgeneratie van rootdocumenten, een documentenbord, snelkoppelingen naar beoordelen en exporteren en duidelijkere voortgangsstatussen. Zo voelt de functie bruikbaar aan in plaats van verstopt in contracten.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-5">
-            <div className="rounded-md border p-3 md:col-span-2">
-              <p className="text-xs text-muted-foreground">Detected archetype</p>
+            <div className="pb-tile p-3 md:col-span-2">
+              <p className="text-xs text-muted-foreground">Herkend archetype</p>
               <p className="text-lg font-semibold">{plan.archetype.label}</p>
               <p className="mt-1 text-xs text-muted-foreground">{plan.archetype.summary}</p>
             </div>
-            <div className="rounded-md border p-3">
-              <p className="text-xs text-muted-foreground">Blueprint progress</p>
+            <div className="pb-tile p-3">
+              <p className="text-xs text-muted-foreground">Voortgang van de blauwdruk</p>
               <p className="text-2xl font-semibold">{progressPercent}%</p>
-              <p className="text-xs text-muted-foreground">{acceptedNodes}/{plan.totalNodes} accepted</p>
+              <p className="text-xs text-muted-foreground">{acceptedNodes}/{plan.totalNodes} geaccepteerd</p>
             </div>
-            <div className="rounded-md border p-3">
-              <p className="text-xs text-muted-foreground">Needs review</p>
+            <div className="pb-tile p-3">
+              <p className="text-xs text-muted-foreground">Beoordeling nodig</p>
               <p className="text-2xl font-semibold">{reviewNodes}</p>
-              <p className="text-xs text-muted-foreground">{dependencyCoverage}% dependency-ready</p>
+              <p className="text-xs text-muted-foreground">{dependencyCoverage}% afhankelijkheden gereed</p>
             </div>
-            <div className="rounded-md border p-3">
-              <p className="text-xs text-muted-foreground">Context / stale</p>
+            <div className="pb-tile p-3">
+              <p className="text-xs text-muted-foreground">Context / verouderd</p>
               <p className="text-2xl font-semibold">{contextCoverage}%</p>
-              <p className="text-xs text-muted-foreground">{staleNodes} stale · {blockedNodes} blocked</p>
+              <p className="text-xs text-muted-foreground">{staleNodes} verouderd · {blockedNodes} geblokkeerd</p>
             </div>
           </div>
 
@@ -428,31 +429,31 @@ const BlueprintEngine = () => {
             <div className="w-full max-w-xs">
               <Select value={depth} onValueChange={(value) => setDepth(value as BlueprintDepth | "auto")}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Blueprint depth" />
+                  <SelectValue placeholder="Diepgang van de blauwdruk" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="auto">Auto — {depthLabels[plan.archetype.recommendedDepth]}</SelectItem>
-                  <SelectItem value="light">Light — minimum viable blueprint</SelectItem>
-                  <SelectItem value="standard">Standard — normal product docs</SelectItem>
-                  <SelectItem value="deep">Deep — AI/Codex-ready project docs</SelectItem>
-                  <SelectItem value="full">Full — exhaustive professional docs</SelectItem>
+                  <SelectItem value="auto">Auto: {depthLabels[plan.archetype.recommendedDepth]}</SelectItem>
+                  <SelectItem value="light">Licht: minimale werkbare blauwdruk</SelectItem>
+                  <SelectItem value="standard">Standaard: gewone productdocumentatie</SelectItem>
+                  <SelectItem value="deep">Diep: projectdocumentatie klaar voor AI en Codex</SelectItem>
+                  <SelectItem value="full">Volledig: uitgebreide professionele documentatie</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <Badge variant="outline">Root: {plan.documentRoot}</Badge>
             <Badge variant={plan.blockedNodes ? "destructive" : "default"}>{plan.status}</Badge>
             <Badge variant="secondary">{plan.clusters.length} clusters</Badge>
-            <Badge variant="outline">{acceptedNodes} accepted</Badge>
-            <Badge variant={staleNodes ? "destructive" : "outline"}>{staleNodes} stale</Badge>
-            <Badge variant={projectBrainClientMode === "real" ? "default" : "outline"}>{projectBrainClientMode === "real" ? "database-backed" : "local preview"}</Badge>
-            {blueprintResource.isLoading ? <Badge variant="outline">loading</Badge> : null}
-            {blueprintResource.error ? <Badge variant="destructive">backend fallback</Badge> : null}
+            <Badge variant="outline">{acceptedNodes} geaccepteerd</Badge>
+            <Badge variant={staleNodes ? "destructive" : "outline"}>{staleNodes} verouderd</Badge>
+            <Badge variant={projectBrainClientMode === "real" ? "default" : "outline"}>{projectBrainClientMode === "real" ? "database-backed" : "lokaal voorbeeld"}</Badge>
+            {blueprintResource.isLoading ? <Badge variant="outline">laden</Badge> : null}
+            {blueprintResource.error ? <Badge variant="destructive">backend-terugval</Badge> : null}
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Accepted documentation coverage</span>
-              <span>{acceptedNodes}/{plan.totalNodes} nodes</span>
+              <span>Dekking van geaccepteerde documentatie</span>
+              <span>{acceptedNodes}/{plan.totalNodes} knooppunten</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progressPercent}%` }} />
@@ -461,18 +462,18 @@ const BlueprintEngine = () => {
         </CardContent>
       </Card>
 
-      <Card className="border-primary/30 bg-primary/5">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sparkles size={18} />
-            Blueprint Launchpad
+            Startpunt van de blauwdruk
           </CardTitle>
-          <CardDescription>Visible, clickable progress: plan the docs, generate the next draft, review it, export the repo bundle, then keep stale docs fresh.</CardDescription>
+          <CardDescription>Zichtbare, klikbare voortgang: plan de documenten, genereer het volgende concept, beoordeel het, exporteer het repositorypakket en houd verouderde documenten actueel.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-5">
             {blueprintStages.map((stage) => (
-              <div key={stage.title} className={stage.status === "active" ? "rounded-lg border border-primary bg-background p-3 shadow-sm" : "rounded-lg border bg-background/70 p-3"}>
+              <div key={stage.title} className={stage.status === "active" ? "rounded-lg border border-primary bg-background p-3 shadow-sm" : "pb-tile p-3"}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold">{stage.title}</p>
                   <Badge variant={stage.status === "active" ? "default" : stage.status === "blocked" ? "destructive" : "outline"}>{stage.status}</Badge>
@@ -483,34 +484,34 @@ const BlueprintEngine = () => {
             ))}
           </div>
 
-          <div className="grid gap-2 md:grid-cols-5">
+          <div className="flex flex-wrap gap-2">
             <Button className="justify-start" onClick={generateNextReadyNode} disabled={isGeneratingNext || !nextReadyNode}>
               <Sparkles size={14} className="mr-2" />
-              Generate next doc
+              Volgend document genereren
             </Button>
             <Button variant="outline" className="justify-start" onClick={generateRootBatch} disabled={isGeneratingRootBatch || !rootRunnableNodes.length}>
               <UploadCloud size={14} className="mr-2" />
-              Generate root batch
+              Rootbatch genereren
             </Button>
             <Button variant="outline" className="justify-start" onClick={() => navigate(reviewPath)}>
               <ListChecks size={14} className="mr-2" />
-              Review docs
+              Documenten beoordelen
             </Button>
             <Button variant="outline" className="justify-start" onClick={downloadRepoZip}>
               <Download size={14} className="mr-2" />
-              Download repo zip
+              Repository-zip downloaden
             </Button>
             <Button variant="outline" className="justify-start" onClick={regenerateStaleNodes} disabled={isRegeneratingStale}>
               <RotateCcw size={14} className="mr-2" />
-              Refresh stale
+              Verouderde vernieuwen
             </Button>
           </div>
 
           <div className="grid gap-3 md:grid-cols-4 text-sm">
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Next document</p><p className="font-semibold">{nextReadyNode?.title ?? "None"}</p></div>
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Root batch ready</p><p className="font-semibold">{rootRunnableNodes.length} docs</p></div>
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Review queue target</p><button className="font-semibold underline-offset-4 hover:underline" onClick={() => navigate(reviewPath)}>{reviewNodes} waiting</button></div>
-            <div className="rounded-md border bg-background p-3"><p className="text-xs text-muted-foreground">Documentation target</p><button className="font-semibold underline-offset-4 hover:underline" onClick={() => navigate(docsPath)}>Open hub</button></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Volgend document</p><p className="font-semibold">{nextReadyNode?.title ?? "None"}</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Rootbatch klaar</p><p className="font-semibold">{rootRunnableNodes.length} documenten</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Doel voor beoordelingen</p><button className="font-semibold underline-offset-4 hover:underline" onClick={() => navigate(reviewPath)}>{reviewNodes} wachten</button></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Doel voor documentatie</p><button className="font-semibold underline-offset-4 hover:underline" onClick={() => navigate(docsPath)}>Documentatie openen</button></div>
           </div>
         </CardContent>
       </Card>
@@ -521,22 +522,22 @@ const BlueprintEngine = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FolderTree size={18} />
-                Documentation clusters
+                Documentatieclusters
               </CardTitle>
-              <CardDescription>Each cluster becomes part of the future repo documentation map.</CardDescription>
+              <CardDescription>Elk cluster wordt onderdeel van de toekomstige documentatiekaart van de repository.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {plan.clusters.map((cluster) => (
                   <div
                     key={cluster.id}
-                    className={selectedCluster === cluster.id ? "rounded-md border border-primary bg-primary/5 p-3" : "rounded-md border p-3"}
+                    className={selectedCluster === cluster.id ? "pb-tile p-3" : "pb-tile p-3"}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-medium">{cluster.label}</p>
                       <Badge variant="outline">{cluster.planned}</Badge>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">Ready/planned: {cluster.ready}. Blocked: {cluster.blocked}.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Klaar of gepland: {cluster.ready}. Geblokkeerd: {cluster.blocked}.</p>
                     <p className="mt-2 truncate text-xs text-muted-foreground">{cluster.exportPaths[0]}</p>
                   </div>
                 ))}
@@ -546,37 +547,37 @@ const BlueprintEngine = () => {
 
           <Tabs defaultValue="graph" className="space-y-4">
             <TabsList>
-              <TabsTrigger value="graph">Graph</TabsTrigger>
-              <TabsTrigger value="visual">Visual map</TabsTrigger>
-              <TabsTrigger value="documents">Documents board</TabsTrigger>
-              <TabsTrigger value="export">Export map</TabsTrigger>
-              <TabsTrigger value="actions">Next actions</TabsTrigger>
+              <TabsTrigger value="graph">Grafiek</TabsTrigger>
+              <TabsTrigger value="visual">Visuele kaart</TabsTrigger>
+              <TabsTrigger value="documents">Documentenbord</TabsTrigger>
+              <TabsTrigger value="export">Exportkaart</TabsTrigger>
+              <TabsTrigger value="actions">Volgende acties</TabsTrigger>
             </TabsList>
 
             <TabsContent value="graph" className="space-y-3">
               <Card>
                 <CardContent className="flex flex-col gap-3 pt-6 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <p className="text-sm font-medium">Graph workbench</p>
-                    <p className="text-xs text-muted-foreground">Showing {filteredNodes.length}/{plan.nodes.length} nodes. Filter by state or cluster and then regenerate the selected node directly.</p>
+                    <p className="text-sm font-medium">Grafiekwerkbank</p>
+                    <p className="text-xs text-muted-foreground">Toont {filteredNodes.length}/{plan.nodes.length} knooppunten. Filter op status of cluster en genereer daarna het gekozen knooppunt direct opnieuw.</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as BlueprintNode["status"] | "all")}>
                       <SelectTrigger className="w-[160px]"><SelectValue placeholder="Status" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All statuses</SelectItem>
-                        <SelectItem value="ready">Ready</SelectItem>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="needs_review">Needs review</SelectItem>
-                        <SelectItem value="accepted">Accepted</SelectItem>
-                        <SelectItem value="stale">Stale</SelectItem>
-                        <SelectItem value="blocked">Blocked</SelectItem>
+                        <SelectItem value="all">Alle statussen</SelectItem>
+                        <SelectItem value="ready">Klaar</SelectItem>
+                        <SelectItem value="pending">In afwachting</SelectItem>
+                        <SelectItem value="needs_review">Beoordeling nodig</SelectItem>
+                        <SelectItem value="accepted">Geaccepteerd</SelectItem>
+                        <SelectItem value="stale">Verouderd</SelectItem>
+                        <SelectItem value="blocked">Geblokkeerd</SelectItem>
                       </SelectContent>
                     </Select>
                     <Select value={clusterFilter} onValueChange={setClusterFilter}>
                       <SelectTrigger className="w-[180px]"><SelectValue placeholder="Cluster" /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All clusters</SelectItem>
+                        <SelectItem value="all">Alle clusters</SelectItem>
                         {plan.clusters.map((cluster) => <SelectItem key={cluster.id} value={cluster.id}>{cluster.label}</SelectItem>)}
                       </SelectContent>
                     </Select>
@@ -606,12 +607,12 @@ const BlueprintEngine = () => {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                      <div className="rounded-md border p-3 text-sm">
-                        <p className="text-xs font-medium text-muted-foreground">Depends on</p>
-                        <p>{node.dependencyTitles.length ? node.dependencyTitles.join(" → ") : "First domino / root document"}</p>
+                      <div className="pb-tile p-3 text-sm">
+                        <p className="text-xs font-medium text-muted-foreground">Afhankelijk van</p>
+                        <p>{node.dependencyTitles.length ? node.dependencyTitles.join(" → ") : "Eerste domino / rootdocument"}</p>
                       </div>
-                      <div className="rounded-md border p-3 text-sm">
-                        <p className="text-xs font-medium text-muted-foreground">Export path</p>
+                      <div className="pb-tile p-3 text-sm">
+                        <p className="text-xs font-medium text-muted-foreground">Exportpad</p>
                         <p className="break-all">{node.outputPath}</p>
                       </div>
                     </div>
@@ -629,27 +630,27 @@ const BlueprintEngine = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Map size={18} />
-                    Visual blueprint map
+                    Visuele blauwdrukkaart
                   </CardTitle>
-                  <CardDescription>A compact dependency lane: root docs unlock downstream product, architecture, implementation and quality documents.</CardDescription>
+                  <CardDescription>Een compacte afhankelijkheidsbaan: rootdocumenten ontgrendelen de documenten voor product, architectuur, implementatie en kwaliteit die erop volgen.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {plan.nodes.map((node) => {
                     const downstreamCount = plan.nodes.filter((candidate) => candidate.dependsOn.includes(node.id)).length;
                     return (
-                      <div key={node.id} className={node.id === selectedNode?.id ? "rounded-lg border border-primary bg-primary/5 p-3" : "rounded-lg border p-3"}>
+                      <div key={node.id} className={node.id === selectedNode?.id ? "pb-tile p-3" : "pb-tile p-3"}>
                         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                           <div className="flex items-start gap-3">
                             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold">{node.generationOrder}</div>
                             <div>
                               <button className="text-left font-medium hover:underline" onClick={() => setSelectedNodeId(node.id)}>{node.title}</button>
-                              <p className="text-xs text-muted-foreground">{node.dependsOn.length ? `Depends on ${node.dependsOn.join(", ")}` : "Root domino"} · unlocks {downstreamCount}</p>
+                              <p className="text-xs text-muted-foreground">{node.dependsOn.length ? `Afhankelijk van ${node.dependsOn.join(", ")}` : "Root-domino"} · ontgrendelt {downstreamCount}</p>
                             </div>
                           </div>
                           <div className="flex flex-wrap gap-2 md:justify-end">
                             <Badge variant={statusVariant(node.status)}>{node.status}</Badge>
                             <Badge variant="outline">{node.cluster}</Badge>
-                            {node.id === selectedNode?.id ? <Badge variant="secondary">selected</Badge> : null}
+                            {node.id === selectedNode?.id ? <Badge variant="secondary">geselecteerd</Badge> : null}
                           </div>
                         </div>
                       </div>
@@ -665,16 +666,16 @@ const BlueprintEngine = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <FileText size={18} />
-                    Blueprint documents board
+                    Documentenbord van de blauwdruk
                   </CardTitle>
-                  <CardDescription>Every planned design document is now visible as work, not just as graph metadata. Use this board to generate, review, regenerate and export docs.</CardDescription>
+                  <CardDescription>Elk gepland ontwerpdocument is nu zichtbaar als werk, niet alleen als grafiekmetadata. Gebruik dit bord om documenten te genereren, beoordelen, opnieuw te genereren en te exporteren.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                     {filteredNodes.map((node) => {
                       const isActionable = node.status === "ready" || node.status === "pending" || node.status === "stale";
                       return (
-                        <div key={node.id} className={node.id === selectedNode?.id ? "rounded-lg border border-primary bg-primary/5 p-3" : "rounded-lg border p-3"}>
+                        <div key={node.id} className={node.id === selectedNode?.id ? "pb-tile p-3" : "pb-tile p-3"}>
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <p className="text-sm font-semibold">{node.title}</p>
@@ -683,12 +684,12 @@ const BlueprintEngine = () => {
                             <Badge variant={statusVariant(node.status)}>{node.status}</Badge>
                           </div>
                           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                            <div className="rounded border bg-background p-2"><p className="text-muted-foreground">Cluster</p><p className="font-medium">{node.cluster}</p></div>
-                            <div className="rounded border bg-background p-2"><p className="text-muted-foreground">Context</p><p className="font-medium">{node.contextSelection.selectedContextPackIds.length} packs</p></div>
+                            <div className="pb-tile p-2"><p className="text-muted-foreground">Cluster</p><p className="font-medium">{node.cluster}</p></div>
+                            <div className="pb-tile p-2"><p className="text-muted-foreground">Context</p><p className="font-medium">{node.contextSelection.selectedContextPackIds.length} pakketten</p></div>
                           </div>
                           <div className="mt-3 flex flex-wrap gap-2">
-                            <Button size="sm" variant="outline" onClick={() => setSelectedNodeId(node.id)}>Inspect</Button>
-                            <Button size="sm" disabled={!isActionable || isRunningNode} onClick={async () => { await generateNode(node, `${node.title} generated and sent to review.`); }}>
+                            <Button size="sm" variant="outline" onClick={() => setSelectedNodeId(node.id)}>Bekijken</Button>
+                            <Button size="sm" disabled={!isActionable || isRunningNode} onClick={async () => { await generateNode(node, `${node.title} gegenereerd en ter beoordeling verstuurd.`); }}>
                               {node.status === "stale" ? "Regenerate" : "Generate"}
                             </Button>
                           </div>
@@ -705,42 +706,42 @@ const BlueprintEngine = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <ClipboardList size={18} />
-                    Repo-ready documentation manifest
+                    Documentatiemanifest voor de repository
                   </CardTitle>
-                  <CardDescription>This is the future folder structure that can later be exported as files or a zip.</CardDescription>
+                  <CardDescription>Dit is de toekomstige mapstructuur die later als bestanden of zip kan worden geëxporteerd.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <Textarea className="min-h-[320px] font-mono text-xs" value={exportBundle?.manifestMarkdown ?? indexMarkdown} readOnly />
-                  <div className={includeDraftsInExport ? "rounded-md border border-amber-500/40 bg-amber-500/10 p-3" : "rounded-md border border-primary/30 bg-primary/5 p-3"}>
+                  <div className={includeDraftsInExport ? "rounded-md border border-warning/30 bg-warning/10 p-3" : "pb-tile p-3"}>
                     <div className="flex items-start gap-2">
                       <ShieldCheck size={16} className="mt-0.5" />
                       <div>
-                        <p className="text-sm font-medium">Export safety</p>
+                        <p className="text-sm font-medium">Exportveiligheid</p>
                         <p className="text-sm text-muted-foreground">{exportRiskLevel}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{exportableNodes} exportable nodes · {acceptedNodes} accepted · {reviewNodes} in review · {staleNodes} stale.</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{exportableNodes} exporteerbare knooppunten · {acceptedNodes} geaccepteerd · {reviewNodes} in beoordeling · {staleNodes} verouderd.</p>
                       </div>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button onClick={copyExportManifest}>Copy planning manifest</Button>
+                    <Button onClick={copyExportManifest}>Planningsmanifest kopiëren</Button>
                     <Button onClick={prepareRepoExport}>
                       <Download size={14} className="mr-2" />
-                      Prepare repo export
+                      Repositoryexport voorbereiden
                     </Button>
                     <Button variant="outline" onClick={downloadRepoZip}>
                       <Download size={14} className="mr-2" />
-                      Download repo zip
+                      Repository-zip downloaden
                     </Button>
                     <Button variant={includeDraftsInExport ? "default" : "outline"} onClick={() => setIncludeDraftsInExport((value) => !value)}>
-                      {includeDraftsInExport ? "Drafts included" : "Accepted only"}
+                      {includeDraftsInExport ? "Inclusief concepten" : "Alleen geaccepteerd"}
                     </Button>
                   </div>
                   {exportBundle ? (
                     <div className="grid gap-2 md:grid-cols-4">
-                      <div className="rounded-md border p-3 text-sm"><p className="text-xs text-muted-foreground">Files</p><p className="text-lg font-semibold">{exportBundle.files.length}</p></div>
-                      <div className="rounded-md border p-3 text-sm"><p className="text-xs text-muted-foreground">Accepted</p><p className="text-lg font-semibold">{exportBundle.acceptedCount}</p></div>
-                      <div className="rounded-md border p-3 text-sm"><p className="text-xs text-muted-foreground">Drafts</p><p className="text-lg font-semibold">{exportBundle.draftCount}</p></div>
-                      <div className="rounded-md border p-3 text-sm"><p className="text-xs text-muted-foreground">Skipped</p><p className="text-lg font-semibold">{exportBundle.skippedCount}</p></div>
+                      <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Bestanden</p><p className="text-lg font-semibold">{exportBundle.files.length}</p></div>
+                      <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Geaccepteerd</p><p className="text-lg font-semibold">{exportBundle.acceptedCount}</p></div>
+                      <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Concepten</p><p className="text-lg font-semibold">{exportBundle.draftCount}</p></div>
+                      <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Overgeslagen</p><p className="text-lg font-semibold">{exportBundle.skippedCount}</p></div>
                     </div>
                   ) : null}
                 </CardContent>
@@ -752,13 +753,13 @@ const BlueprintEngine = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <CheckCircle2 size={18} />
-                    Recommended next actions
+                    Aanbevolen volgende acties
                   </CardTitle>
-                  <CardDescription>The Blueprint Engine remains review-gated; this pass does not silently create accepted truth.</CardDescription>
+                  <CardDescription>De Blauwdruk blijft afhankelijk van beoordeling; deze ronde maakt niet ongemerkt vastgestelde projectkennis aan.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {plan.recommendedNextActions.map((action) => (
-                    <div key={action} className="flex gap-3 rounded-md border p-3 text-sm">
+                    <div key={action} className="pb-tile flex gap-3 p-3 text-sm">
                       <CheckCircle2 size={16} className="mt-0.5 text-primary" />
                       <p>{action}</p>
                     </div>
@@ -766,23 +767,23 @@ const BlueprintEngine = () => {
                   <div className="flex flex-wrap gap-2 pt-2">
                     <Button onClick={generateNextReadyNode} disabled={isGeneratingNext || !nextReadyNode}>
                       <Sparkles size={14} className="mr-2" />
-                      Generate next ready doc
+                      Volgend klaar document genereren
                     </Button>
                     <Button variant="outline" onClick={generateRootBatch} disabled={isGeneratingRootBatch || !rootRunnableNodes.length}>
                       <UploadCloud size={14} className="mr-2" />
-                      Generate root batch
+                      Rootbatch genereren
                     </Button>
                     <Button onClick={queuePreview} disabled={isRunningNode}>
                       <Sparkles size={14} className="mr-2" />
-                      {projectBrainClientMode === "real" ? "Generate selected + send to review" : "Preview selected draft"}
+                      {projectBrainClientMode === "real" ? "Geselecteerde genereren en ter beoordeling sturen" : "Geselecteerd concept bekijken"}
                     </Button>
                     <Button variant="outline" onClick={regenerateStaleNodes} disabled={isRegeneratingStale}>
                       <UploadCloud size={14} className="mr-2" />
-                      Regenerate stale nodes
+                      Verouderde knooppunten opnieuw genereren
                     </Button>
                     <Button variant="outline" onClick={regenerateSelectedNode} disabled={isRegeneratingSelected || !selectedNode}>
                       <RotateCcw size={14} className="mr-2" />
-                      Regenerate selected node
+                      Geselecteerd knooppunt opnieuw genereren
                     </Button>
                     <Button
                       variant="outline"
@@ -790,9 +791,9 @@ const BlueprintEngine = () => {
                       disabled={!selectedNode}
                     >
                       <BrainCircuit size={14} className="mr-2" />
-                      Brainstorm selected node
+                      Geselecteerd knooppunt brainstormen
                     </Button>
-                    <Button variant="outline" onClick={copyExportManifest}>Copy manifest</Button>
+                    <Button variant="outline" onClick={copyExportManifest}>Manifest kopiëren</Button>
                   </div>
                 </CardContent>
               </Card>
@@ -805,33 +806,33 @@ const BlueprintEngine = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Network size={18} />
-                Node contract
+                Knooppuntcontract
               </CardTitle>
-              <CardDescription>Every document node is a small contract, not a vague one-shot prompt.</CardDescription>
+              <CardDescription>Elk documentknooppunt is een klein contract, geen vage eenmalige prompt.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {selectedNode ? (
                 <>
                   <div>
                     <p className="font-semibold">{selectedNode.title}</p>
-                    <p className="text-sm text-muted-foreground">{selectedNode.kind} · order {selectedNode.generationOrder}</p>
+                    <p className="text-sm text-muted-foreground">{valueLabel(selectedNode.kind)} · volgorde {selectedNode.generationOrder}</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-md border p-2">
+                    <div className="pb-tile p-2">
                       <p className="text-xs text-muted-foreground">Status</p>
                       <Badge variant={statusVariant(selectedNode.status)}>{selectedNode.status}</Badge>
                     </div>
-                    <div className="rounded-md border p-2">
-                      <p className="text-xs text-muted-foreground">Depth</p>
+                    <div className="pb-tile p-2">
+                      <p className="text-xs text-muted-foreground">Diepgang</p>
                       <p>{depthLabels[selectedNode.requiredDepth]}</p>
                     </div>
-                    <div className="rounded-md border p-2">
-                      <p className="text-xs text-muted-foreground">Primary context</p>
+                    <div className="pb-tile p-2">
+                      <p className="text-xs text-muted-foreground">Primaire context</p>
                       <p className="truncate">{selectedNode.contextSelection.primaryContextPackId ?? "none"}</p>
                     </div>
-                    <div className="rounded-md border p-2">
-                      <p className="text-xs text-muted-foreground">Selected packs</p>
+                    <div className="pb-tile p-2">
+                      <p className="text-xs text-muted-foreground">Gekozen pakketten</p>
                       <p>{selectedNode.contextSelection.selectedContextPackIds.length}</p>
                     </div>
                   </div>
@@ -839,17 +840,17 @@ const BlueprintEngine = () => {
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" onClick={queuePreview} disabled={isRunningNode}>
                       <Sparkles size={14} className="mr-2" />
-                      Generate draft
+                      Concept genereren
                     </Button>
                     <Button size="sm" variant="outline" onClick={regenerateSelectedNode} disabled={isRegeneratingSelected}>
                       <RotateCcw size={14} className="mr-2" />
-                      Regenerate this node
+                      Dit knooppunt opnieuw genereren
                     </Button>
                   </div>
 
                   {impactReport ? (
-                    <div className="rounded-md border p-3 text-sm">
-                      <p className="text-xs font-medium text-muted-foreground">Staleness impact</p>
+                    <div className="pb-tile p-3 text-sm">
+                      <p className="text-xs font-medium text-muted-foreground">Impact van veroudering</p>
                       <p>{impactReport.summary}</p>
                       {impactReport.affectedExportPaths.length ? (
                         <p className="mt-1 text-xs text-muted-foreground">{impactReport.affectedExportPaths.slice(0, 3).join(", ")}{impactReport.affectedExportPaths.length > 3 ? " …" : ""}</p>
@@ -858,49 +859,49 @@ const BlueprintEngine = () => {
                   ) : null}
 
                   <div className="space-y-2">
-                    <p className="text-sm font-medium flex items-center gap-2"><Layers3 size={14} /> Required context</p>
+                    <p className="text-sm font-medium flex items-center gap-2"><Layers3 size={14} /> Vereiste context</p>
                     <div className="flex flex-wrap gap-2">
                       {selectedNode.requiredContext.map((entry) => <Badge key={entry} variant="outline">{entry}</Badge>)}
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-sm font-medium flex items-center gap-2"><TriangleAlert size={14} /> Quality checks</p>
+                    <p className="text-sm font-medium flex items-center gap-2"><TriangleAlert size={14} /> Kwaliteitscontroles</p>
                     <ul className="list-disc space-y-1 pl-4 text-sm text-muted-foreground">
                       {selectedNode.qualityChecks.map((entry) => <li key={entry}>{entry}</li>)}
                     </ul>
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-sm font-medium flex items-center gap-2"><GitBranch size={14} /> Produces</p>
+                    <p className="text-sm font-medium flex items-center gap-2"><GitBranch size={14} /> Levert op</p>
                     <ul className="list-disc space-y-1 pl-4 text-sm text-muted-foreground">
                       {selectedNode.produces.map((entry) => <li key={entry}>{entry}</li>)}
                     </ul>
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-sm font-medium flex items-center gap-2"><FileText size={14} /> Prompt preview</p>
+                    <p className="text-sm font-medium flex items-center gap-2"><FileText size={14} /> Promptvoorbeeld</p>
                     <Textarea className="min-h-[220px] font-mono text-xs" value={selectedNode.promptPreview} readOnly />
                   </div>
 
                   {nodeRun ? (
-                    <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+                    <div className="pb-tile space-y-3 p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-medium flex items-center gap-2"><UploadCloud size={14} /> Latest node run</p>
+                        <p className="text-sm font-medium flex items-center gap-2"><UploadCloud size={14} /> Laatste knooppuntuitvoering</p>
                         <Badge variant="secondary">{nodeRun.status}</Badge>
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="rounded border bg-background p-2">
-                          <p className="text-muted-foreground">Quality score</p>
+                        <div className="pb-tile p-2">
+                          <p className="text-muted-foreground">Kwaliteitsscore</p>
                           <p className="font-semibold">{nodeRun.qualityReport.score}</p>
                         </div>
-                        <div className="rounded border bg-background p-2">
-                          <p className="text-muted-foreground">Review item</p>
-                          <p className="truncate font-semibold">{nodeRun.reviewItemId ?? "preview only"}</p>
+                        <div className="pb-tile p-2">
+                          <p className="text-muted-foreground">Beoordelingsitem</p>
+                          <p className="truncate font-semibold">{nodeRun.reviewItemId ?? "alleen voorbeeld"}</p>
                         </div>
                       </div>
                       <Textarea className="min-h-[240px] font-mono text-xs" value={nodeRun.draftMarkdown} readOnly />
-                      <Button variant="outline" onClick={copyDraft}>Copy generated draft</Button>
+                      <Button variant="outline" onClick={copyDraft}>Gegenereerd concept kopiëren</Button>
                     </div>
                   ) : null}
 

@@ -31,33 +31,33 @@ const RuntimeP3ReadinessAdvisor = ({ projectId, compact = false }: RuntimeP3Read
   const readinessChecks = useMemo(() => [
     {
       id: "source-validation",
-      title: "Source validation green",
+      title: "Broncontrole geslaagd",
       ok: validationGate?.status === "done",
-      detail: validationGate?.status === "done" ? "Local validation gate is checked off." : "Run validate:all, audit:release, audit:runtime and doctor locally.",
+      detail: validationGate?.status === "done" ? "De lokale controlepoort is afgevinkt." : "Voer validate:all, audit:release, audit:runtime en doctor lokaal uit.",
     },
     {
       id: "p2-smoke",
-      title: "P2 database smoke proven",
+      title: "P2-databasesmoketest bewezen",
       ok: p2Gate?.status === "done",
-      detail: p2Gate?.status === "done" ? "P2 gate is marked complete in local runtime." : "Run local Postgres, migrate, seed, smoke:p2 and smoke:p3 to re-prove parity.",
+      detail: p2Gate?.status === "done" ? "De P2-poort is in het lokale systeem als voltooid gemarkeerd." : "Draai lokaal Postgres, migreer, seed, smoke:p2 en smoke:p3 om de pariteit opnieuw te bewijzen.",
     },
     {
       id: "vertical-slice",
-      title: "Vertical slice proof exists",
+      title: "Bewijs voor verticale doorsnede aanwezig",
       ok: Boolean(verticalGate?.status === "done" || runtime.handoffBundles.length),
-      detail: runtime.handoffBundles.length ? `${runtime.handoffBundles.length} handoff bundle(s) exist.` : "Run the guided local slice or create a context handoff.",
+      detail: runtime.handoffBundles.length ? `${runtime.handoffBundles.length} overdrachtspakket(ten) aanwezig.` : "Voer de begeleide lokale doorsnede uit of maak een Codex- of contextoverdracht.",
     },
     {
       id: "handoff",
-      title: "Implementation handoff available",
+      title: "Implementatieoverdracht beschikbaar",
       ok: Boolean(handoffGate?.status === "done" || runtime.handoffBundles.some((bundle) => bundle.target === "codex-task")),
-      detail: runtime.handoffBundles.some((bundle) => bundle.target === "codex-task") ? "Codex-targeted handoff exists." : "Create a Codex handoff from accepted truth before extending database parity.",
+      detail: runtime.handoffBundles.some((bundle) => bundle.target === "codex-task") ? "Er bestaat een overdracht voor Codex." : "Maak een Codex-overdracht van vastgestelde projectkennis voordat je de databasepariteit uitbreidt.",
     },
     {
       id: "blocking-todos",
-      title: "No open P2 blockers",
+      title: "Geen open P2-blokkades",
       ok: openP2Todos.length === 0 && p2Todos.length > 0,
-      detail: openP2Todos.length ? `${openP2Todos.length} P2-related todo(s) remain open.` : p2Todos.length ? "P2-related todos are complete." : "Create P2 gate todos and complete them with evidence.",
+      detail: openP2Todos.length ? `${openP2Todos.length} P2-gerelateerde todo's staan nog open.` : p2Todos.length ? "P2-gerelateerde todo's zijn voltooid." : "Maak todo's voor de P2-poort en rond ze af met bewijs.",
     },
   ], [handoffGate?.status, openP2Todos.length, p2Gate?.status, p2Todos.length, runtime.handoffBundles, validationGate?.status, verticalGate?.status]);
 
@@ -68,40 +68,40 @@ const RuntimeP3ReadinessAdvisor = ({ projectId, compact = false }: RuntimeP3Read
   const createP3Todos = () => {
     const todos = [
       runtime.addTodo({
-        title: "Verify feature groups, features and evidence seed parity",
-        description: "Re-run database seed parity for FeatureGroup, Feature and Evidence and capture smoke:p3 proof.",
+        title: "Seedpariteit van functiegroepen, functies en bewijs controleren",
+        description: "Draai de databaseseed-pariteit voor FeatureGroup, Feature en Evidence opnieuw en leg het smoke:p3-bewijs vast.",
         priority: "important",
         source: "gate",
         linkedEntityIds: ["p3-feature-evidence-parity"],
       }),
       runtime.addTodo({
-        title: "Verify Feature/Evidence repository parity",
-        description: "Confirm Prisma repositories still preserve fixture fallback and DTO envelope behavior.",
+        title: "Repositorypariteit van functies en bewijs controleren",
+        description: "Controleer dat de Prisma-repositories de fixture-terugval en het DTO-envelopgedrag nog behouden.",
         priority: "important",
         source: "gate",
         linkedEntityIds: ["p3-feature-evidence-parity"],
       }),
       runtime.addTodo({
-        title: "Run smoke:p3 database feature/evidence parity",
-        description: "Prove feature groups, features, feature detail and evidence can be read from database mode.",
+        title: "smoke:p3 uitvoeren voor databasepariteit van functies en bewijs",
+        description: "Bewijs dat functiegroepen, functies, functiedetails en bewijs uit de databasemodus kunnen worden gelezen.",
         priority: "important",
         source: "gate",
         linkedEntityIds: ["p3-feature-evidence-parity"],
       }),
     ].filter(Boolean);
-    showSuccess(`${todos.length} parity verification todo(s) created.`);
+    showSuccess(`${todos.length} todo's voor pariteitscontrole gemaakt.`);
   };
 
   const createP3Handoff = () => {
-    const bundle = runtime.createHandoffBundle("codex-task", "Feature/Evidence database parity verification handoff");
+    const bundle = runtime.createHandoffBundle("codex-task", "Overdracht voor controle van databasepariteit van functies en bewijs");
     runtime.addTodo({
-      title: "Use parity handoff for verification",
-      description: "Use the generated handoff as the context source for re-verifying Feature/Evidence database parity.",
+      title: "Pariteitsoverdracht gebruiken voor controle",
+      description: "Gebruik de gegenereerde overdracht als contextbron om de databasepariteit van functies en bewijs opnieuw te controleren.",
       priority: "normal",
       source: "handoff",
       linkedEntityIds: bundle ? [bundle.id] : ["p3-feature-evidence-parity"],
     });
-    showSuccess("Parity verification handoff prepared.");
+    showSuccess("Overdracht voor pariteitscontrole voorbereid.");
   };
 
   const exportReadiness = async () => {
@@ -130,37 +130,37 @@ const RuntimeP3ReadinessAdvisor = ({ projectId, compact = false }: RuntimeP3Read
     setMarkdownPreview(markdown);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Parity proof report copied");
+      showSuccess("Pariteitsrapport gekopieerd");
     } catch {
-      showSuccess("Parity proof report prepared; clipboard unavailable");
+      showSuccess("Pariteitsrapport voorbereid; klembord niet beschikbaar");
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-emerald-500">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Rocket size={18} />
-              Feature/Evidence parity proof
+              Pariteitsbewijs voor functies en bewijs
             </CardTitle>
             <CardDescription>
-              Verifies that the existing P3 Feature/Evidence database parity path is locally proven before more parity work is extended.
+              Controleert of het bestaande P3-pad voor databasepariteit van functies en bewijs lokaal is bewezen, voordat er meer pariteitswerk bijkomt.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant={isParityProofReady ? "default" : "secondary"}>{readinessScore}% proof</Badge>
-            <Badge variant={isParityProofReady ? "default" : "destructive"}>{isParityProofReady ? "Parity proven" : "Proof incomplete"}</Badge>
+            <Badge variant={isParityProofReady ? "default" : "secondary"}>{readinessScore}% bewijs</Badge>
+            <Badge variant={isParityProofReady ? "default" : "destructive"}>{isParityProofReady ? "Pariteit bewezen" : "Bewijs onvolledig"}</Badge>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className={`grid gap-3 ${compact ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-5"}`}>
           {readinessChecks.map((check) => (
-            <div key={check.id} className="rounded-md border bg-background p-3 text-sm">
+            <div key={check.id} className="pb-tile p-3 text-sm">
               <div className="flex items-center gap-2 font-medium">
-                {check.ok ? <CheckCircle2 size={15} className="text-emerald-600" /> : <AlertTriangle size={15} className="text-amber-600" />}
+                {check.ok ? <CheckCircle2 size={15} className="text-info" /> : <AlertTriangle size={15} className="text-warning" />}
                 <span>{check.title}</span>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">{check.detail}</p>
@@ -168,36 +168,36 @@ const RuntimeP3ReadinessAdvisor = ({ projectId, compact = false }: RuntimeP3Read
           ))}
         </div>
 
-        <div className="rounded-md border bg-muted/20 p-3 text-sm">
+        <div className="pb-tile p-3 text-sm">
           <div className="flex items-center gap-2 font-medium">
             <Database size={15} />
-            Recommended next action
+            Aanbevolen volgende actie
           </div>
           <p className="mt-1 text-muted-foreground">
             {isParityProofReady
-              ? "Feature/Evidence parity can be trusted for database-mode reads while fixture fallback and mock mode remain intact."
-              : "Do not extend database parity yet. Finish the incomplete checks, especially smoke:p2, smoke:p3 and the P2 evidence gate."}
+              ? "De pariteit van functies en bewijs is betrouwbaar voor leesacties in databasemodus, terwijl de fixture-terugval en de mockmodus intact blijven."
+              : "Breid de databasepariteit nog niet uit. Rond eerst de onvolledige controles af, vooral smoke:p2, smoke:p3 en de P2-bewijspoort."}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={createP3Todos}>Create parity proof todos</Button>
-          <Button size="sm" variant="outline" onClick={createP3Handoff}>Create parity handoff</Button>
+          <Button size="sm" variant="outline" onClick={createP3Todos}>Todo's voor pariteitsbewijs maken</Button>
+          <Button size="sm" variant="outline" onClick={createP3Handoff}>Pariteitsoverdracht maken</Button>
           <Button size="sm" variant="outline" onClick={exportReadiness}>
             <ClipboardCopy size={14} className="mr-2" />
-            Export readiness
+            Gereedheid exporteren
           </Button>
           <Button size="sm" variant="outline" onClick={() => runtime.completeDeliveryGate("p2-database-smoke")}>
             <ShieldCheck size={14} className="mr-2" />
-            Mark P2 gate complete
+            P2-poort als voltooid markeren
           </Button>
         </div>
 
         {markdownPreview ? (
-          <div className="rounded-md border bg-muted/20 p-3">
+          <div className="pb-tile p-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <FileText size={14} />
-              Parity proof markdown preview
+              Voorbeeld van pariteitsrapport in markdown
             </div>
             <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-background p-3 text-xs">{markdownPreview}</pre>
           </div>

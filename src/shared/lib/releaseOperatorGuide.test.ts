@@ -7,11 +7,11 @@ const releaseContract = operatorReleaseSteps
 
 describe("release operator guide", () => {
   it("uses protected-main runnerless delivery and verified receipts", () => {
-    expect(releaseContract).toContain("protected main");
+    expect(releaseContract).toContain("beschermde main");
     expect(releaseContract).toContain("Managed validation / full (push)");
     expect(releaseContract).toContain("Deployment Controller");
     expect(releaseContract).toContain("receiptStatus verified");
-    expect(releaseContract).toContain("exact SHA");
+    expect(releaseContract).toContain("exacte SHA");
   });
 
   it("never exposes the retired direct production path", () => {

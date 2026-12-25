@@ -11,6 +11,7 @@ declare module "fastify" {
 type RouteMetric = { count: number; errors: number; durationMs: number; maxDurationMs: number };
 const routeMetrics = new Map<string, RouteMetric>();
 const QUIET_ROUTES = new Set(["/api/health", "/api/system/readiness", "/api/metrics"]);
+const SLOW_READ_MS = 1_000;
 
 const safeSegment = (value: unknown): string | undefined =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : undefined;
@@ -37,9 +38,13 @@ export const observabilityPlugin = async (app: FastifyInstance) => {
     current.maxDurationMs = Math.max(current.maxDurationMs, durationMs);
     routeMetrics.set(key, current);
     const params = request.params as { projectId?: unknown } | undefined;
-    // Health probes arrive every few seconds from Docker; keep them out of the
-    // info log so the log volume reflects real traffic.
-    const log = QUIET_ROUTES.has(route) && reply.statusCode < 400 ? request.log.debug.bind(request.log) : request.log.info.bind(request.log);
+    // Health probes, UI polling and MCP reads arrive every few seconds; a fast,
+    // successful read is counted in /api/metrics but logged at debug level, so
+    // the info log (and its disk writes) holds mutations, errors and slow calls.
+    // MCP tool calls are POSTs and are already recorded per call in the MCP
+    // audit trail, so a fast successful one is routine traffic as well.
+    const routineRead = (request.method === "GET" || request.method === "HEAD" || route === "/mcp") && reply.statusCode < 400 && durationMs < SLOW_READ_MS;
+    const log = (QUIET_ROUTES.has(route) && reply.statusCode < 400) || routineRead ? request.log.debug.bind(request.log) : request.log.info.bind(request.log);
     log({
       event: "http_request_completed",
       requestId: request.requestId,

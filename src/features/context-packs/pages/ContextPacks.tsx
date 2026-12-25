@@ -1,7 +1,9 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import React from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { labRoutesAvailable } from "@/shared/lib/labRoutes";
 import {
   Card,
   CardContent,
@@ -50,19 +52,19 @@ const TrustPanel = ({ trust, title }: { trust: TrustPayload; title: string }) =>
   <Card>
     <CardHeader className="pb-2">
       <CardTitle className="text-sm">{title}</CardTitle>
-      <CardDescription>Evidence-linked trust metadata</CardDescription>
+      <CardDescription>Betrouwbaarheidsmetadata gekoppeld aan bewijs</CardDescription>
     </CardHeader>
     <CardContent className="text-xs text-muted-foreground space-y-1">
-      <p>Source: <span className="text-foreground">{trust.source}</span></p>
-      <p>Confidence: <span className="text-foreground">{trust.confidence}%</span></p>
-      <p>Evidence refs: <span className="text-foreground">{trust.evidenceCount}</span></p>
-      <p>Last checked: <span className="text-foreground">{new Date(trust.lastChecked).toLocaleString()}</span></p>
-      <p>Approval: <span className="text-foreground">{trust.approvalState}</span></p>
+      <p>Bron: <span className="text-foreground">{trust.source}</span></p>
+      <p>Zekerheid: <span className="text-foreground">{trust.confidence}%</span></p>
+      <p>Bewijsverwijzingen: <span className="text-foreground">{trust.evidenceCount}</span></p>
+      <p>Laatst gecontroleerd: <span className="text-foreground">{new Date(trust.lastChecked).toLocaleString()}</span></p>
+      <p>Goedkeuring: <span className="text-foreground">{valueLabel(trust.approvalState)}</span></p>
     </CardContent>
   </Card>
 );
 
-const BulletList = ({ title, items, emptyLabel = "No entries." }: { title: string; items: string[]; emptyLabel?: string }) => (
+const BulletList = ({ title, items, emptyLabel = "Geen items." }: { title: string; items: string[]; emptyLabel?: string }) => (
   <Card className="p-3">
     <p className="text-sm font-semibold mb-2">{title}</p>
     {items.length === 0 ? (
@@ -98,7 +100,7 @@ const ContextPacks = () => {
   const featureId = searchParams.get("featureId");
   const [selectionMode, setSelectionMode] = React.useState<ContextPackSelectionMode>("codex");
   const [selectionIntent, setSelectionIntent] = React.useState(
-    "Continue the next build pass without breaking accepted truth, runtime persistence or validation gates.",
+    "Ga verder met de volgende buildronde zonder vastgestelde projectkennis, runtimeopslag of controlepoorten te breken.",
   );
   const realContextPackState = useProjectContextPacksData(project?.id);
   const selectionRequest = React.useMemo(
@@ -122,22 +124,22 @@ const ContextPacks = () => {
   const dataSourceCard = (
     <Card className="border-dashed">
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">Context pack data source</CardTitle>
+        <CardTitle className="text-sm">Gegevensbron van contextpakketten</CardTitle>
         <CardDescription>
           {isRealMode
-            ? "Real backend mode is enabled. Context packs are loaded through the Fastify R4 read endpoint."
-            : "Local data mode is enabled. Context packs are loaded from the local ProjectBrain fixture store."}
+            ? "De echte backendmodus is actief. Contextpakketten worden geladen via het Fastify R4-leesendpoint."
+            : "De lokale gegevensmodus is actief. Contextpakketten worden geladen uit de lokale ProjectBrain-testopslag."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <Badge variant={isRealMode ? "default" : "secondary"}>{isRealMode ? "Live data" : "Local data"}</Badge>
-        {isRealMode && realContextPackState.isLoading ? <Badge variant="outline">Loading packs</Badge> : null}
+        <Badge variant={isRealMode ? "default" : "secondary"}>{isRealMode ? "Live gegevens" : "Lokale gegevens"}</Badge>
+        {isRealMode && realContextPackState.isLoading ? <Badge variant="outline">Pakketten laden</Badge> : null}
         {isRealMode && realContextPackState.error ? (
           <Badge variant="destructive">{realContextPackState.error.message}</Badge>
         ) : null}
         {isRealMode ? (
           <Button size="sm" variant="outline" onClick={realContextPackState.reload}>
-            Reload packs
+            Pakketten opnieuw laden
           </Button>
         ) : null}
       </CardContent>
@@ -200,7 +202,7 @@ const ContextPacks = () => {
   const applyActivePack = (targetPackId: string) => {
     if (!project) return;
     setActiveContextPack(project.id, targetPackId);
-    showSuccess("Active context pack updated.");
+    showSuccess("Actief contextpakket bijgewerkt.");
   };
 
   const renderListCard = (
@@ -222,7 +224,7 @@ const ContextPacks = () => {
 
   const renderPackCard = (pack: ContextPack) => {
     const inActivePack = isInActivePack(pack.id);
-    const inclusionLabel = inActivePack ? "Included in active context pack" : "Not included in active context pack";
+    const inclusionLabel = inActivePack ? "Opgenomen in actief contextpakket" : "Niet opgenomen in actief contextpakket";
 
     return (
       <Card key={pack.id} className={inActivePack ? "border-primary/60" : undefined}>
@@ -240,19 +242,19 @@ const ContextPacks = () => {
           <p className="text-sm text-muted-foreground">{pack.summary}</p>
           <div className="grid gap-2 text-xs text-muted-foreground">
             <div>
-              <span className="font-semibold text-foreground">Vision:</span> {pack.dna.vision}
+              <span className="font-semibold text-foreground">Visie:</span> {pack.dna.vision}
             </div>
             <div>
-              <span className="font-semibold text-foreground">Current focus:</span>{" "}
+              <span className="font-semibold text-foreground">Huidige focus:</span>{" "}
               {pack.currentFocus ? `${pack.currentFocus.title} (${pack.currentFocus.purpose})` : "project-wide"}
             </div>
             <div>
-              <span className="font-semibold text-foreground">Features:</span>{" "}
+              <span className="font-semibold text-foreground">Functies:</span>{" "}
               {(pack.featureIds ?? []).length}
             </div>
           </div>
           <TrustPanel
-            title="Pack trust"
+            title="Betrouwbaarheid van pakket"
             trust={{
               source: pack.trust.source,
               confidence: pack.trust.confidence,
@@ -263,7 +265,7 @@ const ContextPacks = () => {
           />
           <div className="grid sm:grid-cols-2 gap-2">
             <Button asChild size="sm" variant="outline">
-              <Link to={`/projects/${project.id}/context-packs/${pack.id}`}>Open pack</Link>
+              <Link to={`/projects/${project.id}/context-packs/${pack.id}`}>Pakket openen</Link>
             </Button>
                 <Button
                   size="sm"
@@ -272,7 +274,7 @@ const ContextPacks = () => {
                   }}
                 >
                   <ArrowRight size={14} className="mr-1" />
-                  {inActivePack ? "Already in active context pack" : "Add to active context pack"}
+                  {inActivePack ? "Al in actief contextpakket" : "Toevoegen aan actief contextpakket"}
             </Button>
           </div>
         </CardContent>
@@ -290,7 +292,7 @@ const ContextPacks = () => {
     const linkedChecks = getChecksForPack(pack);
     const linkedRelations = getRelationshipsForPack(pack);
     const inActivePack = activePack?.id === pack.id;
-    const actionLabel = inActivePack ? "Already included in active context pack" : "Add to active context pack";
+    const actionLabel = inActivePack ? "Al opgenomen in actief contextpakket" : "Toevoegen aan actief contextpakket";
 
     return (
       <Card>
@@ -299,32 +301,32 @@ const ContextPacks = () => {
             <span className="flex items-center gap-2"><Brain size={16} /> {pack.title}</span>
             <Badge>{pack.category}</Badge>
           </CardTitle>
-          <CardDescription>From source: {activeMode}</CardDescription>
+          <CardDescription>Uit bron: {activeMode}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="p-3">
-              <p className="font-semibold text-sm mb-2">Project DNA</p>
+              <p className="font-semibold text-sm mb-2">Project-DNA</p>
               <div className="text-xs text-muted-foreground space-y-1">
-                <p>Vision: {pack.dna.vision}</p>
-                <p>Goals: {pack.dna.goals.join(", ") || "none"}</p>
-                <p>Non-goals: {pack.dna.nonGoals.join(", ") || "none"}</p>
-                <p>Target audience: {pack.dna.targetAudience}</p>
-                <p>Principles: {pack.dna.principles.join(", ") || "none"}</p>
-                <p>Maturity: {pack.dna.maturityStage}</p>
+                <p>Visie: {pack.dna.vision}</p>
+                <p>Doelen: {pack.dna.goals.join(", ") || "none"}</p>
+                <p>Niet-doelen: {pack.dna.nonGoals.join(", ") || "none"}</p>
+                <p>Doelgroep: {pack.dna.targetAudience}</p>
+                <p>Principes: {pack.dna.principles.join(", ") || "none"}</p>
+                <p>Maturiteit: {pack.dna.maturityStage}</p>
               </div>
               <Button className="mt-3" variant="outline" size="sm" asChild>
-                <Link to={`/projects/${project.id}/dna`}>Open DNA</Link>
+                <Link to={`/projects/${project.id}/dna`}>Project-DNA openen</Link>
               </Button>
             </Card>
             <Card className="p-3">
-              <p className="font-semibold text-sm mb-2">Context state</p>
+              <p className="font-semibold text-sm mb-2">Contexttoestand</p>
               <p className="text-xs text-muted-foreground">
                 Focus: {pack.currentFocus?.title ?? "project-wide"} ({pack.currentFocus?.purpose ?? "context"})
               </p>
-              <p className="text-xs text-muted-foreground mt-1">Active inclusion: {inActivePack ? "Yes" : "No"}</p>
+              <p className="text-xs text-muted-foreground mt-1">Actief opgenomen: {inActivePack ? "Yes" : "No"}</p>
               <TrustPanel
-                title="Active source trust"
+                title="Betrouwbaarheid van actieve bron"
                 trust={{
                   source: pack.trust.source,
                   confidence: pack.trust.confidence,
@@ -345,39 +347,39 @@ const ContextPacks = () => {
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            {renderListCard(packFeatures, "Features", "No features linked")}
-            {renderListCard([...packBugs, ...packTasks], "Bugs / Tasks", "No bugs/tasks linked")}
-            {renderListCard([...packDecisions, ...activeDecisions], "Decisions / Rules", "No decision links")}
+            {renderListCard(packFeatures, "Features", "Geen functies gekoppeld")}
+            {renderListCard([...packBugs, ...packTasks], "Bugs / taken", "Geen bugs of taken gekoppeld")}
+            {renderListCard([...packDecisions, ...activeDecisions], "Beslissingen / regels", "Geen beslissingskoppelingen")}
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card className="p-3">
-              <div className="font-semibold text-sm mb-2 flex items-center gap-2"><ClipboardList size={16} /> Evidence</div>
+              <div className="font-semibold text-sm mb-2 flex items-center gap-2"><ClipboardList size={16} /> Bewijs</div>
               {linkedEvidence.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No evidence linked.</p>
+                <p className="text-xs text-muted-foreground">Geen bewijs gekoppeld.</p>
               ) : (
                 <div className="space-y-2">
                   {linkedEvidence.map((item) => (
-                    <div key={item.id} className="rounded-md border p-2 bg-muted/20 text-xs">
+                    <div key={item.id} className="pb-tile p-2 text-xs">
                       <p className="font-semibold">{item.linkedEntity.label}</p>
-                    <p className="text-muted-foreground">Type: {item.type} - Confidence: {item.confidence}%</p>
-                      <p className="text-muted-foreground">Source: {item.source}</p>
+                    <p className="text-muted-foreground">Type: {item.type} - Zekerheid: {item.confidence}%</p>
+                      <p className="text-muted-foreground">Bron: {item.source}</p>
                     </div>
                   ))}
                 </div>
               )}
             </Card>
             <Card className="p-3">
-              <p className="font-semibold text-sm mb-2">Knowledge</p>
+              <p className="font-semibold text-sm mb-2">Kennis</p>
               {linkedKnowledge.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No knowledge entries linked.</p>
+                <p className="text-xs text-muted-foreground">Geen kennisitems gekoppeld.</p>
               ) : (
                 <div className="space-y-2">
                   {linkedKnowledge.map((item) => (
-                    <div key={item.id} className="rounded-md border p-2 bg-muted/20 text-xs">
+                    <div key={item.id} className="pb-tile p-2 text-xs">
                       <p className="font-semibold">{item.title}</p>
-                      <p className="text-muted-foreground">Category: {item.category}</p>
-                      <p className="text-muted-foreground">Source: {item.source}</p>
+                      <p className="text-muted-foreground">Categorie: {valueLabel(item.category)}</p>
+                      <p className="text-muted-foreground">Bron: {item.source}</p>
                     </div>
                   ))}
                 </div>
@@ -386,28 +388,28 @@ const ContextPacks = () => {
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <BulletList title="Architecture notes" items={pack.architectureNotes ?? []} emptyLabel="No architecture notes." />
+            <BulletList title="Architectuurnotities" items={pack.architectureNotes ?? []} emptyLabel="Geen architectuurnotities." />
             <BulletList
-              title="Risk / Regression notes"
+              title="Risico- en regressienotities"
               items={[...(pack.risks ?? []), ...(pack.regressions ?? [])]}
-              emptyLabel="No risks or regressions linked."
+              emptyLabel="Geen risico's of regressies gekoppeld."
             />
-            <BulletList title="Checks" items={linkedChecks.map((check) => check.title)} emptyLabel="No linked checks." />
+            <BulletList title="Controles" items={linkedChecks.map((check) => check.title)} emptyLabel="Geen gekoppelde controles." />
           </div>
 
           <Card className="p-3">
-            <div className="font-semibold text-sm mb-2 flex items-center gap-2"><TriangleAlert size={16} /> Relationship links</div>
+            <div className="font-semibold text-sm mb-2 flex items-center gap-2"><TriangleAlert size={16} /> Relatiekoppelingen</div>
             {linkedRelations.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No direct relationship links found.</p>
+              <p className="text-xs text-muted-foreground">Geen directe relatiekoppelingen gevonden.</p>
             ) : (
               <div className="grid gap-2">
                 {linkedRelations.map((item) => (
-                  <div key={item.id} className="text-xs text-muted-foreground border p-2 rounded-md bg-muted/20">
+                  <div key={item.id} className="pb-tile text-xs text-muted-foreground p-2">
                     <p>
                     {`${item.from} -> ${item.to}`}
                     </p>
-                    <p className="text-[11px]">Type: {item.type} - Confidence: {item.strength}</p>
-                    <p className="text-[11px]">Rationale: {item.rationale}</p>
+                    <p className="text-[11px]">Type: {item.type} - Zekerheid: {item.strength}</p>
+                    <p className="text-[11px]">Motivering: {item.rationale}</p>
                   </div>
                 ))}
               </div>
@@ -417,24 +419,24 @@ const ContextPacks = () => {
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link to={`/projects/${project.id}/prompts?contextPackId=${pack.id}`}>
-                Generate prompt from active context pack
+                Prompt maken uit actief contextpakket
               </Link>
             </Button>
-            <Button variant="outline" asChild>
+            {labRoutesAvailable ? <Button variant="outline" asChild>
               <Link to={`/projects/${project.id}/checks`}>
-                <Lightbulb size={14} className="mr-1" /> Open checks for review
+                <Lightbulb size={14} className="mr-1" /> Controles openen voor beoordeling
               </Link>
-            </Button>
-            <Button variant="outline" asChild>
+            </Button> : null}
+            {labRoutesAvailable ? <Button variant="outline" asChild>
               <Link to={`/projects/${project.id}/builds`}>
-                <CheckCircle2 size={14} className="mr-1" /> Create / import build summary
+                <CheckCircle2 size={14} className="mr-1" /> Buildsamenvatting maken of importeren
               </Link>
-            </Button>
-            <Button variant="outline" asChild>
+            </Button> : null}
+            {labRoutesAvailable ? <Button variant="outline" asChild>
               <Link to={`/projects/${project.id}/snapshots`}>
-                <Layers size={14} className="mr-1" /> Open snapshots
+                <Layers size={14} className="mr-1" /> Momentopnamen openen
               </Link>
-            </Button>
+            </Button> : null}
           </div>
         </CardContent>
       </Card>
@@ -443,51 +445,51 @@ const ContextPacks = () => {
 
 
   const selectionControlCard = (
-    <Card className="border-primary/20 bg-primary/5">
+    <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm flex items-center gap-2">
-          <Sparkles size={16} /> Automatic context-pack selection
+          <Sparkles size={16} /> Automatische keuze van contextpakketten
         </CardTitle>
         <CardDescription>
-          Deterministic selector used by normal workspace flow and AI/Codex handoff flow. It explains why packs were selected before any prompt is generated.
+          Deterministische selector die de normale werkruimtestroom en de AI- of Codex-overdracht gebruiken. Hij legt uit waarom pakketten zijn gekozen voordat er een prompt wordt gemaakt.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-2 md:grid-cols-[220px_1fr_auto]">
           <Select value={selectionMode} onValueChange={(value) => setSelectionMode(value as ContextPackSelectionMode)}>
-            <SelectTrigger aria-label="Context pack selection mode">
-              <SelectValue placeholder="Mode" />
+            <SelectTrigger aria-label="Keuzemodus voor contextpakketten">
+              <SelectValue placeholder="Modus" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="workspace">Workspace</SelectItem>
+              <SelectItem value="workspace">Werkruimte</SelectItem>
               <SelectItem value="ai">AI</SelectItem>
               <SelectItem value="codex">Codex</SelectItem>
-              <SelectItem value="documentation">Documentation</SelectItem>
-              <SelectItem value="validation">Validation</SelectItem>
+              <SelectItem value="documentation">Documentatie</SelectItem>
+              <SelectItem value="validation">Controle</SelectItem>
             </SelectContent>
           </Select>
           <Input
             value={selectionIntent}
             onChange={(event) => setSelectionIntent(event.target.value)}
-            placeholder="Describe the current work intent so ProjectBrain can choose the right packs."
+            placeholder="Beschrijf de huidige werkintentie zodat ProjectBrain de juiste pakketten kan kiezen."
           />
           <Button size="sm" variant="outline" onClick={autoSelectionState.reload}>
-            Re-score
+            Opnieuw scoren
           </Button>
         </div>
 
         {autoSelectionState.error ? (
-          <p className="text-xs text-destructive">Selector failed: {autoSelectionState.error.message}</p>
+          <p className="text-xs text-destructive">Selector mislukt: {autoSelectionState.error.message}</p>
         ) : null}
         {autoSelection ? (
           <div className="grid gap-3 lg:grid-cols-[1.2fr_2fr]">
-            <div className="rounded-md border bg-background/70 p-3 text-sm">
+            <div className="pb-tile p-3 text-sm">
               <p className="font-semibold">{autoSelection.decisionSummary}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Selected packs: {autoSelection.selectedContextPackIds.join(", ") || "none"}
+                Gekozen pakketten: {autoSelection.selectedContextPackIds.join(", ") || "none"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Intent: {autoSelection.intent}
+                Intentie: {autoSelection.intent}
               </p>
             </div>
             <div className="grid gap-2 md:grid-cols-3">
@@ -497,20 +499,20 @@ const ContextPacks = () => {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-semibold">{candidate.title}</p>
-                        <p className="text-xs text-muted-foreground">{candidate.category} | {candidate.generatedBy}</p>
+                        <p className="text-xs text-muted-foreground">{valueLabel(candidate.category)} | {candidate.generatedBy}</p>
                       </div>
                       <Badge variant={candidate.contextPackId === autoSelection.primaryContextPackId ? "default" : "secondary"}>{candidate.score}</Badge>
                     </div>
                     <ul className="text-[11px] text-muted-foreground list-disc pl-4 space-y-1">
                       {candidate.reasons.slice(0, 2).map((reason) => <li key={reason}>{reason}</li>)}
                     </ul>
-                    {candidate.warnings[0] ? <p className="text-[11px] text-amber-600">{candidate.warnings[0]}</p> : null}
+                    {candidate.warnings[0] ? <p className="text-[11px] text-warning">{candidate.warnings[0]}</p> : null}
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" asChild>
                         <Link to={`/projects/${project.id}/context-packs/${candidate.contextPackId}`}>Open</Link>
                       </Button>
                       <Button size="sm" onClick={() => applyActivePack(candidate.contextPackId)}>
-                        Make active
+                        Actief maken
                       </Button>
                     </div>
                   </CardContent>
@@ -519,29 +521,29 @@ const ContextPacks = () => {
             </div>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No selector result yet.</p>
+          <p className="text-xs text-muted-foreground">Nog geen resultaat van de selector.</p>
         )}
       </CardContent>
     </Card>
   );
 
   const modeLabel =
-    activeMode === "feature" && featureId ? `for feature ${featureById.get(featureId)?.name ?? featureId}` : "workspace";
+    activeMode === "feature" && featureId ? `voor functie ${featureById.get(featureId)?.name ?? featureId}` : "workspace";
   const focusedPack = activePack ? activePack.id : project.activeContextPackId;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Context Packs"
-        subtitle={`Context Packs are primary context; ${modeLabel} mode.`}
+        title="Contextpakketten"
+        subtitle={`Contextpakketten zijn de primaire context; ${modeLabel} mode.`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${project.id}/brainstorm?scope=documentation&mode=structure&title=${encodeURIComponent("Context pack strategy")}&prompt=${encodeURIComponent("Brainstorm which reusable context packs, assumptions, risks, and signals this project needs next.")}`)}>
-              <Brain size={14} className="mr-2" /> Brainstorm context
+            <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${project.id}/brainstorm?scope=documentation&mode=structure&title=${encodeURIComponent("Strategie voor contextpakketten")}&prompt=${encodeURIComponent("Brainstorm over welke herbruikbare contextpakketten, aannames, risico's en signalen dit project hierna nodig heeft.")}`)}>
+              <Brain size={14} className="mr-2" /> Context brainstormen
             </Button>
             <Button asChild variant="outline" size="sm">
               <Link to={focusedPack ? `/projects/${project.id}/context-packs/${focusedPack}` : `/projects/${project.id}/context-packs`}>
-                Active pack
+                Actief pakket
               </Link>
             </Button>
           </div>
@@ -553,22 +555,22 @@ const ContextPacks = () => {
 
       {targetPack && !selectedPack && (
         <p className="text-xs text-muted-foreground">
-          Showing context pack generated from {modeLabel}.{" "}
-          <Link to={`/projects/${project.id}/context-packs`} className="underline underline-offset-4">Back to all packs</Link>
+          Toont contextpakket gemaakt vanuit {modeLabel}.{" "}
+          <Link to={`/projects/${project.id}/context-packs`} className="underline underline-offset-4">Terug naar alle pakketten</Link>
         </p>
       )}
 
       {selectedPack ? (
         <>
           <p className="text-sm text-muted-foreground">
-                    <Link to={`/projects/${project.id}/context-packs`} className="underline underline-offset-4">Back to all packs</Link>
+                    <Link to={`/projects/${project.id}/context-packs`} className="underline underline-offset-4">Terug naar alle pakketten</Link>
           </p>
           {renderPackDetail(selectedPack)}
         </>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {projectPacks.map((pack) => renderPackCard(pack))}
-          {projectPacks.length === 0 && <p className="text-sm text-muted-foreground">No context packs available.</p>}
+          {projectPacks.length === 0 && <p className="text-sm text-muted-foreground">Geen contextpakketten beschikbaar.</p>}
         </div>
       )}
     </div>

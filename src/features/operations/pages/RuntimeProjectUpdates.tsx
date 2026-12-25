@@ -38,83 +38,82 @@ const RuntimeProjectUpdates = ({ projectId, compact = false }: RuntimeProjectUpd
 
   const createUpdates = () => {
     const created = runtime.materializeAcceptedTruth();
-    toast.success(created.length ? `${created.length} project update(s) prepared from accepted truth.` : "No new accepted truth to materialize.");
+    toast.success(created.length ? `${created.length} ${created.length === 1 ? "projectupdate" : "projectupdates"} voorbereid op basis van vastgestelde projectkennis.` : "Geen nieuwe vastgestelde projectkennis om aan te maken.");
   };
 
   const applyAllReady = () => {
     if (!readyUpdates.length) {
-      toast.info("No ready project updates to apply.");
+      toast.info("Geen gereedstaande projectupdates om toe te passen.");
       return;
     }
     readyUpdates.forEach((item) => runtime.applyProjectUpdate(item.id));
-    toast.success(`${readyUpdates.length} project update(s) marked applied.`);
+    toast.success(`${readyUpdates.length} ${readyUpdates.length === 1 ? "projectupdate" : "projectupdates"} als toegepast gemarkeerd.`);
   };
 
   const exportMarkdown = async () => {
     const markdown = runtime.exportProjectUpdatesMarkdown();
     const copied = await writeClipboard(markdown).catch(() => false);
     setExportPreview(markdown);
-    toast[copied ? "success" : "info"](copied ? "Project updates copied as Markdown." : "Clipboard unavailable; Markdown preview shown.");
+    toast[copied ? "success" : "info"](copied ? "Projectupdates als markdown gekopieerd." : "Klembord niet beschikbaar; markdown-voorbeeld getoond.");
   };
 
   return (
-    <Card className="border-emerald-200/70">
+    <Card className="border-info/30">
       <CardHeader>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <PackageCheck size={18} /> Runtime Project Updates
+              <PackageCheck size={18} /> Projectupdates van het systeem
             </CardTitle>
             <CardDescription>
-              Turns accepted local truth into concrete project updates before database-backed persistence exists.
+              Zet lokaal vastgestelde projectkennis om in concrete projectupdates, voordat opslag in een database bestaat.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={createUpdates}>
-              <RefreshCw size={14} className="mr-2" /> Prepare from truth
+              <RefreshCw size={14} className="mr-2" /> Voorbereiden vanuit projectkennis
             </Button>
             <Button size="sm" variant="outline" onClick={applyAllReady}>
-              <CheckCircle2 size={14} className="mr-2" /> Apply ready
+              <CheckCircle2 size={14} className="mr-2" /> Gereedstaande toepassen
             </Button>
             <Button size="sm" variant="outline" onClick={exportMarkdown}>
-              <ClipboardCopy size={14} className="mr-2" /> Export updates
+              <ClipboardCopy size={14} className="mr-2" /> Updates exporteren
             </Button>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 text-sm">
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Accepted truth</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Vastgestelde projectkennis</p>
             <p className="text-2xl font-semibold">{runtime.truthItems.length}</p>
           </div>
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Not materialized</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Niet aangemaakt</p>
             <p className="text-2xl font-semibold">{unmaterializedTruth.length}</p>
           </div>
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Ready updates</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Klare updates</p>
             <p className="text-2xl font-semibold">{readyUpdates.length}</p>
           </div>
-          <div className="rounded-md border p-3">
-            <p className="text-xs text-muted-foreground">Applied updates</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Toegepaste updates</p>
             <p className="text-2xl font-semibold">{appliedUpdates.length}</p>
           </div>
         </div>
 
-        <div className="rounded-lg border bg-muted/20 p-3 text-sm">
+        <div className="pb-tile p-3 text-sm">
           <div className="mb-2 flex items-center gap-2 font-semibold">
-            <Layers size={15} /> Why this matters
+            <Layers size={15} /> Waarom dit telt
           </div>
           <p className="text-muted-foreground">
-            Review decisions create accepted truth. This panel prepares that truth as explicit feature, bug, task,
-            knowledge, memory or documentation updates so the later database-backed vertical slice has a clear target.
+            Beoordelingsbeslissingen leveren vastgestelde projectkennis op. Dit paneel bereidt die kennis voor als expliciete updates voor functies, bugs, taken, kennis, geheugen of documentatie, zodat de latere doorsnede met database een duidelijk doel heeft.
           </p>
         </div>
 
         <div className="space-y-2">
           {(compact ? runtime.projectUpdates.slice(0, 5) : runtime.projectUpdates).map((item) => (
-            <div key={item.id} className="rounded-md border p-3 text-sm">
+            <div key={item.id} className="pb-tile p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-semibold">{item.title}</p>
@@ -128,21 +127,21 @@ const RuntimeProjectUpdates = ({ projectId, compact = false }: RuntimeProjectUpd
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" disabled={item.status === "applied"} onClick={() => runtime.applyProjectUpdate(item.id)}>
-                  <FileCheck2 size={14} className="mr-2" /> Mark applied
+                  <FileCheck2 size={14} className="mr-2" /> Markeren als toegepast
                 </Button>
               </div>
             </div>
           ))}
           {!runtime.projectUpdates.length && (
             <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-              No project updates prepared yet. Accept or convert a Review Queue item, then prepare updates from accepted truth.
+              Nog geen projectupdates voorbereid. Keur een item in Beoordelingen goed of zet het om en bereid daarna updates voor vanuit vastgestelde projectkennis.
             </p>
           )}
         </div>
 
         {exportPreview && (
-          <div className="rounded-md border bg-muted/30 p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Markdown preview</p>
+          <div className="pb-tile p-3">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">Markdown-voorbeeld</p>
             <pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">{exportPreview}</pre>
           </div>
         )}

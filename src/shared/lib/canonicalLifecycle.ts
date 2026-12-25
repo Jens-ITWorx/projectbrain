@@ -18,7 +18,7 @@ export const canonicalLifecycleCopy: Record<CanonicalLifecycle, { label: string;
     description: "ProjectBrain wacht op een externe controle, build, repository- of deploymentstap.",
   },
   needs_user: {
-    label: "Jouw beslissing nodig",
+    label: "Jouw aandacht nodig",
     description: "ProjectBrain heeft een inhoudelijke keuze, toestemming of toegang van jou nodig.",
   },
   recovering: {

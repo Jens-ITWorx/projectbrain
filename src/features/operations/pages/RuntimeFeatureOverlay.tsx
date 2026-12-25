@@ -55,27 +55,27 @@ const RuntimeFeatureOverlay = ({ projectId, compact = false }: RuntimeFeatureOve
     runtime.materializeAcceptedTruth();
     toast.success(
       created.length
-        ? `${created.length} feature-map update(s) prepared from accepted truth.`
-        : "No new feature accepted truth to prepare.",
+        ? `${created.length} ${created.length === 1 ? "update" : "updates"} voor de functiekaart voorbereid op basis van vastgestelde projectkennis.`
+        : "Geen nieuwe vastgestelde functiekennis om voor te bereiden.",
     );
   };
 
   const applyFeatureUpdates = () => {
     if (!unappliedFeatureUpdates.length) {
-      toast.info("No feature-map updates are waiting to be applied.");
+      toast.info("Er wachten geen updates voor de functiekaart op toepassing.");
       return;
     }
     unappliedFeatureUpdates.forEach((item) => runtime.applyProjectUpdate(item.id));
-    toast.success(`${unappliedFeatureUpdates.length} feature-map update(s) marked applied.`);
+    toast.success(`${unappliedFeatureUpdates.length} ${unappliedFeatureUpdates.length === 1 ? "update" : "updates"} voor de functiekaart als toegepast gemarkeerd.`);
   };
 
   const createFeatureHandoff = () => {
     if (!featureTruth.length) {
-      toast.info("Accept a feature candidate in Review Queue before creating a feature handoff.");
+      toast.info("Accepteer eerst een functiekandidaat in Beoordelingen voordat je een functieoverdracht maakt.");
       return;
     }
     const bundle = runtime.createCustomHandoffBundle({
-      title: "Feature-map implementation handoff",
+      title: "Overdracht voor implementatie van functiekaart",
       target: "context-pack",
       sourceTruthItemIds: featureTruth.map((item) => item.id),
       sourceReviewItemIds: featureTruth.map((item) => item.sourceReviewItemId),
@@ -92,7 +92,7 @@ const RuntimeFeatureOverlay = ({ projectId, compact = false }: RuntimeFeatureOve
       ].join("\n"),
       qualityScore: Math.min(96, 70 + featureTruth.length * 8 + featureUpdates.length * 4),
     });
-    toast.success(`Feature handoff created: ${bundle.title}`);
+    toast.success(`Functieoverdracht gemaakt: ${bundle.title}`);
   };
 
   const exportFeatureOverlay = async () => {
@@ -110,56 +110,56 @@ const RuntimeFeatureOverlay = ({ projectId, compact = false }: RuntimeFeatureOve
     ].join("\n");
     const copied = await writeClipboard(markdown).catch(() => false);
     setMarkdownPreview(markdown);
-    toast[copied ? "success" : "info"](copied ? "Runtime feature overlay copied." : "Clipboard unavailable; Markdown preview shown.");
+    toast[copied ? "success" : "info"](copied ? "Overlay van functies gekopieerd." : "Klembord niet beschikbaar; markdown-voorbeeld getoond.");
   };
 
   return (
-    <Card className="border-sky-200/70 bg-sky-50/30">
+    <Card>
       <CardHeader>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <GitBranchPlus size={18} /> Runtime Feature Overlay
+              <GitBranchPlus size={18} /> Overlay van functies
             </CardTitle>
             <CardDescription>
-              Connects review-approved local truth to the Feature Map before database-backed project updates are enabled.
+              Koppelt lokaal goedgekeurde projectkennis aan de Functiekaart voordat projectupdates via de database worden ingeschakeld.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={prepareFeatureUpdates}>
-              <RefreshCw size={14} className="mr-2" /> Prepare updates
+              <RefreshCw size={14} className="mr-2" /> Updates voorbereiden
             </Button>
             <Button size="sm" variant="outline" onClick={applyFeatureUpdates}>
-              <FileCheck2 size={14} className="mr-2" /> Apply ready
+              <FileCheck2 size={14} className="mr-2" /> Klare toepassen
             </Button>
             <Button size="sm" variant="outline" onClick={createFeatureHandoff}>
-              <Layers3 size={14} className="mr-2" /> Create handoff
+              <Layers3 size={14} className="mr-2" /> Overdracht maken
             </Button>
             <Button size="sm" variant="outline" onClick={exportFeatureOverlay}>
-              <ClipboardCopy size={14} className="mr-2" /> Export
+              <ClipboardCopy size={14} className="mr-2" /> Exporteren
             </Button>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 text-sm sm:grid-cols-3">
-          <div className="rounded-md border bg-background/80 p-3">
-            <p className="text-xs text-muted-foreground">Feature truth</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Functiekennis</p>
             <p className="text-2xl font-semibold">{featureTruth.length}</p>
           </div>
-          <div className="rounded-md border bg-background/80 p-3">
-            <p className="text-xs text-muted-foreground">Ready updates</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Klare updates</p>
             <p className="text-2xl font-semibold">{unappliedFeatureUpdates.length}</p>
           </div>
-          <div className="rounded-md border bg-background/80 p-3">
-            <p className="text-xs text-muted-foreground">Applied updates</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs text-muted-foreground">Toegepaste updates</p>
             <p className="text-2xl font-semibold">{featureUpdates.filter((item) => item.status === "applied").length}</p>
           </div>
         </div>
 
         <div className="space-y-2">
           {visibleUpdates.map((item) => (
-            <div key={item.id} className="rounded-md border bg-background/90 p-3 text-sm">
+            <div key={item.id} className="pb-tile p-3 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">{item.title}</p>
@@ -173,21 +173,21 @@ const RuntimeFeatureOverlay = ({ projectId, compact = false }: RuntimeFeatureOve
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" disabled={item.status === "applied"} onClick={() => runtime.applyProjectUpdate(item.id)}>
-                  <FileCheck2 size={14} className="mr-2" /> Mark applied
+                  <FileCheck2 size={14} className="mr-2" /> Markeren als toegepast
                 </Button>
               </div>
             </div>
           ))}
           {!featureUpdates.length && (
             <p className="rounded-md border border-dashed bg-background/70 p-3 text-sm text-muted-foreground">
-              No Feature Map overlay yet. Accept a feature candidate in Review Queue, then prepare updates from accepted truth.
+              Nog geen overlay voor de Functiekaart. Accepteer een functiekandidaat in Beoordelingen en bereid daarna updates voor op basis van vastgestelde projectkennis.
             </p>
           )}
         </div>
 
         {markdownPreview && (
-          <div className="rounded-md border bg-muted/40 p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Markdown preview</p>
+          <div className="pb-tile p-3">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">Markdown-voorbeeld</p>
             <pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">{markdownPreview}</pre>
           </div>
         )}

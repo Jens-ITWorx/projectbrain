@@ -7,17 +7,17 @@ import type {
 } from "@/shared/lib/model";
 
 export const guidedSessionRoutingLabels: Record<GuidedWorkSessionRoutingState, string> = {
-  "not-routed": "Awaiting routing",
-  "release-proof": "Release proof",
-  "review-follow-up": "Review follow-up",
-  "audit-only": "Audit only",
+  "not-routed": "Wacht op routering",
+  "release-proof": "Releasebewijs",
+  "review-follow-up": "Opvolging beoordelen",
+  "audit-only": "Alleen audit",
 };
 
 export const guidedSessionRoutingDescriptions: Record<GuidedWorkSessionRoutingState, string> = {
-  "not-routed": "This evidence is waiting for an explicit closure decision before it influences project state.",
-  "release-proof": "Accepted evidence now counts as project proof and can support release/readiness decisions.",
-  "review-follow-up": "A reviewable follow-up was created so the next operator can resolve the remaining work.",
-  "audit-only": "Rejected evidence stays in the audit trail, but it does not become project truth or release proof.",
+  "not-routed": "Dit bewijs wacht op een expliciete afsluitbeslissing voordat het de projecttoestand beïnvloedt.",
+  "release-proof": "Goedgekeurd bewijs telt nu als projectbewijs en kan release- en gereedheidsbeslissingen ondersteunen.",
+  "review-follow-up": "Er is een te beoordelen opvolging gemaakt zodat de volgende operator het resterende werk kan afhandelen.",
+  "audit-only": "Afgewezen bewijs blijft in het auditspoor, maar wordt geen vastgestelde projectkennis of releasebewijs.",
 };
 
 export const routingStateForGuidedSessionClosure = (
@@ -67,7 +67,7 @@ export const buildGuidedSessionRoutingNote = (
 ) => {
   const routingState = routingStateForGuidedSessionClosure(closureState);
   const note = closureNote?.trim();
-  const suffix = note ? ` Operator note: ${note}` : "";
+  const suffix = note ? ` Notitie van operator: ${note}` : "";
   return `${guidedSessionRoutingDescriptions[routingState]}${suffix}`;
 };
 
@@ -79,26 +79,26 @@ export const createGuidedSessionFollowUpReviewItem = (
   existing?: ReviewQueueItem,
 ): ReviewQueueItem => {
   const completed = `${session.completedChecklistIds.length}/${session.checklist.length}`;
-  const note = closureNote?.trim() || "No closure note provided.";
+  const note = closureNote?.trim() || "Geen afsluitnotitie opgegeven.";
 
   return {
     ...(existing ?? {}),
     id: existing?.id ?? guidedSessionFollowUpReviewId(session.id),
     projectId,
     type: "task candidate",
-    title: `Follow up guided evidence: ${session.title}`,
+    title: `Begeleid bewijs opvolgen: ${session.title}`,
     description: [
-      `Resolve the follow-up from guided work session "${session.title}".`,
-      `Checklist completion: ${completed}.`,
-      `Evidence note: ${session.evidenceNote}`,
-      `Closure note: ${note}`,
+      `Handel de opvolging af van de begeleide werksessie "${session.title}".`,
+      `Checklist voltooid: ${completed}.`,
+      `Bewijsnotitie: ${session.evidenceNote}`,
+      `Afsluitnotitie: ${note}`,
     ].join(" "),
     priority: "important",
-    source: "Project History evidence routing",
+    source: "Bewijsroutering in projectgeschiedenis",
     confidence: Math.min(95, 68 + session.completedChecklistIds.length * 5),
     evidenceStrength: session.completedChecklistIds.length === session.checklist.length ? "strong" : "medium",
     verificationState: "needs evidence",
-    suggestedAction: `Open ${session.route || "the linked workspace route"}, resolve the follow-up, then close this review item before treating the evidence as release proof.`,
+    suggestedAction: `Open ${session.route || "de gekoppelde werkruimteroute"}, handel de opvolging af en sluit dan dit beoordelingsitem voordat je het bewijs als releasebewijs behandelt.`,
     availableActions: ["accept", "edit", "reject", "convert"],
     attribution: {
       createdBy: "human",

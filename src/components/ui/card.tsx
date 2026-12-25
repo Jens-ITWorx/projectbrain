@@ -14,10 +14,9 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(({ className, density =
     data-density={density}
     data-surface={surface}
     className={cn(
-      "rounded-lg border bg-card text-card-foreground shadow-[0_1px_2px_hsl(224_42%_11%/0.04)]",
-      surface === "hero" && "rounded-xl border-primary/20 bg-primary/[0.025] shadow-[0_18px_42px_-38px_hsl(224_55%_18%/0.55)]",
-      surface === "section" && "rounded-xl shadow-none",
-      surface === "row" && "shadow-none",
+      "pb-surface rounded-xl border bg-card text-card-foreground",
+      surface === "hero" && "border-border",
+      surface === "row" && "border-border bg-transparent",
       className,
     )}
     {...props}
@@ -32,7 +31,7 @@ const CardHeader = React.forwardRef<
   <div
     ref={ref}
     data-slot="card-header"
-    className={cn("flex flex-col space-y-1.5 p-6", className)}
+    className={cn("flex flex-col space-y-1.5 p-5", className)}
     {...props}
   />
 ));
@@ -46,7 +45,7 @@ const CardTitle = React.forwardRef<
     ref={ref}
     data-slot="card-title"
     className={cn(
-      "text-xl font-semibold leading-tight tracking-tight",
+      "text-base font-semibold leading-snug tracking-[-0.012em]",
       className,
     )}
     {...props}
@@ -71,7 +70,7 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} data-slot="card-content" className={cn("p-6 pt-0", className)} {...props} />
+  <div ref={ref} data-slot="card-content" className={cn("p-5 pt-0", className)} {...props} />
 ));
 CardContent.displayName = "CardContent";
 
@@ -82,7 +81,7 @@ const CardFooter = React.forwardRef<
   <div
     ref={ref}
     data-slot="card-footer"
-    className={cn("flex items-center p-6 pt-0", className)}
+    className={cn("flex items-center p-5 pt-0", className)}
     {...props}
   />
 ));

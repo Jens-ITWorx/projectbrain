@@ -76,7 +76,7 @@ export const createProjectCodexFeedbackCommands = ({ findProject, updateProject,
       codexExecutionFeedback: [nextFeedback, ...(project.codexExecutionFeedback ?? [])],
       starterOperatingLog: [...(project.starterOperatingLog ?? []), {
         id: `log-${nextFeedback.id}-${now}`, projectId, timestamp: now, type: "project update", title: "Codex execution feedback captured",
-        summary: `${nextFeedback.title} captured ${nextFeedback.changedFiles.length} claimed changed files, ${nextFeedback.validationResults.length} validation result(s), outcome ${nextFeedback.outcome} and evidence status ${nextFeedback.evidenceStatus}. This is user-provided execution evidence, not live git truth.`,
+        summary: `${nextFeedback.title} captured ${nextFeedback.changedFiles.length} claimed changed files, ${nextFeedback.validationResults.length} validation ${nextFeedback.validationResults.length === 1 ? "result" : "results"}, outcome ${nextFeedback.outcome} and evidence status ${nextFeedback.evidenceStatus}. This is user-provided execution evidence, not live git truth.`,
         linkedEntityIds: [nextFeedback.id, nextFeedback.linkedHandoffId ?? "", nextFeedback.linkedHandoffReviewId ?? "", nextFeedback.linkedDeliveryPackageId ?? "", ...nextFeedback.resolvedGapIds].filter(Boolean),
         source: "Codex Execution Feedback Intake",
       }],
@@ -92,7 +92,7 @@ export const createProjectCodexFeedbackCommands = ({ findProject, updateProject,
     const snapshotId = `repo-state-${projectId}-execution-evidence-${feedbackId}`;
     const acceptedSnapshot: RepoStateSnapshot | undefined = evidenceStatus === "accepted" ? {
       id: snapshotId, projectId, title: `${feedback.title} execution evidence snapshot`,
-      summary: `ProjectBrain-derived repo state update from accepted user-provided Codex feedback: ${feedback.changedFiles.length} claimed changed files, ${feedback.validationResults.length} validation result(s), ${feedback.unresolvedIssues.length} unresolved issue(s). This is evidence intake, not live filesystem truth.`,
+      summary: `ProjectBrain-derived repo state update from accepted user-provided Codex feedback: ${feedback.changedFiles.length} claimed changed files, ${feedback.validationResults.length} validation ${feedback.validationResults.length === 1 ? "result" : "results"}, ${feedback.unresolvedIssues.length} unresolved ${feedback.unresolvedIssues.length === 1 ? "issue" : "issues"}. This is evidence intake, not live filesystem truth.`,
       createdAt: now, updatedAt: now, status: "current", inventorySource: "projectbrain-derived",
       repositoryProfile: ["user-provided-execution-evidence", `outcome:${feedback.outcome}`, `evidence:${evidenceStatus}`],
       knownRootFiles: feedback.changedFiles.map((file) => file.path).filter((path) => !path.includes("/")).slice(0, 20),
@@ -139,7 +139,7 @@ export const createProjectCodexFeedbackCommands = ({ findProject, updateProject,
     };
     updateProject({ ...project, codexHandoffs: [handoff, ...(project.codexHandoffs ?? [])], starterOperatingLog: [...(project.starterOperatingLog ?? []), {
       id: `log-feedback-follow-up-${feedback.id}-${now}`, projectId, timestamp: now, type: "project update", title: "Execution feedback follow-up handoff created",
-      summary: `${feedback.title} produced a follow-up handoff for ${feedback.followUps.length} follow-up item(s).`, linkedEntityIds: [feedback.id, handoff.id], source: "Codex Execution Feedback Intake",
+      summary: `${feedback.title} produced a follow-up handoff for ${feedback.followUps.length} follow-up ${feedback.followUps.length === 1 ? "item" : "items"}.`, linkedEntityIds: [feedback.id, handoff.id], source: "Codex Execution Feedback Intake",
     }] });
     return handoff;
   };

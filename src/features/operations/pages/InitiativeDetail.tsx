@@ -1,10 +1,13 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Copy, FileCode2, GitBranch, GitPullRequest, Loader2, RotateCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Copy, FileCode2, GitBranch, GitPullRequest, Loader2, RotateCw, ShieldCheck, XCircle } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Textarea } from "@/components/ui";
-import { Progress } from "@/components/ui/progress";
+import { DeliveryLine } from "@/shared/components/DeliveryLine";
+import { singleDeliveryStages } from "@/shared/lib/deliveryStages";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getInitiativesForProject } from "@/shared/lib/projectbrainSelectors";
 import { useProjectInitiativeData } from "@/shared/hooks/useProjectData";
@@ -13,6 +16,10 @@ import { realClient } from "@/shared/api/realClient";
 import { showError, showSuccess } from "@/utils/toast";
 import { getCurrentValidationResults, hasCurrentSourceReviewEvidence, hasExactHeadValidationEvidence, type FeatureDelivery, type FeatureDeliverySpec } from "@/shared/lib/featureDeliveryModel";
 import { getDeliveryUserPresentation } from "@/shared/lib/userExperience";
+import { getDeliveryHaltReason } from "@/shared/lib/deliveryHaltReason";
+import { formatMoment } from "@/shared/lib/formatMoment";
+
+const initiativeLabels: Record<string, string> = { proposed: "Beslissing nodig", planned: "Voorbereid", active: "In de planning", paused: "Gepauzeerd", complete: "Klaar" };
 
 const InitiativeDetail = () => {
   const { projectId, initiativeId } = useParams();
@@ -58,7 +65,7 @@ const InitiativeDetail = () => {
       await realClient.initiatives.approveFeatureDelivery(projectId, initiativeId);
       await initiativeData.reload();
       showSuccess("Beslissing vastgelegd. ProjectBrain kan verder.");
-    } catch (cause) { showError(cause instanceof Error ? cause.message : "De beslissing kon niet worden opgeslagen."); }
+    } catch (cause) { showError(getUserFacingError(cause, "De beslissing kon niet worden opgeslagen.")); }
     finally { setIsApproving(false); }
   };
 
@@ -70,7 +77,7 @@ const InitiativeDetail = () => {
       await initiativeData.reload();
       setFeedback("");
       showSuccess("Je feedback is opgeslagen. ProjectBrain kan het plan herwerken.");
-    } catch (cause) { showError(cause instanceof Error ? cause.message : "De feedback kon niet worden opgeslagen."); }
+    } catch (cause) { showError(getUserFacingError(cause, "De feedback kon niet worden opgeslagen.")); }
     finally { setIsRejecting(false); }
   };
 
@@ -84,54 +91,55 @@ const InitiativeDetail = () => {
   const exactHeadEvidence = deliverySpec ? hasExactHeadValidationEvidence(deliverySpec) : false;
   const currentSourceReviewEvidence = deliverySpec ? hasCurrentSourceReviewEvidence(deliverySpec) : false;
   const complete = deliverySpec ? ["verified", "released"].includes(deliverySpec.status) : initiative.status === "complete";
+  const halt = deliverySpec ? getDeliveryHaltReason(deliverySpec, currentValidationResults) : undefined;
+  // Without check results on this exact version the counters would read as "0 passed, 0 failed".
+  const hasCurrentChecks = Boolean(currentValidationResults?.length);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={initiative.title}
-        subtitle="Bekijk de gewenste uitkomst, wat ProjectBrain ermee doet en alleen de beslissing die eventueel nog van jou nodig is."
-        actions={<div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/attention`)}><ArrowLeft size={14} />Jouw aandacht</Button><Button size="sm" variant="outline" onClick={() => void copyChatGptPrompt()}><Copy size={14} />Vervolgopdracht</Button></div>}
-      />
+        kicker={<>Opdracht, bijgewerkt {formatMoment(delivery?.updatedAt ?? initiative.updatedAt)}</>}
+        actions={<div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/overview`)}><ArrowLeft size={14} />Overzicht</Button><Button size="sm" variant="outline" onClick={() => void copyChatGptPrompt()}><Copy size={14} />Vervolgopdracht</Button></div>}
+      >{deliverySpec && projectId ? <DeliveryLine projectId={projectId} label={`Voortgang van ${initiative.title}`} stages={singleDeliveryStages(deliverySpec.status, deliverySpec.pullRequest ? "review" : deliverySpec.validationResults.length ? "validation" : "execution")} /> : null}</PageHeader>
 
-      <Card className={presentation?.state === "blocked" ? "border-destructive/50" : explicitDecisionNeeded ? "border-amber-400" : complete ? "border-emerald-300" : "border-primary/30"}>
-        <CardContent className="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
+      {explicitDecisionNeeded && deliverySpec ? null : <section className="pb-panel !p-0" aria-labelledby="request-state-title">
+        <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2"><Badge>{presentation?.label ?? (complete ? "Klaar" : "ProjectBrain werkt")}</Badge>{presentation ? <Badge variant="outline">{presentation.phase}</Badge> : null}<Badge variant="outline">{initiative.priority}</Badge></div>
-            <h2 className="mt-3 text-xl font-semibold">{presentation?.headline ?? initiative.intent}</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{presentation?.description ?? initiative.intent}</p>
-            {presentation ? <div className="mt-4 flex max-w-xl items-center gap-3"><Progress value={presentation.progress ?? 0} className="h-2 flex-1" /><span className="text-xs text-muted-foreground">{presentation.progress ?? 0}%</span></div> : null}
+            <p className={`flex flex-wrap items-center gap-2 text-sm font-medium ${presentation?.state === "blocked" ? "text-destructive" : explicitDecisionNeeded ? "text-warning" : complete || presentation?.lifecycle === "running" ? "text-info" : "text-muted-foreground"}`}><span className="pb-live-dot" data-live={presentation?.lifecycle === "running"} aria-hidden="true" />{presentation?.label ?? initiativeLabels[initiative.status] ?? valueLabel(initiative.status)}<span className="font-normal text-muted-foreground">Prioriteit: {valueLabel(initiative.priority)}</span></p>
+            <h2 id="request-state-title" className="mt-2 text-xl font-semibold leading-tight tracking-[-0.02em]">{presentation?.headline ?? "Voor deze opdracht is nog geen leveringsplan gemaakt."}</h2>
+            {halt ? <><p className="mt-1.5 max-w-3xl text-sm leading-6"><span className="font-medium">Waarom: </span>{halt.reason}</p><p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{halt.next}</p></>
+              : presentation ? <p className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground">{presentation.description}</p> : null}
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {complete ? <Button onClick={() => navigate(`/projects/${projectId}/results`)}>Resultaat bekijken</Button> : null}
-            {!explicitDecisionNeeded && !complete ? <Button onClick={() => navigate(`/projects/${projectId}/workspace`)}>Opdrachtcockpit</Button> : null}
-          </div>
-        </CardContent>
-      </Card>
+          {halt ? <div className="flex shrink-0 flex-wrap gap-2 self-start"><Button onClick={() => void copyChatGptPrompt()}><Copy size={14} />Vervolgopdracht kopiëren</Button>{halt.pullRequestUrl ? <Button asChild variant="outline"><a href={halt.pullRequestUrl} target="_blank" rel="noreferrer"><GitPullRequest size={14} />Pull request openen</a></Button> : null}</div> : null}
+          {complete ? <Button className="shrink-0 self-start" onClick={() => navigate(`/projects/${projectId}/results`)}>Resultaat bekijken</Button> : null}
+        </div>
+      </section>}
 
       {explicitDecisionNeeded && deliverySpec ? (
-        <Card className="border-amber-400 bg-amber-50/30">
-          <CardHeader><div className="flex items-center gap-2"><ShieldAlert size={18} className="text-amber-700" /><CardTitle className="text-lg">Jouw beslissing is nodig</CardTitle></div><CardDescription>Dit item is expliciet niet automatisch geautoriseerd. Controleer vooral de gewenste uitkomst en risico's; technische implementatiedetails staan eronder als naslag.</CardDescription></CardHeader>
+        <Card className="pb-you !p-0">
+          <CardHeader><CardTitle className="text-xl">Jouw beslissing is nodig</CardTitle><CardDescription>Het beleid laat dit plan niet automatisch door. Bekijk de uitkomst en de risico's; de technische details staan onderaan.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-3 lg:grid-cols-2"><div className="rounded-lg border bg-background p-4"><p className="text-xs font-semibold uppercase text-muted-foreground">Probleem</p><p className="mt-2 text-sm">{deliverySpec.problem}</p></div><div className="rounded-lg border bg-background p-4"><p className="text-xs font-semibold uppercase text-muted-foreground">Gewenste uitkomst</p><p className="mt-2 text-sm">{deliverySpec.desiredOutcome}</p></div></div>
-            {deliverySpec.risks.length ? <div className="rounded-lg border border-amber-300 bg-background p-4"><p className="font-semibold">Waarom dit aandacht verdient</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{deliverySpec.risks.map((risk) => <li key={risk}>{risk}</li>)}</ul></div> : null}
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end"><div className="flex-1"><label htmlFor="decision-feedback" className="text-sm font-medium">Wat moet anders? <span className="font-normal text-muted-foreground">Alleen nodig als je niet akkoord gaat.</span></label><Textarea id="decision-feedback" value={feedback} onChange={(event) => setFeedback(event.target.value)} className="mt-2 min-h-24 bg-background" placeholder="Beschrijf de gewenste wijziging in gewone taal…" /></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={isRejecting || isApproving || feedback.trim().length < 3} onClick={() => void rejectDelivery()}>{isRejecting ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}Aanpassen</Button><Button disabled={isApproving || isRejecting} onClick={() => void approveDelivery()}>{isApproving ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}Akkoord en verder</Button></div></div>
+            <div className="grid gap-3 lg:grid-cols-2"><div className="pb-tile p-4"><p className="text-xs font-semibold text-muted-foreground">Probleem</p><p className="mt-2 text-sm">{deliverySpec.problem}</p></div><div className="pb-tile p-4"><p className="text-xs font-semibold text-muted-foreground">Gewenste uitkomst</p><p className="mt-2 text-sm">{deliverySpec.desiredOutcome}</p></div></div>
+            {deliverySpec.risks.length ? <div className="rounded-lg border border-warning/30 bg-background p-4"><p className="font-semibold">Waarom dit aandacht verdient</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{deliverySpec.risks.map((risk) => <li key={risk}>{risk}</li>)}</ul></div> : null}
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end"><div className="flex-1"><label htmlFor="decision-feedback" className="text-sm font-medium">Wat moet anders? <span className="font-normal text-muted-foreground">Alleen nodig als je niet akkoord gaat.</span></label><Textarea id="decision-feedback" value={feedback} onChange={(event) => setFeedback(event.target.value)} className="mt-2 min-h-24" placeholder="Beschrijf de gewenste wijziging in gewone taal…" /></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={isRejecting || isApproving || feedback.trim().length < 3} onClick={() => void rejectDelivery()}>{isRejecting ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}Aanpassen</Button><Button className="pb-you-action" disabled={isApproving || isRejecting} onClick={() => void approveDelivery()}>{isApproving ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}Akkoord en verder</Button></div></div>
           </CardContent>
         </Card>
       ) : null}
 
       <Card>
         <CardHeader><CardTitle>Opdracht</CardTitle><CardDescription>De uitkomst waarop ProjectBrain de uitvoering afstemt.</CardDescription></CardHeader>
-        <CardContent className="space-y-4"><p className="text-sm leading-6">{initiative.intent}</p>{deliverySpec ? <div className="grid gap-3 md:grid-cols-2"><div className="rounded-lg border p-4"><p className="text-xs font-semibold uppercase text-muted-foreground">Gewenst resultaat</p><p className="mt-2 text-sm">{deliverySpec.desiredOutcome}</p></div><div className="rounded-lg border p-4"><p className="text-xs font-semibold uppercase text-muted-foreground">Acceptatie</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{deliverySpec.acceptanceCriteria.slice(0, 6).map((item) => <li key={item}>{item}</li>)}</ul></div></div> : null}</CardContent>
+        <CardContent className="space-y-4"><p className="text-sm leading-6">{initiative.intent}</p>{deliverySpec ? <div className="grid gap-3 md:grid-cols-2"><div className="pb-tile p-4"><p className="text-xs font-semibold text-muted-foreground">Gewenst resultaat</p><p className="mt-2 text-sm">{deliverySpec.desiredOutcome}</p></div><div className="pb-tile p-4"><p className="text-xs font-semibold text-muted-foreground">Acceptatie</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{deliverySpec.acceptanceCriteria.slice(0, 6).map((item) => <li key={item}>{item}</li>)}</ul></div></div> : null}</CardContent>
       </Card>
 
       {deliverySpec ? (
         <Card>
           <CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 size={18} />Uitvoering en bewijs</CardTitle><CardDescription>Wat ProjectBrain heeft gewijzigd en hoe het resultaat wordt gecontroleerd.</CardDescription></CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Gewijzigde bestanden</p><p className="mt-1 text-xl font-semibold">{deliverySpec.changedFiles.length}</p></div><div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Controles geslaagd op huidige wijziging</p><p className="mt-1 text-xl font-semibold">{passedChecks ?? "Onbekend"}</p></div><div className={`rounded-lg border p-3 ${failedChecks ? "border-destructive/40" : ""}`}><p className="text-xs text-muted-foreground">Controles mislukt op huidige wijziging</p><p className="mt-1 text-xl font-semibold">{failedChecks ?? "Onbekend"}</p></div></div>
-            {exactHeadEvidence && deliverySpec.validationEvidence ? <a href={deliverySpec.validationEvidence.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900"><CheckCircle2 size={17} />Automatische controle geslaagd voor de exacte wijziging.</a> : null}
-            {currentSourceReviewEvidence && deliverySpec.sourceReviewEvidence ? <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950"><p className="flex items-center gap-2 font-semibold"><ShieldCheck size={17} />Beschermde bronreview en mergebeleid bevestigd voor deze PR.</p><p className="mt-2 break-words text-xs">PR #{deliverySpec.sourceReviewEvidence.pullRequestNumber} · {deliverySpec.sourceReviewEvidence.defaultBranch} · head {deliverySpec.sourceReviewEvidence.headSha.slice(0, 12)} · merge {deliverySpec.sourceReviewEvidence.mergeCommitSha.slice(0, 12)}</p><p className="mt-1 break-all text-xs text-muted-foreground">Beleid {deliverySpec.sourceReviewEvidence.policySha256} · gecontroleerd {new Date(deliverySpec.sourceReviewEvidence.verifiedAt).toLocaleString("nl-BE")}. Dit bewijs betreft de beschermde bronreview en merge, geen Gitea Actions- of testpass.</p></div> : null}
-            {deliverySpec.pullRequest ? <a href={deliverySpec.pullRequest.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg border p-4 text-sm"><GitPullRequest size={17} />Codewijziging #{deliverySpec.pullRequest.number}: {deliverySpec.pullRequest.title}</a> : null}
+            <div className={`grid gap-3 ${hasCurrentChecks ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}><div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Gewijzigde bestanden</p><p className="pb-num mt-1 text-xl font-semibold">{deliverySpec.changedFiles.length}</p></div>{hasCurrentChecks ? <><div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Controles geslaagd op deze versie</p><p className="pb-num mt-1 text-xl font-semibold">{passedChecks}</p></div><div className={`rounded-lg border p-3 ${failedChecks ? "border-destructive/40" : ""}`}><p className="text-xs text-muted-foreground">Controles mislukt op deze versie</p><p className="pb-num mt-1 text-xl font-semibold">{failedChecks}</p></div></> : <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Losse controles op deze versie</p><p className="mt-1 text-sm">{exactHeadEvidence ? "Niet apart vastgelegd; zie het CI-bewijs hieronder." : "Nog niet vastgelegd."}</p></div>}</div>
+            {exactHeadEvidence && deliverySpec.validationEvidence ? <a href={deliverySpec.validationEvidence.url} target="_blank" rel="noreferrer" className="pb-tile flex items-center gap-2 p-4 text-sm text-info"><CheckCircle2 size={17} />CI in Gitea slaagde voor exact deze versie. Bekijk de run.</a> : null}
+            {currentSourceReviewEvidence && deliverySpec.sourceReviewEvidence ? <div role="status" className="pb-tile p-4 text-sm text-info"><p className="flex items-center gap-2 font-semibold"><ShieldCheck size={17} />Beschermde bronreview en mergebeleid bevestigd voor deze PR.</p><p className="mt-2 break-words text-xs">PR #{deliverySpec.sourceReviewEvidence.pullRequestNumber} · {deliverySpec.sourceReviewEvidence.defaultBranch} · head {deliverySpec.sourceReviewEvidence.headSha.slice(0, 12)} · merge {deliverySpec.sourceReviewEvidence.mergeCommitSha.slice(0, 12)}</p><p className="mt-1 break-all text-xs text-muted-foreground">Beleid {deliverySpec.sourceReviewEvidence.policySha256} · gecontroleerd {formatMoment(deliverySpec.sourceReviewEvidence.verifiedAt)}. Dit bewijs betreft de beschermde bronbeoordeling en merge, geen Gitea Actions- of testresultaat.</p></div> : null}
+            {deliverySpec.pullRequest ? <a href={deliverySpec.pullRequest.url} target="_blank" rel="noreferrer" className="pb-tile flex items-center gap-2 p-4 text-sm"><GitPullRequest size={17} />Codewijziging #{deliverySpec.pullRequest.number}: {deliverySpec.pullRequest.title}</a> : null}
           </CardContent>
         </Card>
       ) : null}
@@ -140,7 +148,7 @@ const InitiativeDetail = () => {
         <summary className="cursor-pointer list-none p-4 text-sm font-medium">Technische details</summary>
         <div className="space-y-4 border-t p-4">
           <div className="flex flex-wrap gap-2"><Badge variant="outline">status: {deliverySpec?.status ?? initiative.status}</Badge><Badge variant="outline">autorisatie: {initiative.approvalState ?? "niet van toepassing"}</Badge><Badge variant="outline">bron: {initiative.sourceType ?? "project"}</Badge></div>
-          {deliverySpec ? <><div><p className="flex items-center gap-2 text-sm font-semibold"><GitBranch size={15} />Branch</p><p className="mt-1 break-all font-mono text-xs text-muted-foreground">{deliverySpec.branch ?? "nog niet toegewezen"}</p></div><div><p className="flex items-center gap-2 text-sm font-semibold"><FileCode2 size={15} />Implementatieplan</p><ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-muted-foreground">{deliverySpec.implementationPlan.map((item) => <li key={item}>{item}</li>)}</ol></div><div><p className="text-sm font-semibold">Validatie</p><div className="mt-2 space-y-1">{deliverySpec.validationCommands.map((item) => <code key={item} className="block rounded bg-muted px-2 py-1 text-xs">{item}</code>)}</div></div><div><p className="text-sm font-semibold">Validatiegeschiedenis</p><div className="mt-2 space-y-2">{deliverySpec.validationResults.length ? deliverySpec.validationResults.map((item, index) => <div key={`${item.command}-${item.headSha ?? "unbound"}-${index}`} className="rounded border p-2 text-xs"><p className="font-medium">{item.command}: {item.status}{item.provider ? ` · ${item.provider}` : ""}</p><p className="mt-1 text-muted-foreground">{item.scope === "current" ? "Huidige wijziging" : item.scope === "historical" ? "Historisch resultaat" : "Niet aan een wijziging gekoppeld"}{item.headSha ? ` · ${item.headSha.slice(0, 12)}` : ""}</p>{item.summary ? <p className="mt-1 text-muted-foreground">{item.summary}</p> : null}</div>) : <p className="text-xs text-muted-foreground">Geen validatieresultaten geregistreerd.</p>}</div></div>{deliverySpec.sourceReviewEvidence && !currentSourceReviewEvidence ? <div className="rounded-lg border p-3 text-xs"><p className="font-semibold">Bronreviewbewijs niet actueel bevestigd</p><p className="mt-1 text-muted-foreground">Het receipt is niet volledig gekoppeld aan de huidige head en gemergde pull request; behandel het als historisch of onbekend.</p><p className="mt-1 break-all font-mono text-muted-foreground">Head {deliverySpec.sourceReviewEvidence.headSha} · PR #{deliverySpec.sourceReviewEvidence.pullRequestNumber} · merge {deliverySpec.sourceReviewEvidence.mergeCommitSha}</p></div> : null}</> : null}
+          {deliverySpec ? <><div><p className="flex items-center gap-2 text-sm font-semibold"><GitBranch size={15} />Branch</p><p className="mt-1 break-all font-mono text-xs text-muted-foreground">{deliverySpec.branch ?? "nog niet toegewezen"}</p></div><div><p className="flex items-center gap-2 text-sm font-semibold"><FileCode2 size={15} />Implementatieplan</p><ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-muted-foreground">{deliverySpec.implementationPlan.map((item) => <li key={item}>{item}</li>)}</ol></div><div><p className="text-sm font-semibold">Controle</p><div className="mt-2 space-y-1">{deliverySpec.validationCommands.map((item) => <code key={item} className="block rounded bg-muted px-2 py-1 text-xs">{item}</code>)}</div></div><div><p className="text-sm font-semibold">Controlegeschiedenis</p><div className="mt-2 space-y-2">{deliverySpec.validationResults.length ? deliverySpec.validationResults.map((item, index) => <div key={`${item.command}-${item.headSha ?? "unbound"}-${index}`} className="pb-tile p-2 text-xs"><p className="font-medium">{item.command}: {valueLabel(item.status)}{item.provider ? ` · ${item.provider}` : ""}</p><p className="mt-1 text-muted-foreground">{item.scope === "current" ? "Huidige wijziging" : item.scope === "historical" ? "Historisch resultaat" : "Niet aan een wijziging gekoppeld"}{item.headSha ? ` · ${item.headSha.slice(0, 12)}` : ""}</p>{item.summary ? <p className="mt-1 text-muted-foreground">{item.summary}</p> : null}</div>) : <p className="text-xs text-muted-foreground">Geen validatieresultaten geregistreerd.</p>}</div></div>{deliverySpec.sourceReviewEvidence && !currentSourceReviewEvidence ? <div className="pb-tile p-3 text-xs"><p className="font-semibold">Bronreviewbewijs niet actueel bevestigd</p><p className="mt-1 text-muted-foreground">Het bewijs is niet volledig gekoppeld aan de huidige head en de gemergde pull request; behandel het als historisch of onbekend.</p><p className="mt-1 break-all font-mono text-muted-foreground">Head {deliverySpec.sourceReviewEvidence.headSha} · PR #{deliverySpec.sourceReviewEvidence.pullRequestNumber} · merge {deliverySpec.sourceReviewEvidence.mergeCommitSha}</p></div> : null}</> : null}
         </div>
       </details>
     </div>

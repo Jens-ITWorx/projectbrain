@@ -1,5 +1,6 @@
 "use client";
 
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import React, { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import type {
   ArchitectureModel,
@@ -98,6 +99,8 @@ import { getBuildLoopStatus } from "@/shared/lib/buildLoop";
 import { emptyWorkspaceState, isRealProjectDataMode, useProjectDataSource } from "./useProjectDataSource";
 import { buildProjectSearchResults, type SearchResult } from "@/shared/lib/projectSearch";
 import { readActiveProjectIdFromLocation, rememberActiveProjectId } from "@/shared/lib/activeProjectStorage";
+import { useLocation } from "react-router-dom";
+import { getProjectIdFromPath } from "@/shared/lib/navigation";
 import { applyLiveProjectUpdate } from "./liveProjectUpdate";
 export type { SearchResult } from "@/shared/lib/projectSearch";
 
@@ -213,6 +216,8 @@ const toFeatureGroups = (project: Project | undefined): FeatureGroup[] => asArra
 
 export const ProjectProvider = ({ children }: { children: ReactNode }) => {
   const [activeProjectId, setActiveProjectId] = useState<string>(() => readActiveProjectIdFromLocation());
+  // Full project details are only fetched where a project is open; portfolio pages need the list alone.
+  const routeProjectId = getProjectIdFromPath(useLocation().pathname);
   const {
     projects,
     localProjects,
@@ -223,7 +228,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
     projectDataLoading,
     projectDataError,
     reloadProjectData,
-  } = useProjectDataSource(activeProjectId);
+  } = useProjectDataSource(routeProjectId ?? undefined);
   const resolvedActiveId =
     activeProjectId && projects.some((project) => project.id === activeProjectId)
       ? activeProjectId
@@ -314,7 +319,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
     if (isRealProjectDataMode) {
       const currentProject = projects.find((item) => item.id === updatedProject.id);
       if (!currentProject) {
-        setProjectDataError("Project could not be updated because it is no longer present in the live data source.");
+        setProjectDataError("Het project kon niet worden bijgewerkt omdat het niet meer in de live gegevensbron staat.");
         return;
       }
       applyLiveProjectUpdate({ currentProject, updatedProject, setProjects: setRealProjects, setError: setProjectDataError, reload: reloadProjectData });
@@ -353,7 +358,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
         await reloadProjectData();
         return createdProject;
       } catch (error) {
-        const message = error instanceof Error ? `Project could not be saved to the backend: ${error.message}` : "Project could not be saved to the backend.";
+        const message = error instanceof Error ? `Het project kon niet naar de backend worden opgeslagen: ${error.message}` : "Het project kon niet naar de backend worden opgeslagen.";
         setProjectDataError(message);
         throw error instanceof Error ? error : new Error(message);
       }
@@ -394,7 +399,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
           await realClient.workspace.updateActiveContextPack({ projectId, contextPackId });
           await reloadProjectData();
         } catch (error) {
-          setProjectDataError(error instanceof Error ? error.message : "Active context pack could not be saved to the backend.");
+          setProjectDataError(getUserFacingError(error, "Het actieve contextpakket kon niet naar de backend worden opgeslagen."));
         }
       })();
 

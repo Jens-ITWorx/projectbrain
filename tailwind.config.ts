@@ -1,6 +1,17 @@
 import tailwindcssAnimate from "tailwindcss-animate";
 import type { Config } from "tailwindcss";
 
+// Netkaart contract: every Tailwind palette maps onto three meaningful ramps
+// (oranje = jij, cyaan = ProjectBrain, rood = fout) plus one neutral ramp. The
+// ramps are CSS variables that invert in dark mode, so `bg-amber-50 text-amber-950`
+// stays legible in both themes.
+const rampStops = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+const ramp = (name: string) => Object.fromEntries(rampStops.map((stop) => [stop, `rgb(var(--pb-${name}-${stop}) / <alpha-value>)`]));
+const copper = ramp("copper");
+const system = ramp("sys");
+const signal = ramp("sig");
+const neutral = ramp("neutral");
+
 export default {
   darkMode: ["class"],
   content: [
@@ -20,6 +31,11 @@ export default {
     },
     extend: {
       colors: {
+        amber: copper, yellow: copper, orange: copper,
+        emerald: system, green: system, teal: system, cyan: system, sky: system, blue: system, indigo: system, violet: system, purple: system, fuchsia: system, lime: system,
+        red: signal, rose: signal, pink: signal,
+        slate: neutral, gray: neutral, zinc: neutral, neutral: neutral, stone: neutral,
+        copper, system, signal,
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -90,12 +106,24 @@ export default {
         },
       },
       borderRadius: {
+        "2xl": "calc(var(--radius) + 4px)",
+        xl: "calc(var(--radius) + 2px)",
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 1px)",
+        sm: "calc(var(--radius) - 2px)",
       },
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
+        sans: ["Instrument Sans Variable", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Consolas", "monospace"],
+      },
+      fontSize: { xs: ["0.8125rem", "1.2rem"], sm: ["0.875rem", "1.375rem"] },
+      fontWeight: {
+        light: "500",
+        normal: "400",
+        medium: "500",
+        semibold: "600",
+        bold: "600",
+        extrabold: "600",
       },
       keyframes: {
         "accordion-down": {

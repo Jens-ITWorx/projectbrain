@@ -68,109 +68,109 @@ export const buildReleaseEvidenceLane = (project: Project): ReleaseEvidenceLane 
   const items: ReleaseEvidenceLaneItem[] = [
     {
       id: "decision-receipts",
-      label: "Review decisions",
+      label: "Beoordelingsbeslissingen",
       detail: latestReceipt
         ? `Latest: ${latestReceipt.summary}`
-        : "No saved Review Queue decision receipt yet.",
+        : "Nog geen opgeslagen ontvangstbewijs van een beslissing in Beoordelingen.",
       status: latestReceipt ? "ready" : "watch",
       route: latestReceipt
         ? reviewDecisionReceiptHistoryLink(project.id, latestReceipt.id)
         : `/projects/${project.id}/review-queue`,
-      routeContext: latestReceipt ? "Exact saved History receipt" : "Review Queue truth gate",
-      metric: `${project.reviewDecisionReceipts?.length ?? 0} receipt(s)`,
-      actionLabel: latestReceipt ? "Open latest receipt" : "Review pending decisions",
+      routeContext: latestReceipt ? "Exact opgeslagen ontvangstbewijs in Geschiedenis" : "Poort voor projectkennis in Beoordelingen",
+      metric: `${project.reviewDecisionReceipts?.length ?? 0} ${(project.reviewDecisionReceipts?.length ?? 0) === 1 ? "receipt" : "receipts"}`,
+      actionLabel: latestReceipt ? "Laatste ontvangstbewijs openen" : "Openstaande beslissingen beoordelen",
       actionDetail: latestReceipt
-        ? "Reopen the saved decision proof before using the outcome as release evidence."
-        : "Accept, edit, merge, convert or reject review candidates before treating them as project truth.",
+        ? "Open het opgeslagen beslissingsbewijs opnieuw voordat je de uitkomst als releasebewijs gebruikt."
+        : "Keur kandidaten goed, bewerk, voeg samen, zet om of wijs af voordat je ze als vastgestelde projectkennis behandelt.",
     },
     {
       id: "release-proof",
-      label: "Release proof",
+      label: "Releasebewijs",
       detail: releaseProofSessions.length
-        ? compactList(releaseProofSessions.map((session) => session.title), "Accepted guided evidence is available.")
+        ? compactList(releaseProofSessions.map((session) => session.title), "Goedgekeurd begeleid bewijs is beschikbaar.")
         : followUpSessions.length
-          ? "Guided evidence exists, but follow-up review still needs closure."
-          : "No guided evidence has been accepted as release proof yet.",
+          ? "Er is begeleid bewijs, maar de opvolging van de beoordeling moet nog worden afgerond."
+          : "Er is nog geen begeleid bewijs als releasebewijs goedgekeurd.",
       status: releaseProofSessions.length ? "ready" : followUpSessions.length ? "blocked" : "watch",
       route: followUpSessions.length
         ? `/projects/${project.id}/review-queue?reviewItemId=${encodeURIComponent(followUpSessions[0].routedEntityIds?.[0] ?? followUpSessions[0].id)}`
         : `/projects/${project.id}/history?proofFilter=release-proof`,
-      routeContext: followUpSessions.length ? "Routed Review Queue follow-up" : "History release-proof filter",
-      metric: `${releaseProofSessions.length} proof item(s)`,
-      actionLabel: releaseProofSessions.length ? "Inspect release proof" : followUpSessions.length ? "Resolve proof follow-up" : "Capture release proof",
+      routeContext: followUpSessions.length ? "Doorgestuurde opvolging in Beoordelingen" : "Filter voor releasebewijs in Geschiedenis",
+      metric: `${releaseProofSessions.length} ${releaseProofSessions.length === 1 ? "bewijsitem" : "bewijsitems"}`,
+      actionLabel: releaseProofSessions.length ? "Releasebewijs bekijken" : followUpSessions.length ? "Opvolging van bewijs afhandelen" : "Releasebewijs vastleggen",
       actionDetail: releaseProofSessions.length
-        ? "Open History and inspect accepted guided evidence before continuing."
+        ? "Open Geschiedenis en bekijk het goedgekeurde begeleide bewijs voordat je verdergaat."
         : followUpSessions.length
-          ? "Close the routed follow-up in Review Queue so the evidence can become release proof."
-          : "Run a guided work session and save evidence before relying on this project for release.",
+          ? "Sluit de doorgestuurde opvolging in Beoordelingen af zodat het bewijs releasebewijs kan worden."
+          : "Voer een begeleide werksessie uit en sla bewijs op voordat je dit project voor een release gebruikt.",
     },
     {
       id: "execution-feedback",
-      label: "Execution feedback",
+      label: "Uitvoeringsresultaat",
       detail: acceptedFeedback.length
-        ? compactList(acceptedFeedback.map((feedback) => feedback.title), "Accepted execution feedback exists.")
+        ? compactList(acceptedFeedback.map((feedback) => feedback.title), "Er is goedgekeurd uitvoeringsresultaat.")
         : openFeedback.length
-          ? "Execution feedback exists but needs review before it is release evidence."
-          : "No accepted execution feedback has been captured.",
+          ? "Er is uitvoeringsresultaat, maar het moet beoordeeld worden voordat het releasebewijs is."
+          : "Er is geen goedgekeurd uitvoeringsresultaat vastgelegd.",
       status: acceptedFeedback.length ? "ready" : openFeedback.length ? "blocked" : "watch",
       route: acceptedFeedback.length
         ? `/projects/${project.id}/execution-feedback?feedbackId=${encodeURIComponent(acceptedFeedback[0].id)}&evidenceStatus=accepted`
         : openFeedback.length
           ? `/projects/${project.id}/execution-feedback?feedbackId=${encodeURIComponent(openFeedback[0].id)}&evidenceStatus=${encodeURIComponent(openFeedback[0].evidenceStatus)}`
           : `/projects/${project.id}/execution-feedback?intent=capture`,
-      routeContext: acceptedFeedback.length ? "Accepted execution evidence" : openFeedback.length ? "Open execution feedback review" : "Execution feedback capture",
+      routeContext: acceptedFeedback.length ? "Goedgekeurd uitvoeringsbewijs" : openFeedback.length ? "Beoordeling van uitvoeringsresultaat openen" : "Uitvoeringsresultaat vastleggen",
       metric: `${acceptedFeedback.length} accepted`,
-      actionLabel: acceptedFeedback.length ? "Inspect accepted feedback" : openFeedback.length ? "Review execution feedback" : "Capture execution feedback",
+      actionLabel: acceptedFeedback.length ? "Goedgekeurde feedback bekijken" : openFeedback.length ? "Uitvoeringsresultaat beoordelen" : "Uitvoeringsresultaat vastleggen",
       actionDetail: acceptedFeedback.length
-        ? "Open accepted Codex output evidence and confirm unresolved issues are understood."
+        ? "Open het goedgekeurde Codex-uitvoerbewijs en bevestig dat openstaande problemen begrepen zijn."
         : openFeedback.length
-          ? "Review open feedback before it can support current project state."
-          : "Paste or import execution output after the next build pass.",
+          ? "Beoordeel openstaande feedback voordat ze de huidige projecttoestand kan ondersteunen."
+          : "Plak of importeer de uitvoer na de volgende buildronde.",
     },
     {
       id: "validation-evidence",
-      label: "Validation evidence",
-      detail: `Expected release validation: ${activeValidationCommands.slice(0, 4).join(", ")}.`,
+      label: "Controlebewijs",
+      detail: `Verwachte releasecontrole: ${activeValidationCommands.slice(0, 4).join(", ")}.`,
       status: readiness.blockingGates.length ? "blocked" : readiness.watchGates.length ? "watch" : "ready",
       route: `/projects/${project.id}/build-loop#validation-evidence`,
-      routeContext: "Build Loop validation evidence",
-      metric: `${activeValidationCommands.length} command(s)`,
-      actionLabel: readiness.blockingGates.length ? "Fix blocking validation" : readiness.watchGates.length ? "Run validation set" : "Keep validation current",
+      routeContext: "Controlebewijs van de Uitvoeringscyclus",
+      metric: `${activeValidationCommands.length} ${activeValidationCommands.length === 1 ? "commando" : "commando's"}`,
+      actionLabel: readiness.blockingGates.length ? "Blokkerende controle herstellen" : readiness.watchGates.length ? "Controleset uitvoeren" : "Controle actueel houden",
       actionDetail: readiness.blockingGates.length
-        ? "Open Build Loop and resolve blockers before treating validation as release evidence."
+        ? "Open de Uitvoeringscyclus en los blokkades op voordat je controle als releasebewijs behandelt."
         : readiness.watchGates.length
-          ? "Run the listed commands and capture the result in History or execution feedback."
-          : "Re-run validation after the next code or configuration change.",
+          ? "Voer de genoemde commando's uit en leg het resultaat vast in Geschiedenis of uitvoeringsresultaat."
+          : "Voer de controle opnieuw uit na de volgende wijziging in code of configuratie.",
     },
     {
       id: "operator-browser-proof",
-      label: "Operator browser proof",
-      detail: "Release evidence lane click-through and review decision receipt recovery must both pass against the deployed URL.",
+      label: "Browserbewijs van de operator",
+      detail: "De click-through van de releasebewijsstrook en het herstel van het beslissingsbewijs moeten beide slagen op de gedeployde URL.",
       status: "watch",
       route: `/projects/${project.id}/runtime#release-evidence`,
-      routeContext: "Runtime release evidence checklist",
-      metric: "2 browser proofs",
-      actionLabel: "Run operator smoke",
-      actionDetail: `Run ${releaseOperatorSmokeCommand} and capture the PASS output as release evidence before tagging.`,
+      routeContext: "Checklist voor releasebewijs van het systeem",
+      metric: "2 browserbewijzen",
+      actionLabel: "Operatorsmoketest uitvoeren",
+      actionDetail: `Voer ${releaseOperatorSmokeCommand} uit en leg de PASS-uitvoer vast als releasebewijs voordat je tagt.`,
     },
     {
       id: "release-gates",
-      label: "Release gates",
+      label: "Releasepoorten",
       detail: readiness.blockingGates.length
-        ? compactList(readiness.blockingGates.map((gate) => gate.label), "Blocking gates need attention.")
+        ? compactList(readiness.blockingGates.map((gate) => gate.label), "Blokkerende poorten vragen aandacht.")
         : readiness.watchGates.length
-          ? compactList(readiness.watchGates.map((gate) => gate.label), "Watch gates need attention.")
-          : "Project release gates are on track.",
+          ? compactList(readiness.watchGates.map((gate) => gate.label), "Poorten onder toezicht vragen aandacht.")
+          : "De releasepoorten van het project lopen op schema.",
       status: toLaneStatus(readiness.verdict === "release-track" ? "pass" : readiness.verdict === "blocked" ? "block" : "watch"),
       route: `/projects/${project.id}/build-loop#release-gates`,
-      routeContext: "Build Loop RC release gate",
+      routeContext: "RC-releasepoort van de Uitvoeringscyclus",
       metric: `${readiness.score}%`,
-      actionLabel: readiness.blockingGates.length ? "Open blocking gates" : readiness.watchGates.length ? "Review watch gates" : "Continue controlled delivery",
+      actionLabel: readiness.blockingGates.length ? "Blokkerende poorten openen" : readiness.watchGates.length ? "Poorten onder toezicht beoordelen" : "Gecontroleerde levering voortzetten",
       actionDetail: readiness.blockingGates.length
-        ? "Open Build Loop and work the blocking release gates from highest impact first."
+        ? "Open de Uitvoeringscyclus en werk de blokkerende releasepoorten af, te beginnen met de grootste impact."
         : readiness.watchGates.length
-          ? "Review watch gates and decide whether to fix, defer or document them."
-          : "Proceed with the next controlled build or release step.",
+          ? "Beoordeel de poorten onder toezicht en bepaal of je ze herstelt, uitstelt of documenteert."
+          : "Ga door met de volgende gecontroleerde build- of releasestap.",
     },
   ];
 
@@ -181,8 +181,8 @@ export const buildReleaseEvidenceLane = (project: Project): ReleaseEvidenceLane 
 
   return {
     verdict,
-    verdictLabel: verdict === "ready" ? "Evidence ready" : verdict === "blocked" ? "Evidence blocked" : "Evidence watch",
-    summary: `${readyCount} ready, ${watchCount} watch, ${blockedCount} blocked evidence signal(s).`,
+    verdictLabel: verdict === "ready" ? "Bewijs gereed" : verdict === "blocked" ? "Bewijs geblokkeerd" : "Bewijs onder toezicht",
+    summary: `${readyCount} gereed, ${watchCount} onder toezicht, ${blockedCount} geblokkeerde bewijssignalen.`,
     items,
     validationCommands: activeValidationCommands,
   };

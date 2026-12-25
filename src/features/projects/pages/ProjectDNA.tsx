@@ -20,13 +20,13 @@ const ProjectDNA = () => {
     <div className="space-y-8">
       <PageHeader
         title={`${project.name} DNA`}
-        subtitle="Project DNA is required context for every generated output and decision."
+        subtitle="Project-DNA is vereiste context voor elke gegenereerde uitvoer en beslissing."
       />
 
       <div className="grid gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Vision</CardTitle>
+            <CardTitle>Visie</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">{dna.vision}</p>
@@ -35,17 +35,17 @@ const ProjectDNA = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle>Goals & Non-goals</CardTitle>
+            <CardTitle>Doelen en niet-doelen</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <p className="font-semibold mb-2">Goals</p>
+              <p className="font-semibold mb-2">Doelen</p>
               <ul className="text-sm text-muted-foreground space-y-1 list-disc pl-4">
                 {dna.goals.map((goal) => <li key={goal}>{goal}</li>)}
               </ul>
             </div>
             <div>
-              <p className="font-semibold mb-2">Non-Goals</p>
+              <p className="font-semibold mb-2">Niet-doelen</p>
               <ul className="text-sm text-muted-foreground space-y-1 list-disc pl-4">
                 {dna.nonGoals.map((goal) => <li key={goal}>{goal}</li>)}
               </ul>
@@ -55,11 +55,11 @@ const ProjectDNA = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle>Audience, principles, maturity</CardTitle>
+            <CardTitle>Doelgroep, principes, volwassenheid</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <p><span className="font-semibold">Target audience:</span> {dna.targetAudience}</p>
-            <p><span className="font-semibold">Maturity stage:</span> {dna.maturityStage}</p>
+            <p><span className="font-semibold">Doelgroep:</span> {dna.targetAudience}</p>
+            <p><span className="font-semibold">Volwassenheidsfase:</span> {dna.maturityStage}</p>
             <div className="flex flex-wrap gap-2 pt-1">
               {dna.principles.map((principle) => <Badge key={principle}>{principle}</Badge>)}
             </div>
@@ -68,16 +68,16 @@ const ProjectDNA = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle>Success metrics</CardTitle>
+            <CardTitle>Succesmaatstaven</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid md:grid-cols-2 gap-4 text-sm">
               {dna.successMetrics.map((metric) => (
-                <div key={metric.metric} className="rounded-md border p-3">
+                <div key={metric.metric} className="pb-tile p-3">
                   <p className="font-semibold">{metric.metric}</p>
-                  <p className="text-muted-foreground">Target: {metric.target}</p>
+                  <p className="text-muted-foreground">Doel: {metric.target}</p>
                   {metric.targetValue !== undefined && (
-                    <p className="text-muted-foreground">Target value: {metric.targetValue}</p>
+                    <p className="text-muted-foreground">Doelwaarde: {metric.targetValue}</p>
                   )}
                 </div>
               ))}

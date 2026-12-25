@@ -1,7 +1,9 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { labRoutesAvailable } from "@/shared/lib/labRoutes";
 import { Archive, ClipboardCopy, Download, FileCode2, GitBranch, MessageSquareText, PackageCheck, RotateCcw, ShieldCheck, Sparkles, Table2, Workflow } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Textarea } from "@/components/ui";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -40,10 +42,10 @@ const statusVariant = (status: CodexExecutionEvidenceStatus) =>
   status === "accepted" ? "secondary" : status === "rejected" ? "destructive" : status === "needs-review" ? "default" : "outline";
 
 const outcomeTone = (outcome: CodexExecutionFeedback["outcome"]) =>
-  outcome === "success" ? "border-l-emerald-500 bg-emerald-50/50" :
-  outcome === "failed" ? "border-l-red-500 bg-red-50/50" :
-  outcome === "partial" ? "border-l-amber-500 bg-amber-50/50" :
-  "border-l-slate-400 bg-muted/20";
+  outcome === "success" ? "bg-info/10" :
+  outcome === "failed" ? "bg-destructive/10" :
+  outcome === "partial" ? "bg-warning/10" :
+  "bg-muted/20";
 
 const sampleReport = [
   "Summary: Codex completed the requested handoff and kept the work inside the intended scope.",
@@ -66,28 +68,28 @@ const sampleReport = [
 
 const feedbackEvidenceExamples = [
   {
-    label: "Good release evidence",
+    label: "Goed releasebewijs",
     tone: "Release-ready",
-    detail: "Includes changed files, exact validation commands with passed output, residual risks and explicit not-changed scope.",
+    detail: "Bevat gewijzigde bestanden, exacte controlecommando's met geslaagde uitvoer, resterende risico's en een expliciet afgebakend niet-gewijzigd bereik.",
   },
   {
-    label: "Needs reviewer follow-up",
-    tone: "Needs review",
-    detail: "Includes changed files but validation output is incomplete, warnings are vague or expected files do not match the handoff.",
+    label: "Opvolging door beoordelaar nodig",
+    tone: "Beoordeling nodig",
+    detail: "Bevat gewijzigde bestanden, maar de controle-uitvoer is onvolledig, waarschuwingen zijn vaag of verwachte bestanden komen niet overeen met de overdracht.",
   },
   {
-    label: "Not enough evidence",
-    tone: "Do not close",
-    detail: "Only says the task is done, with no commands, no output snippets, no changed file list and no boundary on what was not changed.",
+    label: "Onvoldoende bewijs",
+    tone: "Niet afsluiten",
+    detail: "Zegt alleen dat de taak klaar is, zonder commando's, uitvoerfragmenten, lijst van gewijzigde bestanden of grens van wat niet is gewijzigd.",
   },
 ];
 
 const releaseBlockingEvidenceFields = [
-  "Changed files with action and scope.",
-  "Exact validation commands and pass/fail result.",
-  "Output summary for each validation command.",
-  "Warnings, residual risks or explicit none.",
-  "What was intentionally not changed.",
+  "Gewijzigde bestanden met actie en bereik.",
+  "Exacte controlecommando's en geslaagd- of mislukt-resultaat.",
+  "Samenvatting van de uitvoer per controlecommando.",
+  "Waarschuwingen, resterende risico's of expliciet geen.",
+  "Wat bewust niet is gewijzigd.",
 ];
 
 const ExecutionFeedback = () => {
@@ -169,13 +171,13 @@ const ExecutionFeedback = () => {
       setRawReport("");
       setTitle("");
       setShowParsedDetails(false);
-      showSuccess("Execution feedback saved");
+      showSuccess("Uitvoeringsresultaat opgeslagen");
     }
   };
 
   const importLiveCodexOutput = async () => {
     if (!projectId || !selectedLiveTask || !rawReport.trim()) return;
-    const summary = title.trim() || parsedPreview?.summary || rawReport.split("\n").find((line) => line.trim())?.trim() || "Codex execution feedback import";
+    const summary = title.trim() || parsedPreview?.summary || rawReport.split("\n").find((line) => line.trim())?.trim() || "Import van uitvoeringsresultaat van Codex";
     const response = await realClient.runtimeV7.importCodexOutput(projectId, selectedLiveTask.id, {
       summary,
       outputText: rawReport,
@@ -191,25 +193,25 @@ const ExecutionFeedback = () => {
   const parseFeedbackPreview = () => {
     if (!parsedPreview) return;
     setShowParsedDetails(true);
-    showSuccess(`Parsed ${previewChangedFiles.length} file(s), ${previewValidationResults.length} validation result(s)`);
+    showSuccess(`Verwerkt ${previewChangedFiles.length} ${previewChangedFiles.length === 1 ? "bestand" : "bestanden"}, ${previewValidationResults.length} controleresultaat/-resultaten`);
   };
 
   const setEvidenceStatus = (status: CodexExecutionEvidenceStatus) => {
     if (!selectedFeedback) return;
     updateCodexExecutionFeedbackStatus(project.id, selectedFeedback.id, status, notes || selectedFeedback.notes);
-    showSuccess(`Execution feedback marked ${status}`);
+    showSuccess(`Uitvoeringsresultaat gemarkeerd als ${status}`);
   };
 
   const copyFeedback = async () => {
     if (!selectedFeedback) return;
     await navigator.clipboard?.writeText(formatExecutionFeedbackMarkdown(selectedFeedback));
-    showSuccess("Execution feedback copied");
+    showSuccess("Uitvoeringsresultaat gekopieerd");
   };
 
   const downloadFeedback = () => {
     if (!selectedFeedback) return;
     downloadText(`${project.id}-${selectedFeedback.id}.md`, formatExecutionFeedbackMarkdown(selectedFeedback));
-    showSuccess("Execution feedback downloaded");
+    showSuccess("Uitvoeringsresultaat gedownload");
   };
 
   const copySessionPackTemplate = async () => {
@@ -220,20 +222,20 @@ const ExecutionFeedback = () => {
       "# Feedback template",
       formatFeedbackTemplateMarkdown(selectedSessionPack),
     ].join("\n"));
-    showSuccess("Session pack feedback template copied");
+    showSuccess("Feedbacksjabloon van het sessiepakket gekopieerd");
   };
 
   const downloadSessionPackTemplate = () => {
     if (!selectedSessionPack) return;
     downloadTextFile(`${project.id}-${selectedSessionPack.id}-feedback-template.md`, formatFeedbackTemplateMarkdown(selectedSessionPack), "text/markdown;charset=utf-8");
-    showSuccess("Session pack feedback template downloaded");
+    showSuccess("Feedbacksjabloon van het sessiepakket gedownload");
   };
 
   const insertSessionPackTemplate = () => {
     if (!selectedSessionPack) return;
     setRawReport(formatImportableFeedbackTemplate(selectedSessionPack));
     setShowParsedDetails(false);
-    showSuccess("Feedback template inserted");
+    showSuccess("Feedbacksjabloon ingevoegd");
   };
 
   const importBridgeResponse = () => {
@@ -242,7 +244,7 @@ const ExecutionFeedback = () => {
     if (feedback) {
       setSelectedFeedbackId(feedback.id);
       setSelectedBridgeSessionId(selectedBridgeSession.id);
-      showSuccess("Browser bridge response imported as needs-review feedback");
+      showSuccess("Antwoord van de browserkoppeling geïmporteerd als feedback die beoordeeld moet worden");
     }
   };
 
@@ -250,7 +252,7 @@ const ExecutionFeedback = () => {
     if (!selectedFeedback) return;
     const handoff = createFollowUpHandoffFromFeedback(project.id, selectedFeedback.id);
     if (handoff) {
-      showSuccess("Follow-up handoff created");
+      showSuccess("Vervolgoverdracht gemaakt");
       navigate(`/projects/${project.id}/handoffs`);
     }
   };
@@ -258,43 +260,43 @@ const ExecutionFeedback = () => {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Execution Feedback"
-        subtitle="Pasted Codex reports are user-provided execution evidence. Compare them with expected handoff impact and close the build loop without pretending it is live git truth."
+        title="Uitvoeringsresultaat"
+        subtitle="Geplakte Codex-rapporten zijn door de gebruiker aangeleverd uitvoeringsbewijs. Vergelijk ze met de verwachte impact van de overdracht en sluit de uitvoeringscyclus af zonder te doen alsof het actuele git-waarheid is."
         actions={
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/handoffs`)}>
-              <GitBranch size={14} className="mr-2" />Open Handoffs
+              <GitBranch size={14} className="mr-2" />Overdrachten openen
             </Button>
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/build-loop`)}>
-              <Workflow size={14} className="mr-2" />Return to Build Loop
+              <Workflow size={14} className="mr-2" />Terug naar Uitvoeringscyclus
             </Button>
-            <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/browser-bridge`)}>
-              <MessageSquareText size={14} className="mr-2" />Browser Bridge
-            </Button>
+            {labRoutesAvailable ? <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/browser-bridge`)}>
+              <MessageSquareText size={14} className="mr-2" />Browserkoppeling
+            </Button> : null}
             <Button size="sm" variant="outline" onClick={() => {
               setRawReport(sampleReport);
               setShowParsedDetails(false);
             }}>
-              <Sparkles size={14} className="mr-2" />Load sample
+              <Sparkles size={14} className="mr-2" />Voorbeeld laden
             </Button>
           </div>
         }
       />
 
       {openedFromReleaseEvidenceLane ? (
-        <Card className="border-l-4 border-l-emerald-500 bg-emerald-500/5">
+        <Card className="">
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">Opened from Release Evidence Lane</Badge>
+              <Badge variant="secondary">Geopend vanuit de releasebewijsbaan</Badge>
               <Badge variant="outline">
-                {initialEvidenceStatus ? `${initialEvidenceStatus} evidence context` : "Execution feedback capture context"}
+                {initialEvidenceStatus ? `${initialEvidenceStatus} bewijscontext` : "Context voor het vastleggen van uitvoeringsresultaat"}
               </Badge>
             </div>
             <CardTitle className="mt-3 flex items-center gap-2">
-              <ShieldCheck size={18} /> Execution evidence context
+              <ShieldCheck size={18} /> Context van uitvoeringsbewijs
             </CardTitle>
             <CardDescription>
-              This page opened from the release evidence lane so you can inspect or capture Codex execution evidence before using it as release proof.
+              Deze pagina is geopend vanuit de releasebewijsbaan zodat je Codex-uitvoeringsbewijs kunt bekijken of vastleggen voordat je het als releasebewijs gebruikt.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -307,15 +309,15 @@ const ExecutionFeedback = () => {
         sessionPackCount={sessionPacks.length}
         feedbackCount={isRealMode ? liveCodexTasks.data?.filter((task) => task.status === "imported").length ?? feedbackItems.length : feedbackItems.length}
         reviewCount={isRealMode ? liveReviewQueue.data?.length ?? 0 : feedbackItems.filter((feedback) => feedback.evidenceStatus === "needs-review" || feedback.evidenceStatus === "draft").length}
-        title="Bring Codex output back into ProjectBrain"
-        description="Paste or import the final Codex report here, then send the resulting evidence to Review Queue before it becomes accepted project state."
+        title="Codex-uitvoer terugbrengen naar ProjectBrain"
+        description="Plak of importeer hier het uiteindelijke Codex-rapport en stuur het resulterende bewijs daarna naar Beoordelingen voordat het geaccepteerde projecttoestand wordt."
       />
 
-      <Card className="border-l-4 border-l-violet-500">
+      <Card className="">
         <CardHeader>
-          <CardTitle>Execution evidence boundary</CardTitle>
+          <CardTitle>Grens van uitvoeringsbewijs</CardTitle>
           <CardDescription>
-            Pasted Codex reports are user-provided execution evidence. Accepted feedback updates ProjectBrain-derived repo state, not live git truth or live filesystem truth.
+            Geplakte Codex-rapporten zijn door de gebruiker aangeleverd uitvoeringsbewijs. Geaccepteerde feedback werkt de uit ProjectBrain afgeleide repositorytoestand bij, niet de actuele git- of bestandssysteemtoestand.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -323,15 +325,15 @@ const ExecutionFeedback = () => {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Card>
           <CardHeader>
-            <CardTitle>Evidence examples</CardTitle>
+            <CardTitle>Voorbeelden van bewijs</CardTitle>
             <CardDescription>
-              Use these examples before saving feedback. Good evidence lets a reviewer close a build loop without guessing what Codex actually changed.
+              Gebruik deze voorbeelden voordat je feedback opslaat. Goed bewijs laat een beoordelaar een uitvoeringscyclus afsluiten zonder te moeten raden wat Codex echt heeft gewijzigd.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 md:grid-cols-3">
             {feedbackEvidenceExamples.map((example) => (
-              <div key={example.label} className="rounded-lg border bg-background p-3 text-sm">
-                <Badge variant={example.tone === "Release-ready" ? "secondary" : example.tone === "Do not close" ? "destructive" : "outline"}>{example.tone}</Badge>
+              <div key={example.label} className="pb-tile p-3 text-sm">
+                <Badge variant={example.tone === "Release-ready" ? "secondary" : example.tone === "Niet afsluiten" ? "destructive" : "outline"}>{example.tone}</Badge>
                 <p className="mt-3 font-semibold">{example.label}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{example.detail}</p>
               </div>
@@ -339,17 +341,17 @@ const ExecutionFeedback = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-amber-500">
+        <Card className="bg-warning/10">
           <CardHeader>
-            <CardTitle>Release-blocking fields</CardTitle>
+            <CardTitle>Velden die de release blokkeren</CardTitle>
             <CardDescription>
-              Missing fields should keep evidence in draft or needs-review until the operator adds proof.
+              Ontbrekende velden houden bewijs in concept of in beoordeling tot de operator bewijs toevoegt.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             {releaseBlockingEvidenceFields.map((field) => (
-              <div key={field} className="flex gap-2 rounded-md border bg-background p-2">
-                <ShieldCheck size={15} className="mt-0.5 shrink-0 text-amber-600" />
+              <div key={field} className="pb-tile flex gap-2 p-2">
+                <ShieldCheck size={15} className="mt-0.5 shrink-0 text-warning" />
                 <span>{field}</span>
               </div>
             ))}
@@ -357,21 +359,21 @@ const ExecutionFeedback = () => {
         </Card>
       </div>
 
-      <Card className="border-l-4 border-l-violet-500 bg-violet-50/40">
+      <Card className="">
         <CardHeader>
           <CardTitle>{moduleExplanation.title}</CardTitle>
           <CardDescription>
-            Use this when: {moduleExplanation.useWhen} Outputs: {moduleExplanation.outputs} Next step: {moduleExplanation.nextStep}
+            Gebruik dit wanneer {moduleExplanation.useWhen} Resultaat: {moduleExplanation.outputs} Volgende stap: {moduleExplanation.nextStep}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 md:grid-cols-4">
           {[
-            ["Paste Codex report", rawReport.trim() || feedbackItems.length ? "ready" : "next"],
-            ["Record validation", parsedPreview?.validationResults?.length || selectedFeedback?.validationResults.length ? "ready" : "next"],
-            ["Derive repo state", selectedFeedback ? "ready" : "blocked"],
-            ["Create follow-up handoff", selectedFeedback?.followUps.length ? "next" : "ready"],
+            ["Codex-rapport plakken", rawReport.trim() || feedbackItems.length ? "ready" : "next"],
+            ["Controle vastleggen", parsedPreview?.validationResults?.length || selectedFeedback?.validationResults.length ? "ready" : "next"],
+            ["Repositorytoestand afleiden", selectedFeedback ? "ready" : "blocked"],
+            ["Vervolgoverdracht maken", selectedFeedback?.followUps.length ? "next" : "ready"],
           ].map(([label, state]) => (
-            <div key={label} className="rounded-lg border bg-background p-3 text-sm">
+            <div key={label} className="pb-tile p-3 text-sm">
               <Badge variant={state === "ready" ? "secondary" : state === "blocked" ? "outline" : "default"}>{state}</Badge>
               <p className="mt-2 font-semibold">{label}</p>
             </div>
@@ -379,126 +381,126 @@ const ExecutionFeedback = () => {
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-emerald-500">
+      <Card className="">
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <CardTitle>Live backend Codex output import</CardTitle>
+              <CardTitle>Import van live Codex-uitvoer uit de backend</CardTitle>
               <CardDescription>
-                Real-mode bridge: attach pasted Codex output to a persisted backend Codex task and send it to Review Queue before it can become project truth.
+                Echte modus: koppel geplakte Codex-uitvoer aan een opgeslagen Codex-taak in de backend en stuur die naar Beoordelingen voordat het vastgestelde projectkennis kan worden.
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live data" : "Local evidence"}</Badge>
-              {isRealMode ? <Button size="sm" variant="outline" onClick={() => liveCodexTasks.reload()}>Reload tasks</Button> : null}
+              <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live gegevens" : "Lokaal bewijs"}</Badge>
+              {isRealMode ? <Button size="sm" variant="outline" onClick={() => liveCodexTasks.reload()}>Taken opnieuw laden</Button> : null}
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {!isRealMode ? (
             <div className="rounded-lg border border-dashed bg-muted/20 p-4 text-muted-foreground">
-              Local mode saves parsed feedback to project-state. Switch `VITE_PROJECTBRAIN_CLIENT_MODE=real` to import output through backend Codex tasks.
+              De lokale modus slaat verwerkte feedback op in de projecttoestand. Zet VITE_PROJECTBRAIN_CLIENT_MODE op real om uitvoer te importeren via Codex-taken in de backend.
             </div>
           ) : liveCodexTasks.isLoading ? (
-            <div className="rounded-lg border bg-muted/20 p-4 text-muted-foreground">Loading live backend Codex tasks...</div>
+            <div className="pb-tile p-4 text-muted-foreground">Live Codex-taken uit de backend laden...</div>
           ) : liveCodexTasks.error ? (
             <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-destructive">{liveCodexTasks.error.message}</div>
           ) : liveTaskOptions.length ? (
             <>
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Live backend Codex task</span>
+                <span className="font-medium">Live Codex-taak uit de backend</span>
                 <select
                   value={selectedLiveTask?.id ?? ""}
                   onChange={(event) => setSelectedLiveCodexTaskId(event.target.value)}
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                 >
                   {liveTaskOptions.map((task) => (
-                    <option key={task.id} value={task.id}>{task.goal} ({task.status})</option>
+                    <option key={task.id} value={task.id}>{task.goal} ({valueLabel(task.status)})</option>
                   ))}
                 </select>
               </label>
               {selectedLiveTask ? (
-                <div className="grid gap-2 rounded-lg border bg-muted/20 p-3 text-xs text-muted-foreground md:grid-cols-4">
-                  <span>Status: <span className="text-foreground">{selectedLiveTask.status}</span></span>
-                  <span>Approval: <span className="text-foreground">{selectedLiveTask.approvalState}</span></span>
+                <div className="pb-tile grid gap-2 p-3 text-xs text-muted-foreground md:grid-cols-4">
+                  <span>Status: <span className="text-foreground">{valueLabel(selectedLiveTask.status)}</span></span>
+                  <span>Goedkeuring: <span className="text-foreground">{valueLabel(selectedLiveTask.approvalState)}</span></span>
                   <span>Context: <span className="text-foreground">{selectedLiveTask.contextPackId ?? "auto"}</span></span>
-                  <span>Validations: <span className="text-foreground">{selectedLiveTask.validationCommands.length}</span></span>
+                  <span>Controles: <span className="text-foreground">{selectedLiveTask.validationCommands.length}</span></span>
                 </div>
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" disabled={!rawReport.trim() || !selectedLiveTask} onClick={importLiveCodexOutput}>
-                  Import to backend Review Queue
+                  Importeren naar Beoordelingen in de backend
                 </Button>
-                <Badge variant="outline">{liveCodexTasks.data?.length ?? 0} live task(s)</Badge>
-                <Badge variant="outline">{liveReviewQueue.data?.length ?? 0} review item(s)</Badge>
+                <Badge variant="outline">{liveCodexTasks.data?.length ?? 0} live taken</Badge>
+                <Badge variant="outline">{liveReviewQueue.data?.length ?? 0} {(liveReviewQueue.data?.length ?? 0) === 1 ? "beoordelingsitem" : "beoordelingsitems"}</Badge>
               </div>
               {lastLiveImportMessage ? (
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-emerald-800">
+                <div className="pb-tile p-3 text-info">
                   {lastLiveImportMessage}
                 </div>
               ) : null}
             </>
           ) : (
             <div className="rounded-lg border border-dashed p-4 text-muted-foreground">
-              No backend Codex tasks yet. Create one from the Live backend handoff path before importing execution output.
+              Nog geen Codex-taken in de backend. Maak er een via het live overdrachtspad voordat je uitvoer importeert.
             </div>
           )}
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-cyan-500 bg-cyan-50/40">
+      <Card className="">
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2"><MessageSquareText size={18} /> Import from browser bridge</CardTitle>
+              <CardTitle className="flex items-center gap-2"><MessageSquareText size={18} /> Importeren uit browserkoppeling</CardTitle>
               <CardDescription>
-                Import a pasted ChatGPT/Codex browser response as draft evidence. No API cost, uses your browser session, and review is still required before acceptance.
+                Importeer een geplakt browserantwoord van ChatGPT of Codex als conceptbewijs. Geen API-kosten, gebruikt je browsersessie, en beoordeling blijft nodig voor acceptatie.
               </CardDescription>
             </div>
-            <Badge className="w-fit" variant="secondary">{bridgeSessions.length} bridge session(s)</Badge>
+            <Badge className="w-fit" variant="secondary">{bridgeSessions.length} {bridgeSessions.length === 1 ? "koppelingssessie" : "koppelingssessies"}</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {bridgeSessions.length ? (
             <>
               <label className="space-y-1">
-                <span className="font-medium">Browser bridge session</span>
+                <span className="font-medium">Sessie van browserkoppeling</span>
                 <select
                   value={selectedBridgeSession?.id ?? selectedBridgeSessionId}
                   onChange={(event) => setSelectedBridgeSessionId(event.target.value)}
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                 >
                   {bridgeSessions.map((session) => (
-                    <option key={session.id} value={session.id}>{session.title} ({session.status})</option>
+                    <option key={session.id} value={session.id}>{session.title} ({valueLabel(session.status)})</option>
                   ))}
                 </select>
               </label>
               {selectedBridgeSession ? (
-                <div className="rounded-lg border bg-background p-3">
+                <div className="pb-tile p-3">
                   <div className="flex flex-wrap gap-2">
                     <Badge>{selectedBridgeSession.target}</Badge>
                     <Badge variant="outline">{selectedBridgeSession.status}</Badge>
                     <Badge variant={selectedBridgeSession.linkedFeedbackId ? "secondary" : "outline"}>
-                      {selectedBridgeSession.linkedFeedbackId ? "feedback created" : "feedback not created"}
+                      {selectedBridgeSession.linkedFeedbackId ? "feedback gemaakt" : "feedback niet gemaakt"}
                     </Badge>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {selectedBridgeSession.responseText ? selectedBridgeSession.responseText.slice(0, 220) : "No pasted response yet. Open Browser Bridge to paste the browser answer first."}
+                    {selectedBridgeSession.responseText ? selectedBridgeSession.responseText.slice(0, 220) : "Nog geen geplakt antwoord. Open de Browserkoppeling om eerst het browserantwoord te plakken."}
                   </p>
                 </div>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" disabled={!selectedBridgeSession?.responseText || Boolean(selectedBridgeSession.linkedFeedbackId)} onClick={importBridgeResponse}>
-                  Import as needs-review feedback
+                  Importeren als feedback die beoordeeld moet worden
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/browser-bridge`)}>
-                  Open Browser Bridge
-                </Button>
+                {labRoutesAvailable ? <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/browser-bridge`)}>
+                  Browserkoppeling openen
+                </Button> : null}
               </div>
             </>
           ) : (
             <div className="rounded-lg border border-dashed bg-background p-4 text-muted-foreground">
-              No browser bridge sessions yet. Prepare one from a session pack, run it manually in ChatGPT/Codex, then paste the response back here.
+              Nog geen sessies van de browserkoppeling. Bereid er een voor vanuit een sessiepakket, voer die handmatig uit in ChatGPT of Codex en plak het antwoord hier terug.
             </div>
           )}
         </CardContent>
@@ -508,25 +510,25 @@ const ExecutionFeedback = () => {
         <section className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><FileCode2 size={18} /> Intake Codex report</CardTitle>
-              <CardDescription>Paste the final Codex report, changed files and validation output after a build round.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><FileCode2 size={18} /> Codex-rapport inlezen</CardTitle>
+              <CardDescription>Plak het uiteindelijke Codex-rapport, de gewijzigde bestanden en de controle-uitvoer na een buildronde.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium">Title</span>
-                  <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="V103 implementation feedback" className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
+                  <span className="font-medium">Titel</span>
+                  <input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Uitvoeringsfeedback V103" className="h-10 w-full rounded-md border bg-background px-3 text-sm" />
                 </label>
                 <label className="space-y-1 text-sm">
-                  <span className="font-medium">Linked handoff</span>
+                  <span className="font-medium">Gekoppelde overdracht</span>
                   <select value={selectedHandoffId} onChange={(event) => setSelectedHandoffId(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
-                    <option value="">No handoff link</option>
+                    <option value="">Geen overdrachtskoppeling</option>
                     {handoffs.map((handoff) => <option key={handoff.id} value={handoff.id}>{handoff.title}</option>)}
                   </select>
                 </label>
               </div>
               <label className="space-y-1 text-sm">
-                <span className="font-medium">Linked session pack</span>
+                <span className="font-medium">Gekoppeld sessiepakket</span>
                 <select
                   value={selectedSessionPackId}
                   onChange={(event) => {
@@ -537,40 +539,40 @@ const ExecutionFeedback = () => {
                   }}
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                 >
-                  <option value="">No session pack link</option>
+                  <option value="">Geen sessiepakketkoppeling</option>
                   {sessionPacks.map((pack) => <option key={pack.id} value={pack.id}>{pack.title}</option>)}
                 </select>
               </label>
               {selectedSessionPack ? (
-                <Card className="border-l-4 border-l-emerald-500 bg-emerald-50/40">
+                <Card className="">
                   <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2 text-base"><PackageCheck size={16} /> Session pack feedback boundary</CardTitle>
-                    <CardDescription>Use this template after running the exact session pack in Codex.</CardDescription>
+                    <CardTitle className="flex items-center gap-2 text-base"><PackageCheck size={16} /> Feedbackgrens van het sessiepakket</CardTitle>
+                    <CardDescription>Gebruik dit sjabloon nadat je het exacte sessiepakket in Codex hebt uitgevoerd.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">
                     <div className="flex flex-wrap gap-2">
-                      <Badge>{selectedSessionPack.qualityScore.score}% pack</Badge>
-                      <Badge variant="outline">{selectedSessionPack.validationPlan.requiredCommands.length} validations</Badge>
-                      <Badge variant={selectedSessionPack.warnings.length ? "destructive" : "secondary"}>{selectedSessionPack.warnings.length} warnings</Badge>
+                      <Badge>{selectedSessionPack.qualityScore.score}% pakket</Badge>
+                      <Badge variant="outline">{selectedSessionPack.validationPlan.requiredCommands.length} controles</Badge>
+                      <Badge variant={selectedSessionPack.warnings.length ? "destructive" : "secondary"}>{selectedSessionPack.warnings.length} {selectedSessionPack.warnings.length === 1 ? "waarschuwing" : "waarschuwingen"}</Badge>
                     </div>
-                    <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded-md border bg-background p-3 text-xs text-muted-foreground">{formatFeedbackTemplateMarkdown(selectedSessionPack)}</pre>
+                    <pre className="pb-tile max-h-44 overflow-auto whitespace-pre-wrap p-3 text-xs text-muted-foreground">{formatFeedbackTemplateMarkdown(selectedSessionPack)}</pre>
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={insertSessionPackTemplate}>Use this feedback template</Button>
-                      <Button size="sm" variant="outline" onClick={copySessionPackTemplate}><ClipboardCopy size={14} className="mr-2" />Copy template</Button>
-                      <Button size="sm" variant="outline" onClick={downloadSessionPackTemplate}><Download size={14} className="mr-2" />Download template</Button>
-                      <Button size="sm" variant="outline" onClick={insertSessionPackTemplate}>Insert template into report field</Button>
-                      <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/session-packs`)}>Open Session Packs</Button>
+                      <Button size="sm" variant="outline" onClick={insertSessionPackTemplate}>Dit feedbacksjabloon gebruiken</Button>
+                      <Button size="sm" variant="outline" onClick={copySessionPackTemplate}><ClipboardCopy size={14} className="mr-2" />Sjabloon kopiëren</Button>
+                      <Button size="sm" variant="outline" onClick={downloadSessionPackTemplate}><Download size={14} className="mr-2" />Sjabloon downloaden</Button>
+                      <Button size="sm" variant="outline" onClick={insertSessionPackTemplate}>Sjabloon in rapportveld invoegen</Button>
+                      <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/session-packs`)}>Sessiepakketten openen</Button>
                     </div>
                   </CardContent>
                 </Card>
               ) : null}
               {selectedHandoff ? (
-                <div className="rounded-lg border bg-muted/20 p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <div className="flex flex-wrap gap-2">
                     <Badge variant="outline">{selectedHandoff.sourceType}</Badge>
-                    <Badge variant={selectedReview?.decision === "approved" ? "secondary" : "default"}>{selectedReview ? `review ${selectedReview.decision}` : "no impact review"}</Badge>
-                    <Badge variant="outline">{selectedHandoff.allowedFiles.length} expected files</Badge>
-                    <Badge variant="outline">{selectedHandoff.validationMatrix.length} validation commands</Badge>
+                    <Badge variant={selectedReview?.decision === "approved" ? "secondary" : "default"}>{selectedReview ? `review ${selectedReview.decision}` : "geen impactbeoordeling"}</Badge>
+                    <Badge variant="outline">{selectedHandoff.allowedFiles.length} verwachte bestanden</Badge>
+                    <Badge variant="outline">{selectedHandoff.validationMatrix.length} controlecommando's</Badge>
                   </div>
                 </div>
               ) : null}
@@ -580,13 +582,13 @@ const ExecutionFeedback = () => {
                   setRawReport(event.target.value);
                   setShowParsedDetails(false);
                 }}
-                placeholder={selectedSessionPack ? "Paste Codex report generated from this session pack, including changed files, validation output, warnings and not-changed notes..." : "Paste Codex final report, changed files, validation output, warnings and not-changed notes..."}
+                placeholder={selectedSessionPack ? "Plak het Codex-rapport dat uit dit sessiepakket is gemaakt, inclusief gewijzigde bestanden, controle-uitvoer, waarschuwingen en notities over wat niet is gewijzigd..." : "Plak het uiteindelijke Codex-rapport, gewijzigde bestanden, controle-uitvoer, waarschuwingen en notities over wat niet is gewijzigd..."}
                 className="min-h-[300px] font-mono text-xs"
               />
-              <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Reviewer notes for this evidence..." className="min-h-20" />
+              <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Notities van de beoordelaar bij dit bewijs..." className="min-h-20" />
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" disabled={!rawReport.trim()} onClick={saveFeedback}>Save feedback</Button>
-                <Button size="sm" variant="outline" disabled={!rawReport.trim()} onClick={parseFeedbackPreview}>Parse feedback</Button>
+                <Button size="sm" disabled={!rawReport.trim()} onClick={saveFeedback}>Feedback opslaan</Button>
+                <Button size="sm" variant="outline" disabled={!rawReport.trim()} onClick={parseFeedbackPreview}>Feedback verwerken</Button>
               </div>
             </CardContent>
           </Card>
@@ -594,39 +596,39 @@ const ExecutionFeedback = () => {
           {parsedPreview ? (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Table2 size={18} /> Parsed preview</CardTitle>
+                <CardTitle className="flex items-center gap-2"><Table2 size={18} /> Voorbeeld van verwerking</CardTitle>
                 <CardDescription>
-                  Heuristic parse before saving. Use Parse feedback to inspect extracted files, validation, risks and follow-ups.
+                  Heuristische verwerking vóór het opslaan. Gebruik Feedback verwerken om uitgepakte bestanden, controles, risico's en vervolgacties te bekijken.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-3 md:grid-cols-4">
-                  <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Outcome</p><p className="text-xl font-semibold">{parsedPreview.outcome}</p></div>
-                  <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Changed files</p><p className="text-xl font-semibold">{previewChangedFiles.length}</p></div>
-                  <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Validation</p><p className="text-xl font-semibold">{previewValidationResults.length}</p></div>
-                  <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Completeness</p><p className="text-xl font-semibold">{parsedPreview.completenessScore}%</p></div>
+                  <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Uitkomst</p><p className="text-xl font-semibold">{parsedPreview.outcome}</p></div>
+                  <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Gewijzigde bestanden</p><p className="text-xl font-semibold">{previewChangedFiles.length}</p></div>
+                  <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Controle</p><p className="text-xl font-semibold">{previewValidationResults.length}</p></div>
+                  <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Volledigheid</p><p className="text-xl font-semibold">{parsedPreview.completenessScore}%</p></div>
                 </div>
                 {showParsedDetails ? (
                   <div className="grid gap-3 lg:grid-cols-2">
-                    <div className="rounded-lg border bg-background p-3">
-                      <p className="font-semibold">Extracted file impact</p>
+                    <div className="pb-tile p-3">
+                      <p className="font-semibold">Impact van uitgepakte bestanden</p>
                       {previewChangedFiles.length ? (
                         <ul className="mt-2 space-y-2 text-xs">
                           {previewChangedFiles.slice(0, 8).map((file) => (
-                            <li key={file.path} className="rounded-md border bg-muted/20 p-2">
+                            <li key={file.path} className="pb-tile p-2">
                               <code>{file.path}</code>
-                              <p className="mt-1 text-muted-foreground">{file.action} - {file.riskLevel} risk - expected {file.matchesExpectedImpact ? "yes" : "no"}</p>
+                              <p className="mt-1 text-muted-foreground">{file.action} - {valueLabel(file.riskLevel)} risico - verwacht {file.matchesExpectedImpact ? "yes" : "no"}</p>
                             </li>
                           ))}
                         </ul>
-                      ) : <p className="mt-2 text-sm text-muted-foreground">No changed files were detected. Add a Changed files section before saving if this was a code handoff.</p>}
+                      ) : <p className="mt-2 text-sm text-muted-foreground">Er zijn geen gewijzigde bestanden gedetecteerd. Voeg vóór het opslaan een sectie met gewijzigde bestanden toe als dit een codeoverdracht was.</p>}
                     </div>
-                    <div className="rounded-lg border bg-background p-3">
-                      <p className="font-semibold">Validation evidence</p>
+                    <div className="pb-tile p-3">
+                      <p className="font-semibold">Controlebewijs</p>
                       {previewValidationResults.length ? (
                         <ul className="mt-2 space-y-2 text-xs">
                           {previewValidationResults.slice(0, 8).map((item) => (
-                            <li key={item.command} className="rounded-md border bg-muted/20 p-2">
+                            <li key={item.command} className="pb-tile p-2">
                               <div className="flex items-start justify-between gap-2">
                                 <code>{item.command}</code>
                                 <Badge variant={item.status === "failed" ? "destructive" : item.status === "passed" ? "secondary" : "outline"}>{item.status}</Badge>
@@ -635,28 +637,28 @@ const ExecutionFeedback = () => {
                             </li>
                           ))}
                         </ul>
-                      ) : <p className="mt-2 text-sm text-muted-foreground">No validation commands were detected. Add the exact commands and results before accepting evidence.</p>}
+                      ) : <p className="mt-2 text-sm text-muted-foreground">Er zijn geen controlecommando's gedetecteerd. Voeg de exacte commando's en resultaten toe voordat je bewijs accepteert.</p>}
                     </div>
-                    <div className="rounded-lg border bg-background p-3">
-                      <p className="font-semibold">Warnings and unresolved items</p>
+                    <div className="pb-tile p-3">
+                      <p className="font-semibold">Waarschuwingen en openstaande punten</p>
                       {[...previewWarnings, ...previewUnresolvedIssues].length ? (
                         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
                           {[...previewWarnings, ...previewUnresolvedIssues].slice(0, 8).map((item) => <li key={item}>{item}</li>)}
                         </ul>
-                      ) : <p className="mt-2 text-sm text-muted-foreground">No warnings or unresolved issues were detected.</p>}
+                      ) : <p className="mt-2 text-sm text-muted-foreground">Er zijn geen waarschuwingen of onopgeloste problemen gedetecteerd.</p>}
                     </div>
-                    <div className="rounded-lg border bg-background p-3">
-                      <p className="font-semibold">Suggested follow-ups</p>
+                    <div className="pb-tile p-3">
+                      <p className="font-semibold">Voorgestelde vervolgacties</p>
                       {previewFollowUps.length ? (
                         <ul className="mt-2 space-y-2 text-sm">
                           {previewFollowUps.slice(0, 6).map((item) => (
-                            <li key={item.id} className="rounded-md border bg-muted/20 p-2">
+                            <li key={item.id} className="pb-tile p-2">
                               <p className="font-medium">{item.title}</p>
                               <p className="mt-1 text-xs text-muted-foreground">{item.suggestedAction}</p>
                             </li>
                           ))}
                         </ul>
-                      ) : <p className="mt-2 text-sm text-muted-foreground">No follow-up handoff is suggested from this preview.</p>}
+                      ) : <p className="mt-2 text-sm text-muted-foreground">Uit dit voorbeeld volgt geen vervolgoverdracht.</p>}
                     </div>
                   </div>
                 ) : null}
@@ -668,8 +670,8 @@ const ExecutionFeedback = () => {
         <aside className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Saved feedback</CardTitle>
-              <CardDescription>{feedbackItems.length} active feedback record(s).</CardDescription>
+              <CardTitle>Opgeslagen feedback</CardTitle>
+              <CardDescription>{feedbackItems.length} actieve {feedbackItems.length === 1 ? "feedbackrecord" : "feedbackrecords"}.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {feedbackItems.length ? feedbackItems.map((feedback) => (
@@ -678,11 +680,11 @@ const ExecutionFeedback = () => {
                     <p className="font-semibold">{feedback.title}</p>
                     <Badge variant={statusVariant(feedback.evidenceStatus)}>{feedback.evidenceStatus}</Badge>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{feedback.outcome} - {feedback.changedFiles.length} files - {feedback.validationResults.length} validations</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{feedback.outcome} - {feedback.changedFiles.length} bestanden - {feedback.validationResults.length} controles</p>
                 </button>
               )) : (
                 <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                  No execution feedback captured yet. Paste the Codex final report after running an approved handoff; ProjectBrain will treat it as user-provided execution evidence and derive follow-up gaps.
+                  Nog geen uitvoeringsresultaat vastgelegd. Plak het uiteindelijke Codex-rapport nadat je een goedgekeurde overdracht hebt uitgevoerd; ProjectBrain behandelt het als door de gebruiker aangeleverd uitvoeringsbewijs en leidt vervolghiaten af.
                 </div>
               )}
             </CardContent>
@@ -692,7 +694,7 @@ const ExecutionFeedback = () => {
 
       {selectedFeedback ? (
         <section className="space-y-4">
-          <Card className={`border-l-4 ${outcomeTone(selectedFeedback.outcome)}`}>
+          <Card className={outcomeTone(selectedFeedback.outcome)}>
             <CardHeader>
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div>
@@ -704,34 +706,34 @@ const ExecutionFeedback = () => {
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
               <div className="grid gap-3 md:grid-cols-5">
-                <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Outcome</p><p className="text-xl font-semibold">{selectedFeedback.outcome}</p></div>
-                <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Completeness</p><p className="text-xl font-semibold">{selectedFeedback.completenessScore}%</p></div>
-                <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Files</p><p className="text-xl font-semibold">{selectedFeedback.changedFiles.length}</p></div>
-                <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Validation</p><p className="text-xl font-semibold">{selectedFeedback.validationResults.length}</p></div>
-                <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Follow-ups</p><p className="text-xl font-semibold">{selectedFeedback.followUps.length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Uitkomst</p><p className="text-xl font-semibold">{selectedFeedback.outcome}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Volledigheid</p><p className="text-xl font-semibold">{selectedFeedback.completenessScore}%</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Bestanden</p><p className="text-xl font-semibold">{selectedFeedback.changedFiles.length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Controle</p><p className="text-xl font-semibold">{selectedFeedback.validationResults.length}</p></div>
+                <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Vervolgacties</p><p className="text-xl font-semibold">{selectedFeedback.followUps.length}</p></div>
               </div>
               {comparison?.unresolvedSafeguards.length ? (
-                <div className="rounded-lg border border-amber-300 bg-background p-3 text-amber-800">
-                  <p className="font-semibold">Mismatch warnings</p>
+                <div className="rounded-lg border border-warning/30 bg-background p-3 text-warning">
+                  <p className="font-semibold">Waarschuwingen over afwijkingen</p>
                   <ul className="mt-2 list-disc space-y-1 pl-5">{comparison.unresolvedSafeguards.map((item) => <li key={item}>{item}</li>)}</ul>
                 </div>
               ) : null}
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={copyFeedback}><ClipboardCopy size={14} className="mr-2" />Copy markdown</Button>
-                <Button size="sm" variant="outline" onClick={downloadFeedback}><Download size={14} className="mr-2" />Download</Button>
-                <Button size="sm" variant="outline" onClick={() => setEvidenceStatus("accepted")}><ShieldCheck size={14} className="mr-2" />Accept evidence</Button>
-                <Button size="sm" variant="outline" onClick={() => setEvidenceStatus("needs-review")}>Needs review</Button>
-                <Button size="sm" variant="outline" onClick={() => setEvidenceStatus("rejected")}>Reject</Button>
-                <Button size="sm" variant="outline" disabled={!selectedFeedback.followUps.length} onClick={createFollowUp}><RotateCcw size={14} className="mr-2" />Create follow-up handoff</Button>
+                <Button size="sm" variant="outline" onClick={copyFeedback}><ClipboardCopy size={14} className="mr-2" />Markdown kopiëren</Button>
+                <Button size="sm" variant="outline" onClick={downloadFeedback}><Download size={14} className="mr-2" />Downloaden</Button>
+                <Button size="sm" variant="outline" onClick={() => setEvidenceStatus("accepted")}><ShieldCheck size={14} className="mr-2" />Bewijs accepteren</Button>
+                <Button size="sm" variant="outline" onClick={() => setEvidenceStatus("needs-review")}>Beoordeling nodig</Button>
+                <Button size="sm" variant="outline" onClick={() => setEvidenceStatus("rejected")}>Afwijzen</Button>
+                <Button size="sm" variant="outline" disabled={!selectedFeedback.followUps.length} onClick={createFollowUp}><RotateCcw size={14} className="mr-2" />Vervolgoverdracht maken</Button>
                 <ConfirmActionButton
-                  title="Archive this execution feedback?"
-                  description="The feedback will leave the active feedback list. Accepted project truth and history remain available where they already exist."
-                  confirmLabel="Archive feedback"
-                  cancelLabel="Keep feedback"
+                  title="Dit uitvoeringsresultaat archiveren?"
+                  description="De feedback verdwijnt uit de actieve lijst. Geaccepteerde projectkennis en geschiedenis blijven beschikbaar waar ze al bestaan."
+                  confirmLabel="Feedback archiveren"
+                  cancelLabel="Feedback behouden"
                   onConfirm={() => archiveCodexExecutionFeedback(project.id, selectedFeedback.id)}
                   buttonProps={{ size: "sm", variant: "outline" }}
                 >
-                  <Archive size={14} className="mr-2" />Archive
+                  <Archive size={14} className="mr-2" />Archiveren
                 </ConfirmActionButton>
               </div>
             </CardContent>
@@ -739,10 +741,10 @@ const ExecutionFeedback = () => {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
-              <CardHeader><CardTitle>Claimed changed files</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Opgegeven gewijzigde bestanden</CardTitle></CardHeader>
               <CardContent className="overflow-auto">
                 <table className="w-full min-w-[640px] text-left text-xs">
-                  <thead className="bg-muted/60"><tr><th className="p-2">Path</th><th className="p-2">Action</th><th className="p-2">Risk</th><th className="p-2">Expected</th></tr></thead>
+                  <thead className="bg-muted/60"><tr><th className="p-2">Pad</th><th className="p-2">Actie</th><th className="p-2">Risico</th><th className="p-2">Verwacht</th></tr></thead>
                   <tbody>{selectedFeedback.changedFiles.map((file) => (
                     <tr key={file.path} className="border-t"><td className="p-2 font-mono">{file.path}</td><td className="p-2">{file.action}</td><td className="p-2"><Badge variant={file.riskLevel === "high" ? "destructive" : "outline"}>{file.riskLevel}</Badge></td><td className="p-2">{file.matchesExpectedImpact ? "yes" : "no"}</td></tr>
                   ))}</tbody>
@@ -750,10 +752,10 @@ const ExecutionFeedback = () => {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle>Validation results</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Controleresultaten</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {selectedFeedback.validationResults.map((item) => (
-                  <div key={item.command} className="rounded-lg border bg-background p-3">
+                  <div key={item.command} className="pb-tile p-3">
                     <div className="flex items-start justify-between gap-2"><code className="text-xs">{item.command}</code><Badge variant={item.status === "failed" ? "destructive" : item.status === "passed" ? "secondary" : "outline"}>{item.status}</Badge></div>
                     <p className="mt-2 text-xs text-muted-foreground">{item.outputSnippet}</p>
                   </div>
@@ -761,20 +763,20 @@ const ExecutionFeedback = () => {
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle>Follow-ups</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Vervolgacties</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {selectedFeedback.followUps.length ? selectedFeedback.followUps.map((item) => (
-                  <div key={item.id} className="rounded-lg border bg-background p-3">
+                  <div key={item.id} className="pb-tile p-3">
                     <p className="font-semibold">{item.title}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{item.reason}</p>
                     <p className="mt-2 text-xs">{item.suggestedAction}</p>
                   </div>
-                )) : <p className="text-muted-foreground">No follow-ups derived.</p>}
+                )) : <p className="text-muted-foreground">Geen vervolgacties afgeleid.</p>}
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle>Raw evidence</CardTitle></CardHeader>
-              <CardContent><pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 text-xs">{selectedFeedback.rawReport}</pre></CardContent>
+              <CardHeader><CardTitle>Ruw bewijs</CardTitle></CardHeader>
+              <CardContent><pre className="pb-tile max-h-96 overflow-auto whitespace-pre-wrap p-3 text-xs">{selectedFeedback.rawReport}</pre></CardContent>
             </Card>
           </div>
         </section>

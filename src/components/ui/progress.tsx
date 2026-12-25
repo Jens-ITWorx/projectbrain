@@ -16,13 +16,13 @@ const Progress = React.forwardRef<
       aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : "Voortgang")}
       aria-valuetext={props["aria-valuetext"] ?? `${Math.round(normalizedValue)}%`}
       className={cn(
-        "relative h-4 w-full overflow-hidden rounded-full bg-secondary",
+        "relative h-1 w-full overflow-hidden rounded-full bg-secondary",
         className,
       )}
       {...props}
     >
       <ProgressPrimitive.Indicator
-        className="h-full w-full flex-1 bg-primary transition-all"
+        className="h-full w-full flex-1 bg-info transition-all"
         style={{ transform: `translateX(-${100 - normalizedValue}%)` }}
       />
     </ProgressPrimitive.Root>

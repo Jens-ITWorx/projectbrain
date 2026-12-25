@@ -502,7 +502,7 @@ export const getSkillCoverageSummary = (project: Project, skills = getActiveProj
     requiredContextCount: requiredContext.length,
     outputArtifactCount: outputArtifacts.length,
     hasQaSkill,
-    summary: `${skills.length} active skill(s), ${recommendedMissing.length} recommended gap(s), ${validationCommands.length} validation command(s).`,
+    summary: `${skills.length} active ${skills.length === 1 ? "skill" : "skills"}, ${recommendedMissing.length} recommended ${recommendedMissing.length === 1 ? "gap" : "gaps"}, ${validationCommands.length} validation ${validationCommands.length === 1 ? "commando" : "commando's"}.`,
   };
 };
 

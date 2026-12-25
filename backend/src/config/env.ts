@@ -37,9 +37,15 @@ const envSchema = z.object({
   PROJECTBRAIN_ENTRA_CLIENT_SECRET: optionalEnvValue(z.string().min(16)),
   PROJECTBRAIN_ANALYSIS_WORKER_PORT: z.coerce.number().int().min(1024).max(65535).default(4001),
   PROJECTBRAIN_ANALYSIS_POLL_MS: z.coerce.number().int().min(250).max(60_000).default(5_000),
-  // Idle polling backs off up to this interval; new jobs wake the worker via
-  // PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL. Kept below the 30 s heartbeat window.
-  PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS: z.coerce.number().int().min(1_000).max(25_000).default(20_000),
+  // "separate" runs the analysis worker as its own process (compose service);
+  // "embedded" runs the same loop inside the API process, which saves a second
+  // V8 heap and Prisma engine. New jobs wake an embedded worker in-process.
+  PROJECTBRAIN_ANALYSIS_WORKER_MODE: z.enum(["separate", "embedded"]).default("separate"),
+  // Idle polling backs off up to this interval; new jobs wake the worker
+  // directly (embedded) or via PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL, so the
+  // poll is only a safety net. The heartbeat is written on its own interval
+  // and stays fresh independently of this value.
+  PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS: z.coerce.number().int().min(1_000).max(300_000).default(60_000),
   PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL: z.string().url().optional(),
   PROJECTBRAIN_ANALYSIS_BATCH_SIZE: z.coerce.number().int().min(1).max(10).default(5),
   PROJECTBRAIN_ANALYSIS_REPOSITORY_CONCURRENCY: z.coerce.number().int().min(1).max(2).default(2),
@@ -115,6 +121,7 @@ export const loadEnv = (
     PROJECTBRAIN_ENTRA_CLIENT_SECRET: input.PROJECTBRAIN_ENTRA_CLIENT_SECRET,
     PROJECTBRAIN_ANALYSIS_WORKER_PORT: input.PROJECTBRAIN_ANALYSIS_WORKER_PORT,
     PROJECTBRAIN_ANALYSIS_POLL_MS: input.PROJECTBRAIN_ANALYSIS_POLL_MS,
+    PROJECTBRAIN_ANALYSIS_WORKER_MODE: input.PROJECTBRAIN_ANALYSIS_WORKER_MODE,
     PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS: input.PROJECTBRAIN_ANALYSIS_IDLE_POLL_MAX_MS,
     PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL: input.PROJECTBRAIN_ANALYSIS_WORKER_WAKE_URL,
     PROJECTBRAIN_ANALYSIS_BATCH_SIZE: input.PROJECTBRAIN_ANALYSIS_BATCH_SIZE,
@@ -144,6 +151,10 @@ export const loadEnv = (
   if (parsed.PROJECTBRAIN_MCP_ENABLED && (!parsed.PROJECTBRAIN_GITEA_URL || !parsed.PROJECTBRAIN_GITEA_TOKEN || !parsed.PROJECTBRAIN_PUBLIC_URL)) {
     throw new Error("PROJECTBRAIN_GITEA_URL, PROJECTBRAIN_GITEA_TOKEN and PROJECTBRAIN_PUBLIC_URL are required when MCP is enabled.");
   }
+  if (parsed.PROJECTBRAIN_ANALYSIS_WORKER_MODE === "embedded" && parsed.PROJECTBRAIN_DATA_SOURCE !== "database") {
+    throw new Error("PROJECTBRAIN_DATA_SOURCE=database is required when PROJECTBRAIN_ANALYSIS_WORKER_MODE=embedded.");
+  }
+
   if (parsed.PROJECTBRAIN_MCP_ENABLED && parsed.PROJECTBRAIN_DATA_SOURCE !== "database") {
     throw new Error("PROJECTBRAIN_DATA_SOURCE=database is required when MCP is enabled.");
   }

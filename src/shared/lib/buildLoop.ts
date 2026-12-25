@@ -65,10 +65,10 @@ export type BuildLoopStatus = {
 const phaseLabels: Record<BuildLoopPhase, string> = {
   start: "Start",
   context: "Context",
-  "repo-intake": "Repo intake",
-  "repo-shaping": "Repo shaping",
+  "repo-intake": "Repository-intake",
+  "repo-shaping": "Repository vormgeven",
   handoff: "Handoff",
-  "impact-review": "Impact review",
+  "impact-review": "Impactbeoordeling",
   execution: "Execution",
   feedback: "Feedback",
   "follow-up": "Follow-up",
@@ -240,43 +240,43 @@ export const getBuildLoopRisks = (project: Project): BuildLoopRisk[] => {
     ...handoffs.filter((handoff) => !reviews.some((review) => review.handoffId === handoff.id)).map((handoff) => ({
       id: `review-${handoff.id}`,
       level: "medium" as const,
-      title: "Handoff missing impact review",
+      title: "Overdracht mist impactbeoordeling",
       description: handoff.title,
       route: `/projects/${project.id}/handoffs`,
     })),
     ...reviews.filter((review) => review.riskSummary.highestRisk === "high" && review.decision !== "approved").map((review) => ({
       id: `risk-${review.id}`,
       level: "high" as const,
-      title: "High-risk review not approved",
+      title: "Beoordeling van hoog risico niet goedgekeurd",
       description: review.title,
       route: `/projects/${project.id}/handoffs`,
     })),
     approvedHandoffWithoutSessionPack ? {
       id: "session-pack-missing",
       level: "medium" as const,
-      title: "Approved handoff missing session pack",
-      description: "Create a Codex session pack before running the approved handoff.",
+      title: "Goedgekeurde overdracht mist sessiepakket",
+      description: "Maak een Codex-sessiepakket voordat je de goedgekeurde overdracht uitvoert.",
       route: `/projects/${project.id}/session-packs`,
     } : undefined,
     sessionPacks.length && approvedHandoffWithoutFeedback ? {
       id: "session-pack-feedback-missing",
       level: "medium" as const,
-      title: "Session pack missing execution feedback",
-      description: "Run the session pack in Codex and paste the final report into Execution Feedback.",
+      title: "Sessiepakket mist uitvoeringsresultaat",
+      description: "Voer het sessiepakket uit in Codex en plak het eindrapport in Uitvoeringsresultaat.",
       route: `/projects/${project.id}/execution-feedback`,
     } : undefined,
     ...feedback.filter((item) => item.evidenceStatus === "needs-review" || item.outcome === "failed").map((item) => ({
       id: `feedback-${item.id}`,
       level: item.outcome === "failed" ? "high" as const : "medium" as const,
-      title: "Execution feedback needs review",
+      title: "Uitvoeringsresultaat moet beoordeeld worden",
       description: `${item.title}: ${item.outcome}`,
       route: `/projects/${project.id}/execution-feedback`,
     })),
     !skillCoverage.hasQaSkill ? {
       id: "skill-qa",
       level: phase === "execution" || phase === "feedback" ? "high" as const : "medium" as const,
-      title: "QA/QC skill missing",
-      description: "Enable a QA/QC skill before treating build evidence as stable.",
+      title: "QA/QC-profiel ontbreekt",
+      description: "Schakel een QA/QC-profiel in voordat je buildbewijs als stabiel beschouwt.",
       route: `/projects/${project.id}/skills`,
     } : undefined,
   ].filter(Boolean).slice(0, 12) as BuildLoopRisk[];
@@ -300,21 +300,21 @@ export const getRecommendedBuildLoopAction = (project: Project): BuildLoopAction
     !sessionPacks.some((pack) => pack.linkedHandoffId === handoff.id),
   );
   if (!skillCoverage.activeCount) {
-    return { label: "Review Skill Library", description: "Enable the reusable Codex skills that should guide repo shaping and validation.", route: `/projects/${project.id}/skills`, priority: "high", reason: "No active Codex Skills are configured.", blocking: false };
+    return { label: "Uitvoeringsprofielen bekijken", description: "Schakel de herbruikbare Codex-profielen in die het vormgeven en de controle van de repository moeten sturen.", route: `/projects/${project.id}/skills`, priority: "high", reason: "Er zijn geen actieve Uitvoeringsprofielen ingesteld.", blocking: false };
   }
-  if (phase === "context") return { label: "Add source context", description: "Capture project/source material before repo-build decisions.", route: `/projects/${project.id}/source-library`, priority: "high", reason: "The build loop has little usable context.", blocking: true };
-  if (phase === "repo-intake") return { label: "Import repository state", description: "Paste repo tree, manifest or repo notes so ProjectBrain can derive repo state.", route: `/projects/${project.id}/repo-builder#repository-intake`, priority: "blocking", reason: "Existing repo projects need repository evidence before shaping.", blocking: true };
-  if (phase === "repo-shaping" && repoGaps.length) return { label: "Resolve repo gaps", description: "Create expansion briefs or delivery packages from open repository gaps.", route: `/projects/${project.id}/repo-builder#repository-intake`, priority: "blocking", reason: `${repoGaps.length} repo gap(s) are still open.`, blocking: true };
-  if (phase === "repo-shaping") return { label: "Create delivery package", description: "Turn repo state or expansion planning into an executable delivery package.", route: `/projects/${project.id}/repo-builder`, priority: "high", reason: "Repo artifacts exist but no executable delivery package is ready.", blocking: false };
-  if (phase === "handoff" || (deliveryPackages.length && !handoffs.length)) return { label: "Create Codex handoff", description: "Convert the next delivery package into a scoped Codex handoff.", route: `/projects/${project.id}/handoffs`, priority: "blocking", reason: "A delivery package exists without a controlled handoff.", blocking: true };
-  if (phase === "impact-review") return { label: "Review handoff impact", description: "Generate or approve the simulated impact review before execution.", route: `/projects/${project.id}/handoffs`, priority: "blocking", reason: "Execution should not start without impact review coverage.", blocking: true };
-  if (approvedHandoffWithoutSessionPack) return { label: "Create Codex session pack", description: "Package the approved handoff, impact review, skills, validation and feedback template into one controlled Codex session input.", route: `/projects/${project.id}/session-packs`, priority: "blocking", reason: "An approved handoff exists without a Codex session pack.", blocking: true };
-  if (sessionPacks.length && approvedHandoffWithoutFeedback) return { label: "Run session and add feedback", description: "Run the session pack in Codex, then paste the final report into Execution Feedback.", route: `/projects/${project.id}/execution-feedback`, priority: "blocking", reason: "A session pack is ready but execution evidence is missing.", blocking: true };
-  if (phase === "execution") return { label: "Add execution feedback", description: "Paste Codex final report, changed files and validation output.", route: `/projects/${project.id}/execution-feedback`, priority: "blocking", reason: "An approved handoff still needs execution evidence.", blocking: true };
-  if (phase === "feedback") return { label: "Review execution feedback", description: "Accept, reject or mark captured feedback as needing review.", route: `/projects/${project.id}/execution-feedback`, priority: "blocking", reason: "Feedback evidence is captured but not accepted.", blocking: true };
-  if (phase === "follow-up") return { label: "Create follow-up handoff", description: "Convert unresolved issues or failed validation into the next safe handoff.", route: `/projects/${project.id}/execution-feedback`, priority: "high", reason: "Accepted feedback still has unresolved issues or follow-ups.", blocking: false };
-  if (phase === "stable") return { label: "Open History", description: "Review accepted evidence and decide the next work-plan item.", route: `/projects/${project.id}/history`, priority: "low", reason: "No blocking build-loop issue is currently detected.", blocking: false };
-  return { label: "Open Build Loop", description: "Inspect the current repo-build cycle and choose the next safe action.", route: `/projects/${project.id}/build-loop`, priority: "medium", reason: "Build loop is ready for orientation.", blocking: false };
+  if (phase === "context") return { label: "Bronnen toevoegen", description: "Leg project- en bronmateriaal vast voordat je beslissingen over de repositorybuild neemt.", route: `/projects/${project.id}/source-library`, priority: "high", reason: "De uitvoeringscyclus heeft weinig bruikbare context.", blocking: true };
+  if (phase === "repo-intake") return { label: "Repositorystatus importeren", description: "Plak de repositorystructuur, het manifest of repositorynotities zodat ProjectBrain de repositorystatus kan afleiden.", route: `/projects/${project.id}/repo-builder#repository-intake`, priority: "blocking", reason: "Bestaande repositoryprojecten hebben repositorybewijs nodig voor het vormgeven.", blocking: true };
+  if (phase === "repo-shaping" && repoGaps.length) return { label: "Repositoryhiaten oplossen", description: "Maak uitbreidingsbriefings of leveringspakketten uit open repositoryhiaten.", route: `/projects/${project.id}/repo-builder#repository-intake`, priority: "blocking", reason: `${repoGaps.length} repositoryhiaten zijn nog open.`, blocking: true };
+  if (phase === "repo-shaping") return { label: "Leveringspakket maken", description: "Zet de repositorystatus of uitbreidingsplanning om in een uitvoerbaar leveringspakket.", route: `/projects/${project.id}/repo-builder`, priority: "high", reason: "Er zijn repositoryartefacten maar nog geen uitvoerbaar leveringspakket.", blocking: false };
+  if (phase === "handoff" || (deliveryPackages.length && !handoffs.length)) return { label: "Codex-overdracht maken", description: "Zet het volgende leveringspakket om in een afgebakende Codex-overdracht.", route: `/projects/${project.id}/handoffs`, priority: "blocking", reason: "Er is een leveringspakket zonder gecontroleerde overdracht.", blocking: true };
+  if (phase === "impact-review") return { label: "Impact van overdracht beoordelen", description: "Genereer of keur de gesimuleerde impactbeoordeling goed vóór de uitvoering.", route: `/projects/${project.id}/handoffs`, priority: "blocking", reason: "De uitvoering mag niet starten zonder dekking door een impactbeoordeling.", blocking: true };
+  if (approvedHandoffWithoutSessionPack) return { label: "Codex-sessiepakket maken", description: "Verpak de goedgekeurde overdracht, impactbeoordeling, profielen, controle en feedbacksjabloon in één gecontroleerde Codex-sessie-invoer.", route: `/projects/${project.id}/session-packs`, priority: "blocking", reason: "Er is een goedgekeurde overdracht zonder Codex-sessiepakket.", blocking: true };
+  if (sessionPacks.length && approvedHandoffWithoutFeedback) return { label: "Sessie uitvoeren en feedback toevoegen", description: "Voer het sessiepakket uit in Codex en plak dan het eindrapport in Uitvoeringsresultaat.", route: `/projects/${project.id}/execution-feedback`, priority: "blocking", reason: "Er is een sessiepakket klaar, maar uitvoeringsbewijs ontbreekt.", blocking: true };
+  if (phase === "execution") return { label: "Uitvoeringsresultaat toevoegen", description: "Plak het eindrapport van Codex, de gewijzigde bestanden en de controleuitvoer.", route: `/projects/${project.id}/execution-feedback`, priority: "blocking", reason: "Een goedgekeurde overdracht heeft nog uitvoeringsbewijs nodig.", blocking: true };
+  if (phase === "feedback") return { label: "Uitvoeringsresultaat beoordelen", description: "Keur vastgelegde feedback goed, wijs ze af of markeer ze als te beoordelen.", route: `/projects/${project.id}/execution-feedback`, priority: "blocking", reason: "Feedbackbewijs is vastgelegd maar niet goedgekeurd.", blocking: true };
+  if (phase === "follow-up") return { label: "Vervolgoverdracht maken", description: "Zet openstaande problemen of mislukte controle om in de volgende veilige overdracht.", route: `/projects/${project.id}/execution-feedback`, priority: "high", reason: "Goedgekeurde feedback heeft nog openstaande problemen of vervolgacties.", blocking: false };
+  if (phase === "stable") return { label: "Geschiedenis openen", description: "Beoordeel het goedgekeurde bewijs en bepaal het volgende item in het werkplan.", route: `/projects/${project.id}/history`, priority: "low", reason: "Er is momenteel geen blokkerend probleem in de uitvoeringscyclus.", blocking: false };
+  return { label: "Uitvoeringscyclus openen", description: "Bekijk de huidige repositorycyclus en kies de volgende veilige actie.", route: `/projects/${project.id}/build-loop`, priority: "medium", reason: "De uitvoeringscyclus is klaar voor oriëntatie.", blocking: false };
 };
 
 const latestByDate = <T extends { createdAt?: string; updatedAt?: string }>(items: T[]) =>
@@ -336,11 +336,11 @@ export const getBuildLoopStatus = (project: Project): BuildLoopStatus => {
   const recommendedAction = getRecommendedBuildLoopAction(project);
   const readinessScore = Math.max(0, Math.min(100, Math.round(progress - risks.filter((risk) => risk.level === "high").length * 8 - risks.filter((risk) => risk.level === "medium").length * 4)));
   const recentEvents = [
-    latestHandoff ? { id: latestHandoff.id, title: latestHandoff.title, summary: `${latestHandoff.qualityScore.score}% handoff quality`, route: `/projects/${project.id}/handoffs`, timestamp: latestHandoff.updatedAt } : undefined,
-    latestReview ? { id: latestReview.id, title: latestReview.title, summary: `${latestReview.decision} impact review, risk ${latestReview.riskSummary.highestRisk}`, route: `/projects/${project.id}/handoffs`, timestamp: latestReview.updatedAt } : undefined,
-    latestSessionPack ? { id: latestSessionPack.id, title: latestSessionPack.title, summary: `${latestSessionPack.qualityScore.score}% session pack quality`, route: `/projects/${project.id}/session-packs`, timestamp: latestSessionPack.updatedAt } : undefined,
-    latestFeedback ? { id: latestFeedback.id, title: latestFeedback.title, summary: `${latestFeedback.evidenceStatus} feedback, outcome ${latestFeedback.outcome}`, route: `/projects/${project.id}/execution-feedback`, timestamp: latestFeedback.updatedAt } : undefined,
-    latestRepoState ? { id: latestRepoState.id, title: latestRepoState.title, summary: `${latestRepoState.gaps.length} repo gaps, ${latestRepoState.plannedFiles.length} planned files`, route: `/projects/${project.id}/repo-builder`, timestamp: latestRepoState.updatedAt } : undefined,
+    latestHandoff ? { id: latestHandoff.id, title: latestHandoff.title, summary: `${latestHandoff.qualityScore.score}% overdrachtskwaliteit`, route: `/projects/${project.id}/handoffs`, timestamp: latestHandoff.updatedAt } : undefined,
+    latestReview ? { id: latestReview.id, title: latestReview.title, summary: `${latestReview.decision} impactbeoordeling, risico ${latestReview.riskSummary.highestRisk}`, route: `/projects/${project.id}/handoffs`, timestamp: latestReview.updatedAt } : undefined,
+    latestSessionPack ? { id: latestSessionPack.id, title: latestSessionPack.title, summary: `${latestSessionPack.qualityScore.score}% sessiepakketkwaliteit`, route: `/projects/${project.id}/session-packs`, timestamp: latestSessionPack.updatedAt } : undefined,
+    latestFeedback ? { id: latestFeedback.id, title: latestFeedback.title, summary: `${latestFeedback.evidenceStatus} feedback, resultaat ${latestFeedback.outcome}`, route: `/projects/${project.id}/execution-feedback`, timestamp: latestFeedback.updatedAt } : undefined,
+    latestRepoState ? { id: latestRepoState.id, title: latestRepoState.title, summary: `${latestRepoState.gaps.length} repositoryhiaten, ${latestRepoState.plannedFiles.length} geplande bestanden`, route: `/projects/${project.id}/repo-builder`, timestamp: latestRepoState.updatedAt } : undefined,
     ...(project.starterOperatingLog ?? []).slice(-4).map((entry) => ({ id: entry.id, title: entry.title, summary: entry.summary, route: `/projects/${project.id}/history`, timestamp: entry.timestamp })),
   ].filter(Boolean).sort((left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()).slice(0, 8) as BuildLoopStatus["recentEvents"];
   return {

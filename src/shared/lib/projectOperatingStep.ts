@@ -78,7 +78,7 @@ export const getProjectOperatingStep = (project: Project): ProjectOperatingStep 
     return {
       label: "Jouw aandacht bekijken",
       route: `/projects/${project.id}/attention`,
-      description: `${attentionCount} item(s) vragen een menselijke product-, scope-, risico- of kennisbeslissing.`,
+      description: `${attentionCount} ${attentionCount === 1 ? "punt wacht" : "punten wachten"} op jouw beslissing.`,
       rationale: "ProjectBrain onderbreekt alleen wanneer het de keuze niet verantwoord zelfstandig kan maken.",
       proof: "Na je beslissing kan ProjectBrain de normale uitvoering zelfstandig hervatten.",
       phaseLabel: "Jouw beslissing nodig",

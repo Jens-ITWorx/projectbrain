@@ -15,7 +15,7 @@ type RuntimeDeliveryPlanProps = {
 
 const statusLabel = {
   done: "Done",
-  in_progress: "In progress",
+  in_progress: "Bezig",
   blocked: "Blocked",
 } as const;
 
@@ -34,12 +34,12 @@ const RuntimeDeliveryPlan = ({ projectId, compact = false }: RuntimeDeliveryPlan
 
   const createGateTodos = () => {
     const created = runtime.createTodosFromDeliveryGaps();
-    showSuccess(created.length ? `${created.length} delivery gate todo(s) created` : "No new delivery gate todos needed");
+    showSuccess(created.length ? `${created.length} taak/taken voor opleveringspoorten gemaakt` : "Geen nieuwe taken voor opleveringspoorten nodig");
   };
 
   const createTraceTodos = () => {
     const created = runtime.createTodosFromTraceGaps();
-    showSuccess(created.length ? `${created.length} trace gap todo(s) created` : "No new trace gap todos needed");
+    showSuccess(created.length ? `${created.length} taak/taken voor traceerbaarheidshiaten gemaakt` : "Geen nieuwe taken voor traceerbaarheidshiaten nodig");
   };
 
   const copyPlan = async () => {
@@ -47,29 +47,29 @@ const RuntimeDeliveryPlan = ({ projectId, compact = false }: RuntimeDeliveryPlan
     setMarkdownPreview(markdown);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Runtime delivery plan copied");
+      showSuccess("Opleveringsplan gekopieerd");
     } catch {
-      showSuccess("Runtime delivery plan prepared; clipboard unavailable");
+      showSuccess("Opleveringsplan voorbereid; klembord niet beschikbaar");
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-emerald-500">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Gauge size={18} />
-              Runtime Delivery Plan
+              Opleveringsplan
             </CardTitle>
             <CardDescription>
-              Convert runtime gaps, delivery gates and trace issues into executable checklist work.
+              Zet hiaten, opleveringspoorten en traceerbaarheidsproblemen om in uitvoerbaar checklistwerk.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge>{overall}% runtime delivery</Badge>
-            <Badge variant="outline">{doneCount}/{gates.length} gates done</Badge>
-            {blockedCount ? <Badge variant="destructive">{blockedCount} blocked</Badge> : <Badge variant="secondary">No blocked gates</Badge>}
+            <Badge>{overall}% opgeleverd</Badge>
+            <Badge variant="outline">{doneCount}/{gates.length} poorten klaar</Badge>
+            {blockedCount ? <Badge variant="destructive">{blockedCount} geblokkeerd</Badge> : <Badge variant="secondary">Geen geblokkeerde poorten</Badge>}
           </div>
         </div>
       </CardHeader>
@@ -77,12 +77,12 @@ const RuntimeDeliveryPlan = ({ projectId, compact = false }: RuntimeDeliveryPlan
         <div className={`grid gap-3 ${compact ? "grid-cols-1" : "grid-cols-1 xl:grid-cols-[1fr_340px]"}`}>
           <div className="space-y-2">
             {gates.map((gate) => (
-              <div key={gate.id} className="rounded-md border p-3 text-sm">
+              <div key={gate.id} className="pb-tile p-3 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       {gate.status === "done" ? (
-                        <CheckCircle2 size={16} className="text-green-600" />
+                        <CheckCircle2 size={16} className="text-info" />
                       ) : gate.status === "blocked" ? (
                         <AlertTriangle size={16} className="text-destructive" />
                       ) : (
@@ -93,10 +93,10 @@ const RuntimeDeliveryPlan = ({ projectId, compact = false }: RuntimeDeliveryPlan
                       <Badge variant="outline">{gate.progress}%</Badge>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{gate.description}</p>
-                    <p className="mt-2 text-xs"><span className="font-medium">Next:</span> {gate.nextAction}</p>
+                    <p className="mt-2 text-xs"><span className="font-medium">Volgende:</span> {gate.nextAction}</p>
                   </div>
                   <Button size="sm" variant="outline" onClick={() => runtime.completeDeliveryGate(gate.id)}>
-                    Mark done
+                    Markeren als klaar
                   </Button>
                 </div>
               </div>
@@ -104,13 +104,13 @@ const RuntimeDeliveryPlan = ({ projectId, compact = false }: RuntimeDeliveryPlan
           </div>
 
           {!compact ? (
-            <div className="space-y-3 rounded-md border bg-muted/20 p-3">
+            <div className="pb-tile space-y-3 p-3">
               <div>
-                <p className="text-sm font-medium">Next best action</p>
-                <p className="text-xs text-muted-foreground">Use the delivery plan to avoid broadening scope before the runtime gates are green.</p>
+                <p className="text-sm font-medium">Beste volgende actie</p>
+                <p className="text-xs text-muted-foreground">Gebruik het opleveringsplan om de reikwijdte niet te vergroten voordat de poorten groen zijn.</p>
               </div>
               {nextGate ? (
-                <div className="rounded-md border bg-background p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-medium">{nextGate.title}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{nextGate.nextAction}</p>
                 </div>
@@ -118,15 +118,15 @@ const RuntimeDeliveryPlan = ({ projectId, compact = false }: RuntimeDeliveryPlan
               <div className="grid gap-2">
                 <Button size="sm" onClick={createGateTodos}>
                   <PlusCircle size={14} className="mr-2" />
-                  Create gate todos
+                  Taken voor poorten maken
                 </Button>
                 <Button size="sm" variant="outline" onClick={createTraceTodos}>
                   <ListChecks size={14} className="mr-2" />
-                  Create trace-gap todos
+                  Taken voor traceerbaarheidshiaten maken
                 </Button>
                 <Button size="sm" variant="outline" onClick={copyPlan}>
                   <ClipboardCopy size={14} className="mr-2" />
-                  Export delivery plan
+                  Opleveringsplan exporteren
                 </Button>
               </div>
             </div>
@@ -134,8 +134,8 @@ const RuntimeDeliveryPlan = ({ projectId, compact = false }: RuntimeDeliveryPlan
         </div>
 
         {markdownPreview ? (
-          <div className="rounded-md border bg-muted/20 p-3">
-            <p className="text-sm font-medium">Delivery plan markdown preview</p>
+          <div className="pb-tile p-3">
+            <p className="text-sm font-medium">Markdown-voorbeeld van opleveringsplan</p>
             <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-background p-3 text-xs">{markdownPreview}</pre>
           </div>
         ) : null}

@@ -120,6 +120,14 @@ export type PortfolioControlPlane = {
     waitingExternal: number;
     mergedAwaitingVerification: number;
     completed: number;
+    /** One line per project with work under way. Absent on older backends. */
+    underway?: PortfolioUnderwayDelivery[];
+  };
+  connections?: {
+    repositories: "connected" | "unavailable";
+    executors: { connected: number; working: number };
+    analysis: string;
+    assistant: "enabled" | "disabled";
   };
   analysis: {
     workerStatus: string;
@@ -154,13 +162,28 @@ export type PortfolioControlPlane = {
     health: number;
     healthStatus: string;
     lastSync: string;
+    /** Last real change to the project itself, not a repository sync. Absent on older backends. */
+    updatedAt?: string;
     status: string;
     activeFindingCount: number;
+    /** Decisions that wait for a person. Absent on older backends. */
+    attentionCount?: number;
     criticalFindingCount: number;
     warningFindingCount: number;
     regressedFindingCount: number;
     topSignal?: { id: string; title: string; message: string; severity: string; ruleCode: string; firstSeenAt: string; lastSeenAt: string; sourceCompletedAt?: string };
   }>;
+};
+
+export type PortfolioUnderwayDelivery = {
+  projectId: string;
+  projectName: string;
+  title: string;
+  status: string;
+  stoppedAt?: "approval" | "execution" | "validation" | "review";
+  total: number;
+  route: string;
+  updatedAt: string;
 };
 
 export type PortfolioAction = {

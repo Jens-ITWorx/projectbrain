@@ -188,9 +188,9 @@ export const createRcAuditReport = (project?: Project): RcAuditReport => {
   ];
 
   const reportHealth = [
-    { label: "Feature scope", value: Math.min(100, featureCount * 12), target: 80, detail: `${featureCount} feature(s) mapped` },
-    { label: "Brainstorm usage", value: Math.min(100, brainstormCount * 25), target: 50, detail: `${brainstormCount} brainstorm session(s)` },
-    { label: "Initiative flow", value: Math.min(100, initiativeCount * 30), target: 50, detail: `${initiativeCount} initiative(s)` },
+    { label: "Feature scope", value: Math.min(100, featureCount * 12), target: 80, detail: `${featureCount} ${featureCount === 1 ? "functie" : "functies"} mapped` },
+    { label: "Brainstorm usage", value: Math.min(100, brainstormCount * 25), target: 50, detail: `${brainstormCount} brainstorm ${brainstormCount === 1 ? "session" : "sessions"}` },
+    { label: "Initiative flow", value: Math.min(100, initiativeCount * 30), target: 50, detail: `${initiativeCount} ${initiativeCount === 1 ? "initiative" : "initiatives"}` },
     { label: "First-run completeness", value: hasFirstRun ? 85 : 45, target: 75, detail: hasFirstRun ? "First-run starter brain present" : "Legacy/fixture project" },
     { label: "Documentation seeds", value: docsSeeded ? 80 : 55, target: 70, detail: docsSeeded ? "Starter docs present" : "Needs docs generation" },
   ];

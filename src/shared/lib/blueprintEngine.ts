@@ -799,7 +799,7 @@ export const createBlueprintImpactReport = (plan: BlueprintPlan, sourceNodeId: I
     staleCandidateCount: downstream.length,
     affectedExportPaths: downstream.map((node) => node.outputPath),
     summary: downstream.length
-      ? `${source.title} can make ${downstream.length} downstream blueprint document(s) stale.`
+      ? `${source.title} can make ${downstream.length} downstream blueprint ${downstream.length === 1 ? "document" : "documents"} stale.`
       : `${source.title} has no downstream blueprint dependencies in this plan.`,
   };
 };

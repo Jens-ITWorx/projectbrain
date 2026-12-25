@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AutonomyProjectRuntime } from "../src/services/autonomyRuntime.js";
-import { buildAutoHumanAttentionPriority, isAutomaticRetryDue, isPortfolioRepositoryUnchanged, PORTFOLIO_CATALOG_CACHE_MS, recordAutomaticRetryFailure, recordAutomaticRetrySuccess, resetAutomaticRetryState, shouldRefreshPortfolioCatalog, summarizeDeliveryActivity, summarizeLiveExecution } from "../src/services/portfolioControlPlane.js";
+import { buildAutoHumanAttentionPriority, isAutomaticRetryDue, isPortfolioRepositoryUnchanged, PORTFOLIO_CATALOG_CACHE_MS, recordAutomaticRetryFailure, recordAutomaticRetrySuccess, resetAutomaticRetryState, shouldRefreshPortfolioCatalog, summarizeDeliveryActivity, summarizeUnderwayDeliveries, summarizeLiveExecution } from "../src/services/portfolioControlPlane.js";
 
 const autoProject = (patch: Partial<AutonomyProjectRuntime> = {}): AutonomyProjectRuntime => ({
   projectId: "project-db-id",
@@ -129,5 +129,38 @@ describe("portfolio reconcile resource discipline", () => {
     expect(recordAutomaticRetryFailure("onboard:a/b", now)).toBe(24 * 60 * 60_000);
     recordAutomaticRetrySuccess("onboard:a/b");
     expect(isAutomaticRetryDue("onboard:a/b", now)).toBe(true);
+  });
+});
+
+describe("projects under way", () => {
+  const row = (patch: Partial<Parameters<typeof summarizeUnderwayDeliveries>[0][number]> = {}) => ({ slug: "plan", title: "Plan", status: "executing", updatedAt: new Date("2026-12-01T10:00:00Z"), project: { slug: "demo", name: "Demo" }, runs: [], ...patch });
+
+  it("keeps one line per project and prefers the plan that waits for the owner", () => {
+    const lines = summarizeUnderwayDeliveries([
+      row({ slug: "newest", updatedAt: new Date("2026-12-03T10:00:00Z") }),
+      row({ slug: "waiting", status: "awaiting_approval" }),
+      row({ slug: "other", project: { slug: "other", name: "Other" } }),
+    ]);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ projectId: "demo", status: "awaiting_approval", total: 2, route: "/projects/demo/initiatives/waiting" });
+  });
+
+  it("ranks like the project pages and ignores approvals the policy already gave", () => {
+    const [line] = summarizeUnderwayDeliveries([
+      row({ slug: "failed", status: "failed", updatedAt: new Date("2026-12-05T10:00:00Z") }),
+      row({ slug: "authorized", status: "awaiting_approval", approvalState: "approved", updatedAt: new Date("2026-12-04T10:00:00Z") }),
+      row({ slug: "building", status: "executing" }),
+    ]);
+    expect(line).toMatchObject({ status: "executing", total: 3 });
+    expect(summarizeUnderwayDeliveries([row({ status: "awaiting_approval", approvalState: "approved" })])[0].status).toBe("approved");
+  });
+
+  it("derives where halted work stopped from its last run", () => {
+    const stoppedAt = (runs: ReturnType<typeof row>["runs"]) => summarizeUnderwayDeliveries([row({ status: "failed", runs })])[0].stoppedAt;
+    expect(stoppedAt([])).toBe("approval");
+    expect(stoppedAt([{ pullRequestNumber: null, _count: { validations: 0 } }])).toBe("execution");
+    expect(stoppedAt([{ pullRequestNumber: null, _count: { validations: 2 } }])).toBe("validation");
+    expect(stoppedAt([{ pullRequestNumber: 12, _count: { validations: 2 } }])).toBe("review");
+    expect(summarizeUnderwayDeliveries([row()])[0]).not.toHaveProperty("stoppedAt");
   });
 });

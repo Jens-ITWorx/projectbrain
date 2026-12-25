@@ -1,6 +1,7 @@
+import { deliveryWorkRank } from "@projectbrain/contracts";
 import type { AutoModeState } from "@/shared/api/autonomyApi";
 import type { WorkGraphSnapshot } from "@/shared/api/operatingSystemTypes";
-import type { FeatureDelivery, FeatureDeliverySpec } from "@/shared/lib/featureDeliveryModel";
+import type { FeatureDelivery } from "@/shared/lib/featureDeliveryModel";
 import { getAutoModeOperationalState } from "@/shared/lib/autoModePresentation";
 import { canonicalLifecycleCopy, canonicalLifecycleForAutonomy, type CanonicalLifecycle } from "@/shared/lib/canonicalLifecycle";
 import { summarizeHumanBlocker, summarizeTechnicalBlocker } from "@/shared/lib/operationalCopy";
@@ -85,34 +86,18 @@ export type ProjectWorkStateOptions = {
   completionStatus?: "incomplete" | "complete";
 };
 
-const deliveryStatusRank: Record<FeatureDeliverySpec["status"], number> = {
-  blocked: 35,
-  failed: 30,
-  awaiting_approval: 90,
-  executing: 80,
-  validating: 75,
-  pull_request_open: 85,
-  merged: 65,
-  approved: 60,
-  draft: 50,
-  verified: 0,
-  released: 0,
-  cancelled: 0,
-  superseded: 0,
-};
-
 const dateValue = (value: string | undefined) => {
   const parsed = value ? Date.parse(value) : Number.NaN;
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
 export const selectCurrentDelivery = (deliveries: FeatureDelivery[]) => deliveries
-  .filter((delivery) => deliveryStatusRank[delivery.spec.status] > 0)
+  .filter((delivery) => deliveryWorkRank[delivery.spec.status] > 0)
   .sort((left, right) => {
     const leftNeedsUser = left.spec.status === "awaiting_approval" && left.approvalState === "pending" ? 1 : 0;
     const rightNeedsUser = right.spec.status === "awaiting_approval" && right.approvalState === "pending" ? 1 : 0;
     if (leftNeedsUser !== rightNeedsUser) return rightNeedsUser - leftNeedsUser;
-    const rank = deliveryStatusRank[right.spec.status] - deliveryStatusRank[left.spec.status];
+    const rank = deliveryWorkRank[right.spec.status] - deliveryWorkRank[left.spec.status];
     if (rank) return rank;
     return dateValue(right.updatedAt || right.spec.updatedAt) - dateValue(left.updatedAt || left.spec.updatedAt);
   })[0];
@@ -256,7 +241,8 @@ export const resolveProjectWorkState = (
     };
   }
 
-  if (deliveryPresentation?.state === "blocked") {
+  // "Geblokkeerd" means that nothing recovers by itself: live execution and planned recovery outrank an old failure.
+  if (deliveryPresentation?.state === "blocked" && !autoWorking && !autoRetrying) {
     const detail = deliveryPresentation.description;
     return {
       ...common,
@@ -273,7 +259,8 @@ export const resolveProjectWorkState = (
     };
   }
 
-  if (deliveryPresentation?.state === "waiting_external") {
+  // Confirmed execution outranks a plan that only waits.
+  if (deliveryPresentation?.state === "waiting_external" && !autoWorking) {
     const detail = deliveryPresentation.description;
     const route = `/projects/${encodeURIComponent(projectId)}/initiatives/${encodeURIComponent(currentDelivery!.id)}`;
     return {
@@ -291,7 +278,7 @@ export const resolveProjectWorkState = (
     };
   }
 
-  if (deliveryPresentation?.state === "working") {
+  if (deliveryPresentation?.state === "working" && (deliveryPresentation.lifecycle === "running" || !autoWorking)) {
     const lifecycle = deliveryPresentation.lifecycle;
     const detail = deliveryPresentation.description;
     const route = `/projects/${encodeURIComponent(projectId)}/initiatives/${encodeURIComponent(currentDelivery!.id)}`;
@@ -342,7 +329,7 @@ export const resolveProjectWorkState = (
       detail,
       primaryLabel: "Voortgang bekijken",
       primaryRoute: route,
-      nextExpectedAction: autoState?.blocker?.retryAt ? `Nieuwe poging vanaf ${new Date(autoState.blocker.retryAt).toLocaleString("nl-BE")}.` : "ProjectBrain probeert de opdracht opnieuw zodra de cooldown voorbij is.",
+      nextExpectedAction: autoState?.blocker?.retryAt ? `Nieuwe poging vanaf ${new Date(autoState.blocker.retryAt).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : "ProjectBrain probeert de opdracht opnieuw zodra de cooldown voorbij is.",
       diagnosis: diagnosis("retry_cooldown", "Automatisch herstel is gepland", detail, "warning", "Voortgang bekijken", route),
       userActionRequired: false,
     };
@@ -415,12 +402,12 @@ export const resolveProjectWorkState = (
       kind: "queued",
       lifecycle: "ready",
       label: isPaused ? "Gepauzeerd" : "In wachtrij",
-      headline: isPaused ? `${autoOpenItems} opgeslagen werkitem(s) wachten tot Auto wordt ingeschakeld.` : `${autoOpenItems} werkitem(s) staan klaar voor uitvoering.`,
+      headline: isPaused ? `${autoOpenItems} ${autoOpenItems === 1 ? "werkitem wacht" : "werkitems wachten"} tot je Auto aanzet.` : `${autoOpenItems} ${autoOpenItems === 1 ? "werkitem staat" : "werkitems staan"} klaar voor uitvoering.`,
       detail: queueDetail,
       primaryLabel: "Wachtrij openen",
       primaryRoute: route,
       progress: progressFor(autoState, currentDelivery),
-      nextExpectedAction: isPaused ? "Schakel Auto Mode in om de wachtrij claimbaar te maken." : "De volgende uitvoerder-run claimt het eerstvolgende veilige werkitem.",
+      nextExpectedAction: isPaused ? "Zet Auto Mode aan om de wachtrij te starten." : "De volgende uitvoerder pakt het eerstvolgende veilige werkitem op.",
       diagnosis: diagnosis(kind, diagnosisTitle, queueDetail, isPaused || hasBlockedItem ? "warning" : "info", "Wachtrij openen", route),
       userActionRequired: false,
     };

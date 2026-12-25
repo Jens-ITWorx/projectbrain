@@ -9,6 +9,7 @@ import { evaluateRunnerClaimHealth } from "../services/runnerClaimHealth.js";
 import { createAppOpsRunnerStatisticsLoader, createGiteaRunnerStatisticsFallback } from "../services/runnerStatistics.js";
 import { errorEnvelope, successEnvelope } from "../utils/envelope.js";
 import { apiPaths } from "@projectbrain/contracts";
+import { analysisWorkerHeartbeatIsFresh } from "../services/analysisWorkerWake.js";
 
 type ActivityItem = {
   id: string;
@@ -122,7 +123,7 @@ export const registerActivityRoutes = async (app: FastifyInstance, options: { en
         ...(appOpsStatistics.warning ? { appOpsWarning: appOpsStatistics.warning } : {}),
         giteaFallback: giteaStatisticsFallback,
       },
-      worker: worker ? { status: Date.now() - worker.lastSeenAt.getTime() < 30_000 ? (worker.activeJobId ? "working" : worker.status) : "stale", activeJobId: worker.activeJobId ?? undefined, detail: worker.detail ?? undefined, lastSeenAt: worker.lastSeenAt.toISOString() } : undefined,
+      worker: worker ? { status: analysisWorkerHeartbeatIsFresh(worker.lastSeenAt) ? (worker.activeJobId ? "working" : worker.status) : "stale", activeJobId: worker.activeJobId ?? undefined, detail: worker.detail ?? undefined, lastSeenAt: worker.lastSeenAt.toISOString() } : undefined,
       autonomy,
       pollAfterMs: snapshot.counts.running || snapshot.counts.runnable || snapshot.counts.dependencyBlocked || autonomy.counts.activeProjects || autonomy.counts.claimableProjects ? 8_000 : 30_000,
     }, getRequestId(request));
@@ -174,7 +175,7 @@ export const registerActivityRoutes = async (app: FastifyInstance, options: { en
       createdAt: activityTime(job),
     }));
     const items = newestFirst([...durableItems, ...runnerItems]).slice(0, 150);
-    const workerFresh = worker ? Date.now() - worker.lastSeenAt.getTime() < 30_000 : false;
+    const workerFresh = analysisWorkerHeartbeatIsFresh(worker?.lastSeenAt);
     const workerSnapshot = worker ? {
       status: workerFresh ? (worker.activeJobId ? "working" : worker.status) : "stale",
       instanceId: worker.instanceId,

@@ -46,7 +46,7 @@ export type ReviewActionClarity = {
 
 const decisionStatusLabel: Record<ReviewDecisionReceiptAction, string> = {
   Accept: "Accepted",
-  Edit: "Edited, still review-gated",
+  Edit: "Bewerkt, nog steeds beoordelingsgebonden",
   Reject: "Rejected",
   Merge: "Merged",
   Convert: "Converted",
@@ -56,31 +56,31 @@ const actionCreatesTruth = (action: ReviewDecisionReceiptAction) =>
   action === "Accept" || action === "Merge" || action === "Convert";
 
 const areaForReviewType = (item: ReviewQueueItem) => {
-  if (item.type.includes("feature") || item.type === "initiative") return "Feature Map";
+  if (item.type.includes("feature") || item.type === "initiative") return "Functiekaart";
   if (item.type.includes("bug")) return "Bugs";
   if (item.type.includes("task")) return "Tasks";
   if (item.type.includes("decision")) return "Decisions";
-  if (item.type.includes("memory")) return "Memory Rules";
+  if (item.type.includes("memory")) return "Geheugenregels";
   if (item.type.includes("documentation")) return "Documentation";
   if (item.type.includes("architecture")) return "Architecture";
   if (item.type.includes("risk")) return "Risks";
-  if (item.type.includes("question")) return "Open Questions";
+  if (item.type.includes("question")) return "Open vragen";
   if (item.type.includes("assumption")) return "Assumptions";
-  return "Project Knowledge";
+  return "Projectkennis";
 };
 
 const confidenceLabelFor = (item: ReviewQueueItem) => {
-  if (item.confidence >= 85 && item.evidenceStrength === "verified") return "High confidence, verified evidence";
-  if (item.confidence >= 75 && (item.evidenceStrength === "strong" || item.evidenceStrength === "verified")) return "Strong confidence";
-  if (item.confidence >= 60) return "Medium confidence";
-  return "Needs stronger evidence";
+  if (item.confidence >= 85 && item.evidenceStrength === "verified") return "Hoge zekerheid, gecontroleerd bewijs";
+  if (item.confidence >= 75 && (item.evidenceStrength === "strong" || item.evidenceStrength === "verified")) return "Sterke zekerheid";
+  if (item.confidence >= 60) return "Gemiddelde zekerheid";
+  return "Sterker bewijs nodig";
 };
 
 const riskNoteFor = (action: ReviewDecisionReceiptAction, item: ReviewQueueItem) => {
-  if (action === "Reject") return "Rejected items stay out of accepted truth and should not drive implementation.";
-  if (action === "Edit") return "Edited items still need review discipline before being treated as durable project truth.";
-  if (item.verificationState !== "verified") return "Decision recorded, but verification evidence should still be checked before release reliance.";
-  return "Decision has enough verification context for the next operator to continue with a clear audit trail.";
+  if (action === "Reject") return "Afgewezen items blijven buiten de vastgestelde projectkennis en mogen de implementatie niet sturen.";
+  if (action === "Edit") return "Bewerkte items hebben nog beoordelingsdiscipline nodig voordat ze als duurzame projectkennis gelden.";
+  if (item.verificationState !== "verified") return "Beslissing vastgelegd, maar controleer het verificatiebewijs nog voordat je op de release vertrouwt.";
+  return "De beslissing heeft genoeg verificatiecontext voor de volgende operator om met een duidelijk auditspoor door te gaan.";
 };
 
 const unique = (items: string[]) => Array.from(new Set(items.filter(Boolean)));
@@ -104,24 +104,24 @@ export const buildReviewActionClarity = ({
   const affectedArea = areaForReviewType(item);
   const persistence =
     mode === "real-backend"
-      ? "Sends the decision to the Fastify backend, reloads live review data, and saves a local receipt for operator recovery."
-      : "Updates browser-local project/runtime memory and saves a local receipt for operator recovery.";
+      ? "Stuurt de beslissing naar de Fastify-backend, laadt de live beoordelingsgegevens opnieuw en bewaart een lokaal ontvangstbewijs voor herstel door de operator."
+      : "Werkt het browserlokale project- en runtimegeheugen bij en bewaart een lokaal ontvangstbewijs voor herstel door de operator.";
   const historyImpact = guidedSession
-    ? "The receipt is saved to Project History and the linked guided evidence closure/routing is updated."
-    : "The receipt is saved to Project History as a Decision receipt record.";
+    ? "Het ontvangstbewijs wordt opgeslagen in de projectgeschiedenis en de gekoppelde afsluiting en routering van het begeleide bewijs wordt bijgewerkt."
+    : "Het ontvangstbewijs wordt opgeslagen in de projectgeschiedenis als beslissingsbewijs.";
   const verificationWarning =
     item.verificationState === "verified"
-      ? "Verification is marked as verified."
-      : `Verification is ${item.verificationState}; check evidence before treating this as release proof.`;
+      ? "Verificatie is gemarkeerd als geverifieerd."
+      : `Verificatie is ${item.verificationState}; controleer het bewijs voordat je dit als releasebewijs behandelt.`;
 
   if (action === "Accept") {
     return {
       action,
-      label: "Accept",
-      outcome: `Approves this item and lets it become project truth for ${affectedArea}.`,
+      label: "Accepteren",
+      outcome: `Keurt dit item goed en laat het vastgestelde projectkennis worden voor ${affectedArea}.`,
       persistence,
-      truthImpact: `May create accepted truth and downstream project updates for ${affectedArea}.`,
-      receiptImpact: "Creates a receipt that records approval, evidence strength, verification state and next safe action.",
+      truthImpact: `Kan vastgestelde projectkennis en vervolgupdates van het project aanmaken voor ${affectedArea}.`,
+      receiptImpact: "Maakt een ontvangstbewijs met goedkeuring, bewijssterkte, verificatiestatus en de volgende veilige actie.",
       historyImpact,
       riskLevel: item.verificationState === "verified" ? "low" : "medium",
       warning: verificationWarning,
@@ -131,58 +131,58 @@ export const buildReviewActionClarity = ({
   if (action === "Edit") {
     return {
       action,
-      label: "Edit",
-      outcome: "Keeps the suggestion review-gated while preserving the edited reviewer draft.",
+      label: "Bewerken",
+      outcome: "Houdt de suggestie beoordelingsgebonden en bewaart het bewerkte concept van de beoordelaar.",
       persistence,
-      truthImpact: "Does not create accepted truth yet; review discipline is still required before implementation relies on it.",
-      receiptImpact: "Creates a receipt that explains the edit and keeps the item out of durable truth.",
+      truthImpact: "Maakt nog geen vastgestelde projectkennis; beoordelingsdiscipline blijft nodig voordat implementatie erop vertrouwt.",
+      receiptImpact: "Maakt een ontvangstbewijs dat de bewerking uitlegt en het item buiten duurzame projectkennis houdt.",
       historyImpact,
       riskLevel: "medium",
-      warning: "Use this when the direction is useful but the current wording is not safe enough to accept.",
-      requiresInput: "Edit draft",
+      warning: "Gebruik dit wanneer de richting nuttig is maar de huidige formulering niet veilig genoeg is om goed te keuren.",
+      requiresInput: "Concept bewerken",
     };
   }
 
   if (action === "Reject") {
     return {
       action,
-      label: "Reject",
-      outcome: "Excludes this item from accepted project truth.",
+      label: "Afwijzen",
+      outcome: "Sluit dit item uit van vastgestelde projectkennis.",
       persistence,
-      truthImpact: "No accepted truth or project update should be created from this item.",
-      receiptImpact: "Creates an audit receipt showing why the item should not drive implementation.",
+      truthImpact: "Uit dit item mag geen vastgestelde projectkennis of projectupdate ontstaan.",
+      receiptImpact: "Maakt een auditbewijs dat laat zien waarom het item de implementatie niet mag sturen.",
       historyImpact,
       riskLevel: "low",
-      warning: "Rejected items remain useful as audit context, but should not become implementation scope.",
+      warning: "Afgewezen items blijven nuttig als auditcontext, maar mogen geen implementatiescope worden.",
     };
   }
 
   if (action === "Merge") {
     return {
       action,
-      label: "Merge",
-      outcome: "Approves the useful part and merges it into existing project knowledge.",
+      label: "Samenvoegen",
+      outcome: "Keurt het nuttige deel goed en voegt het samen met bestaande projectkennis.",
       persistence,
-      truthImpact: `Can update existing ${affectedArea} context instead of creating a separate new item.`,
-      receiptImpact: "Creates a receipt with the merge target and evidence trail.",
+      truthImpact: `Kan bestaande ${affectedArea} context bijwerken in plaats van een apart nieuw item te maken.`,
+      receiptImpact: "Maakt een ontvangstbewijs met het samenvoegdoel en het bewijsspoor.",
       historyImpact,
       riskLevel: item.verificationState === "verified" ? "low" : "medium",
-      warning: "Confirm the merge target is the right existing project object before pressing Merge.",
-      requiresInput: "Merge target",
+      warning: "Bevestig dat het samenvoegdoel het juiste bestaande projectobject is voordat je op Samenvoegen drukt.",
+      requiresInput: "Samenvoegdoel",
     };
   }
 
   return {
     action,
-    label: "Convert",
-    outcome: "Turns the reviewed suggestion into a concrete project artifact.",
+    label: "Omzetten",
+    outcome: "Zet de beoordeelde suggestie om in een concreet projectartefact.",
     persistence,
-    truthImpact: `Can convert this item into an executable artifact for ${affectedArea}.`,
-    receiptImpact: "Creates a receipt with the conversion target and next safe action.",
+    truthImpact: `Kan dit item omzetten in een uitvoerbaar artefact voor ${affectedArea}.`,
+    receiptImpact: "Maakt een ontvangstbewijs met het omzetdoel en de volgende veilige actie.",
     historyImpact,
     riskLevel: item.verificationState === "verified" ? "low" : "medium",
-    warning: "Use Convert only when the target artifact type matches the work the next operator should execute.",
-    requiresInput: "Convert target",
+    warning: "Gebruik Omzetten alleen wanneer het type doelartefact past bij het werk dat de volgende operator moet uitvoeren.",
+    requiresInput: "Omzetdoel",
   };
 };
 
@@ -206,48 +206,48 @@ export const buildReviewDecisionReceipt = ({
   const detail = decisionDetail?.trim();
   const localOrBackend =
     mode === "real-backend"
-      ? "Persisted through the Fastify backend."
-      : "Recorded in the browser-local runtime/project memory.";
+      ? "Opgeslagen via de Fastify-backend."
+      : "Vastgelegd in het browserlokale runtime- en projectgeheugen.";
 
   const stateDelta = [
-    `Review Queue status: ${statusLabel}.`,
+    `Status in Beoordelingen: ${statusLabel}.`,
     localOrBackend,
     actionCreatesTruth(action)
-      ? `Can update accepted truth for ${affectedArea}.`
+      ? `Kan vastgestelde projectkennis bijwerken voor ${affectedArea}.`
       : action === "Reject"
-        ? "No accepted truth or project update should be created from this item."
-        : "No accepted truth created yet; the item remains review-gated.",
-    materializedTruthId ? `Accepted truth created: ${materializedTruthId}.` : "",
-    projectUpdateId ? `Project update prepared: ${projectUpdateId}.` : "",
-    appliedProjectUpdateId ? `Project update applied: ${appliedProjectUpdateId}.` : "",
-    initiativeFeatureId ? `Feature Map updated from initiative sync: ${initiativeFeatureId}.` : "",
+        ? "Uit dit item mag geen vastgestelde projectkennis of projectupdate ontstaan."
+        : "Nog geen vastgestelde projectkennis gemaakt; het item blijft beoordelingsgebonden.",
+    materializedTruthId ? `Vastgestelde projectkennis gemaakt: ${materializedTruthId}.` : "",
+    projectUpdateId ? `Projectupdate voorbereid: ${projectUpdateId}.` : "",
+    appliedProjectUpdateId ? `Projectupdate toegepast: ${appliedProjectUpdateId}.` : "",
+    initiativeFeatureId ? `Functiekaart bijgewerkt via synchronisatie van de opdracht: ${initiativeFeatureId}.` : "",
     guidedSession
-      ? `Linked guided evidence closure updated from Review Queue: ${guidedSession.title}.`
+      ? `Gekoppelde afsluiting van begeleid bewijs bijgewerkt vanuit Beoordelingen: ${guidedSession.title}.`
       : "",
   ];
 
   const proofTrail = [
-    `Review Queue item: ${item.id}.`,
-    `Source: ${item.source}.`,
-    `Evidence strength: ${item.evidenceStrength}; verification: ${item.verificationState}.`,
-    detail ? `Reviewer detail: ${detail}.` : "",
-    guidedSession ? `Guided evidence record: ${guidedSession.id}.` : "",
+    `Item in Beoordelingen: ${item.id}.`,
+    `Bron: ${item.source}.`,
+    `Bewijssterkte: ${item.evidenceStrength}; verificatie: ${item.verificationState}.`,
+    detail ? `Detail van de beoordelaar: ${detail}.` : "",
+    guidedSession ? `Record van begeleid bewijs: ${guidedSession.id}.` : "",
     ...backendMessages.filter(Boolean).map((message) => `Backend: ${message}`),
   ];
 
   const nextStep = actionCreatesTruth(action)
-    ? "Continue from the updated project state: review accepted truth, then shape the next Build Loop or Repo Builder action."
+    ? "Ga verder vanuit de bijgewerkte projecttoestand: beoordeel vastgestelde projectkennis en bepaal dan de volgende actie in de Uitvoeringscyclus of Repositorybouwer."
     : action === "Reject"
-      ? "Return to the queue or history and pick the next item that can safely become project truth."
-      : "Finish the edit, re-review the item, then accept, merge or convert only when the evidence is good enough.";
+      ? "Ga terug naar de wachtrij of geschiedenis en kies het volgende item dat veilig vastgestelde projectkennis kan worden."
+      : "Rond de bewerking af, beoordeel het item opnieuw en keur het pas goed, voeg het samen of zet het om als het bewijs goed genoeg is.";
 
   const routes: ReviewDecisionReceiptRoute[] = [
     { label: "Review Queue", route: `/projects/${projectId}/review-queue?reviewItemId=${encodeURIComponent(item.id)}`, intent: "continue" },
-    { label: "Workspace", route: `/projects/${projectId}/workspace`, intent: "continue" },
-    { label: "Build Loop", route: `/projects/${projectId}/build-loop`, intent: "execute" },
-    { label: "Project History", route: reviewDecisionReceiptHistoryLink(projectId, receiptId), intent: "audit" },
-    ...(guidedSession ? [{ label: "Guided evidence", route: guidedSessionHistoryLink(projectId, guidedSession.id), intent: "audit" as const }] : []),
-    ...(initiativeFeatureId ? [{ label: "Feature Map", route: `/projects/${projectId}/features`, intent: "shape" as const }] : []),
+    { label: "Werkruimte", route: `/projects/${projectId}/workspace`, intent: "continue" },
+    { label: "Uitvoeringscyclus", route: `/projects/${projectId}/build-loop`, intent: "execute" },
+    { label: "Projectgeschiedenis", route: reviewDecisionReceiptHistoryLink(projectId, receiptId), intent: "audit" },
+    ...(guidedSession ? [{ label: "Begeleid bewijs", route: guidedSessionHistoryLink(projectId, guidedSession.id), intent: "audit" as const }] : []),
+    ...(initiativeFeatureId ? [{ label: "Functiekaart", route: `/projects/${projectId}/features`, intent: "shape" as const }] : []),
   ];
 
   return {
@@ -260,7 +260,7 @@ export const buildReviewDecisionReceipt = ({
     reviewTitle: item.title,
     statusLabel,
     summary: `${statusLabel}: ${item.title}`,
-    affectedAreas: unique([affectedArea, guidedSession ? "Project History" : "", initiativeFeatureId ? "Feature Map" : ""]),
+    affectedAreas: unique([affectedArea, guidedSession ? "Projectgeschiedenis" : "", initiativeFeatureId ? "Functiekaart" : ""]),
     stateDelta: unique(stateDelta),
     proofTrail: unique(proofTrail),
     nextStep,
@@ -274,8 +274,8 @@ export const formatReviewDecisionReceiptMarkdown = (receipt: ReviewDecisionRecei
   `# Review Decision Receipt`,
   ``,
   `Decision: ${receipt.statusLabel}`,
-  `Review item: ${receipt.reviewTitle}`,
-  `Review item ID: ${receipt.reviewItemId}`,
+  `Beoordelingsitem: ${receipt.reviewTitle}`,
+  `Beoordelingsitem-ID: ${receipt.reviewItemId}`,
   `Mode: ${receipt.mode}`,
   `Created: ${receipt.createdAt}`,
   ``,

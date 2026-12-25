@@ -31,25 +31,25 @@ const RuntimeStateManager = ({ projectId, compact = false }: RuntimeStateManager
   const [lastAction, setLastAction] = useState<string | undefined>();
 
   const counts = useMemo(() => [
-    { label: "Captures", value: runtime.captureItems.length },
-    { label: "Reviews", value: runtime.reviewItems.length },
-    { label: "AI runs", value: runtime.aiActionRuns.length },
-    { label: "Accepted truth", value: runtime.truthItems.length },
-    { label: "Project updates", value: runtime.projectUpdates.length },
-    { label: "Handoffs", value: runtime.handoffBundles.length },
-    { label: "Open todos", value: runtime.todoItems.filter((item) => item.status !== "done").length },
-    { label: "Log entries", value: runtime.operatingLog.length },
+    { label: "Vastleggingen", value: runtime.captureItems.length },
+    { label: "Beoordelingen", value: runtime.reviewItems.length },
+    { label: "AI-uitvoeringen", value: runtime.aiActionRuns.length },
+    { label: "Vastgestelde projectkennis", value: runtime.truthItems.length },
+    { label: "Projectupdates", value: runtime.projectUpdates.length },
+    { label: "Overdrachten", value: runtime.handoffBundles.length },
+    { label: "Open taken", value: runtime.todoItems.filter((item) => item.status !== "done").length },
+    { label: "Logboekitems", value: runtime.operatingLog.length },
   ], [runtime.aiActionRuns.length, runtime.captureItems.length, runtime.handoffBundles.length, runtime.operatingLog.length, runtime.projectUpdates.length, runtime.reviewItems.length, runtime.todoItems, runtime.truthItems.length]);
 
   const exportRuntime = async () => {
     const exported = runtime.exportRuntime();
     setPayload(exported);
-    setLastAction("Exported local runtime JSON");
+    setLastAction("Lokale runtime-JSON geëxporteerd");
     try {
       await navigator.clipboard?.writeText(exported);
-      showSuccess("Local runtime JSON exported and copied");
+      showSuccess("Lokale runtime-JSON geëxporteerd en gekopieerd");
     } catch {
-      showSuccess("Local runtime JSON exported below");
+      showSuccess("Lokale runtime-JSON hieronder geëxporteerd");
     }
   };
 
@@ -57,12 +57,12 @@ const RuntimeStateManager = ({ projectId, compact = false }: RuntimeStateManager
   const exportMarkdown = async () => {
     const exported = runtime.exportRuntimeMarkdown();
     setPayload(exported);
-    setLastAction("Exported local runtime Markdown summary");
+    setLastAction("Samenvatting van lokale runtime als markdown geëxporteerd");
     try {
       await navigator.clipboard?.writeText(exported);
-      showSuccess("Local runtime Markdown summary copied");
+      showSuccess("Samenvatting van lokale runtime als markdown gekopieerd");
     } catch {
-      showSuccess("Local runtime Markdown summary exported below");
+      showSuccess("Samenvatting van lokale runtime als markdown hieronder geëxporteerd");
     }
   };
 
@@ -76,8 +76,8 @@ const RuntimeStateManager = ({ projectId, compact = false }: RuntimeStateManager
   const resetRuntime = () => {
     runtime.resetRuntime();
     setPayload("");
-    setLastAction("Local runtime reset to seeded project state");
-    showSuccess("Local runtime reset");
+    setLastAction("Lokale runtime teruggezet naar de beginstatus van het project");
+    showSuccess("Lokale runtime teruggezet");
   };
 
   return (
@@ -85,20 +85,20 @@ const RuntimeStateManager = ({ projectId, compact = false }: RuntimeStateManager
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle>Local Runtime State</CardTitle>
+            <CardTitle>Lokale runtime-status</CardTitle>
             <CardDescription>
               {compact
-                ? "Export or reset the shared local Capture -> Review -> AI Ops runtime without touching the backend."
-                : "Export, import or reset the shared local Capture -> Review -> AI Ops runtime without touching the backend."}
+                ? "Exporteer of reset de gedeelde lokale stroom Vastleggen → Beoordelingen → AI-operaties zonder de backend aan te raken."
+                : "Exporteer, importeer of reset de gedeelde lokale stroom Vastleggen → Beoordelingen → AI-operaties zonder de backend aan te raken."}
             </CardDescription>
           </div>
-          <Badge variant="outline">localStorage · project-scoped</Badge>
+          <Badge variant="outline">localStorage · per project</Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
           {counts.map((item) => (
-            <div key={item.label} className="rounded-md border p-3 text-sm">
+            <div key={item.label} className="pb-tile p-3 text-sm">
               <p className="text-xs text-muted-foreground">{item.label}</p>
               <p className="text-2xl font-semibold">{item.value}</p>
             </div>
@@ -109,7 +109,7 @@ const RuntimeStateManager = ({ projectId, compact = false }: RuntimeStateManager
           <Textarea
             value={payload}
             onChange={(event) => setPayload(event.target.value)}
-            placeholder="Paste exported ProjectBrain runtime JSON here, export JSON, or generate a Markdown summary."
+            placeholder="Plak hier geëxporteerde ProjectBrain-runtime-JSON, exporteer JSON of maak een markdownsamenvatting."
             className="min-h-32 font-mono text-xs"
           />
         ) : null}
@@ -117,36 +117,36 @@ const RuntimeStateManager = ({ projectId, compact = false }: RuntimeStateManager
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={exportRuntime}>
             <Download size={14} className="mr-2" />
-            Export JSON
+            JSON exporteren
           </Button>
           <Button size="sm" variant="outline" onClick={exportMarkdown}>
             <FileText size={14} className="mr-2" />
-            Export Markdown
+            Markdown exporteren
           </Button>
           {!compact ? (
             <Button size="sm" variant="outline" onClick={importRuntime} disabled={!payload.trim()}>
               <Upload size={14} className="mr-2" />
-              Import JSON
+              JSON importeren
             </Button>
           ) : null}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button size="sm" variant="outline">
                 <RotateCcw size={14} className="mr-2" />
-                Reset local runtime
+                Lokale runtime resetten
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Reset local runtime state?</AlertDialogTitle>
+                <AlertDialogTitle>Lokale runtime-status resetten?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This restores the project-scoped local runtime to its seeded state. Export JSON first if you want to keep current captures, reviews, handoffs or operating log entries.
+                  Hiermee zet je de lokale runtime van het project terug naar de beginstatus. Exporteer eerst JSON als je de huidige vastleggingen, beoordelingen, overdrachten of logboekitems wilt bewaren.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Keep current state</AlertDialogCancel>
+                <AlertDialogCancel>Huidige status behouden</AlertDialogCancel>
                 <AlertDialogAction onClick={resetRuntime}>
-                  Reset local runtime
+                  Lokale runtime resetten
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -154,13 +154,13 @@ const RuntimeStateManager = ({ projectId, compact = false }: RuntimeStateManager
         </div>
 
         {compact && payload ? (
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">Export preview</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Voorbeeld van export</p>
             <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">{payload}</pre>
           </div>
         ) : null}
 
-        {lastAction ? <p className="text-sm text-muted-foreground">Last action: {lastAction}</p> : null}
+        {lastAction ? <p className="text-sm text-muted-foreground">Laatste actie: {lastAction}</p> : null}
       </CardContent>
     </Card>
   );

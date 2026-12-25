@@ -15,10 +15,10 @@ export const isRealProjectDataMode = projectBrainClientMode === "real";
 const toProjectArray = (value: unknown): Project[] => asArray(value as Project[]);
 
 const emptyProjectDNA = (updatedAt: string): Project["dna"] => ({
-  vision: "Project direction is not configured yet.",
+  vision: "De projectrichting is nog niet vastgelegd.",
   goals: [],
   nonGoals: [],
-  targetAudience: "Not specified",
+  targetAudience: "Niet vastgelegd",
   principles: [],
   successMetrics: [],
   maturityStage: "Definition",
@@ -29,7 +29,7 @@ const emptyProjectDNA = (updatedAt: string): Project["dna"] => ({
 export const emptyWorkspaceState = (projectId: string, activeContextPackId?: string): WorkspaceState => ({
   projectId,
   activeContextPackId,
-  primaryObjective: "No workspace plan configured.",
+  primaryObjective: "Nog geen werkplan vastgelegd.",
   focusAreas: [],
   openTasksCount: 0,
   openBugCount: 0,

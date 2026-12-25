@@ -77,7 +77,7 @@ const ProjectFlowMap = ({ deliveryStatus, hasIdea, isLocalMode, onFocusIdea, onN
     },
     {
       id: "review",
-      label: "Review",
+      label: "Beoordeling",
       detail: "Maak bewijs pas na goedkeuring waar.",
       icon: CheckCheck,
       action: () => onNavigate(`/projects/${projectId}/review-queue`),

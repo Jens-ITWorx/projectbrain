@@ -3,6 +3,7 @@ import type { AppEnv } from "../config/env.js";
 import { prisma } from "../db/prisma.js";
 import { reclaimExpiredWork, getProjectWorkGraph } from "./workGraph.js";
 import { getGiteaClient } from "../integrations/gitea/service.js";
+import { inProcessAnalysisWorkerIsAlive } from "./analysisWorkerWake.js";
 
 export type HealthDimension = "process" | "transport" | "authentication" | "authorization" | "api" | "functional_read" | "write_readiness";
 export type InterpretedHealth = "healthy" | "degraded" | "unavailable";
@@ -123,7 +124,7 @@ export const runDiagnostics = async (env: AppEnv, options: { projectId?: string;
       prisma.analysisWorkerHeartbeat.findUnique({ where: { id: "primary" } }),
       prisma.autonomyExecutorHeartbeat.findFirst({ orderBy: { lastSeenAt: "desc" } }),
     ]);
-    workerFresh = Boolean(worker && worker.lastSeenAt.getTime() > Date.now() - env.PROJECTBRAIN_ANALYSIS_STALE_SECONDS * 1_000);
+    workerFresh = inProcessAnalysisWorkerIsAlive() || Boolean(worker && worker.lastSeenAt.getTime() > Date.now() - env.PROJECTBRAIN_ANALYSIS_STALE_SECONDS * 1_000);
     executorFresh = Boolean(executor && executor.lastSeenAt.getTime() > Date.now() - env.PROJECTBRAIN_AUTONOMY_EXECUTOR_STALE_SECONDS * 1_000);
     checks.push(check("workers", "Workers and scheduler", workerFresh || executorFresh ? "pass" : "warn", workerFresh || executorFresh ? "At least one orchestration worker is reporting fresh progress." : "Worker heartbeats are missing or stale; durable work remains recoverable.", undefined, { analysisWorker: worker?.status ?? "missing", executor: executor?.status ?? "missing" }, "reclaim_stale_work"));
   } catch (error) {

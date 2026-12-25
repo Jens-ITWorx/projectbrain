@@ -193,7 +193,7 @@ const ReleaseCenter = () => {
     const record: ReleaseArchiveRecord = {
       id: `release-archive-${project.id}-${timestampSlug}`,
       projectId,
-      title: `${project.name} release archive snapshot`,
+      title: `${project.name} momentopname van releasearchief`,
       summary: `${releaseRcGoNoGo.label}. ${releaseRcGoNoGo.summary}`,
       filename: releaseNoteArchive.filename,
       markdown: releaseNoteArchive.markdown,
@@ -207,10 +207,10 @@ const ReleaseCenter = () => {
       evidenceRecordIds: releaseEvidenceRecords.map((item) => item.id),
       buildMetadata: projectBrainBuildMetadataValues.map((item) => ({ ...item })),
       tagChecklistFilename: releaseTagChecklist.filename,
-      notes: "Saved from Release Center cockpit.",
+      notes: "Bewaard vanuit het cockpit van het Releasecentrum.",
     };
     const saved = saveReleaseArchiveRecord(projectId, record);
-    if (saved) showSuccess("Release archive snapshot saved");
+    if (saved) showSuccess("Archiefmomentopname van release bewaard");
   };
 
   const saveReadinessExportProof = () => {
@@ -225,7 +225,7 @@ const ReleaseCenter = () => {
     const record: ReleaseArchiveRecord = {
       id: `release-readiness-${project.id}-${timestampSlug}`,
       projectId,
-      title: `${project.name} readiness summary proof`,
+      title: `${project.name} bewijs van gereedheidssamenvatting`,
       summary: releaseReadinessExport.summary,
       filename: releaseReadinessExport.filename,
       markdown: releaseReadinessExport.markdown,
@@ -239,10 +239,10 @@ const ReleaseCenter = () => {
       evidenceRecordIds: releaseEvidenceRecords.map((item) => item.id),
       buildMetadata: projectBrainBuildMetadataValues.map((item) => ({ ...item })),
       tagChecklistFilename: releaseTagChecklist.filename,
-      notes: "Saved from Release Center readiness export as operator proof.",
+      notes: "Bewaard vanuit de gereedheidsexport van het Releasecentrum als bewijs van de operator.",
     };
     const saved = saveReleaseArchiveRecord(projectId, record);
-    if (saved) showSuccess("Release readiness proof saved");
+    if (saved) showSuccess("Gereedheidsbewijs van release bewaard");
   };
 
   const copyText = async (text: string, label: string) => {
@@ -255,11 +255,11 @@ const ReleaseCenter = () => {
       return [
         `# ${project.name} Readiness Proof Comparison`,
         "",
-        "No saved readiness proof exists yet.",
+        "Er is nog geen gereedheidsbewijs bewaard.",
         "",
-        `Current decision: ${releaseRcGoNoGo.label}`,
-        `Current quality: ${releaseQualityScore.score}/${releaseQualityScore.maxScore} (${releaseQualityScore.percentage}%)`,
-        `Current evidence records: ${releaseEvidenceRecords.length}`,
+        `Huidige beslissing: ${releaseRcGoNoGo.label}`,
+        `Huidige kwaliteit: ${releaseQualityScore.score}/${releaseQualityScore.maxScore} (${releaseQualityScore.percentage}%)`,
+        `Huidige bewijsrecords: ${releaseEvidenceRecords.length}`,
       ].join("\n");
     }
 
@@ -273,7 +273,7 @@ const ReleaseCenter = () => {
       "## Saved State",
       "",
       `- Decision: ${latestReadinessProof.verdictLabel}`,
-      `- Quality: ${latestReadinessProofFreshness.storedQualityScore != null && latestReadinessProofFreshness.storedQualityMaxScore != null ? `${latestReadinessProofFreshness.storedQualityScore}/${latestReadinessProofFreshness.storedQualityMaxScore}` : "Needs review"}`,
+      `- Quality: ${latestReadinessProofFreshness.storedQualityScore != null && latestReadinessProofFreshness.storedQualityMaxScore != null ? `${latestReadinessProofFreshness.storedQualityScore}/${latestReadinessProofFreshness.storedQualityMaxScore}` : "Beoordeling nodig"}`,
       `- Evidence records: ${latestReadinessProof.evidenceRecordIds.length}`,
       "",
       "## Current State",
@@ -295,9 +295,9 @@ const ReleaseCenter = () => {
   const buildProofActionQueue = () => [
     `# ${project.name} Release Proof Action Queue`,
     "",
-    `RC decision: ${releaseRcGoNoGo.label}`,
-    `Release quality: ${releaseQualityScore.score}/${releaseQualityScore.maxScore} (${releaseQualityScore.percentage}%)`,
-    `Open proof actions: ${attentionGuidanceItems.length}`,
+    `RC-beslissing: ${releaseRcGoNoGo.label}`,
+    `Releasekwaliteit: ${releaseQualityScore.score}/${releaseQualityScore.maxScore} (${releaseQualityScore.percentage}%)`,
+    `Open bewijsacties: ${attentionGuidanceItems.length}`,
     "",
     "## Ordered Actions",
     "",
@@ -316,7 +316,7 @@ const ReleaseCenter = () => {
   const releaseFlowItems = [
     {
       id: "flow-next-action",
-      label: "1. Act on the next item",
+      label: "1. Pak het volgende item aan",
       summary: releaseOperatorChecklist.nextItem.summary,
       badge: releaseOperatorChecklist.nextItem.status,
       route: releaseOperatorChecklist.nextItem.route,
@@ -324,29 +324,29 @@ const ReleaseCenter = () => {
     },
     {
       id: "flow-verdict",
-      label: "2. Confirm verdict",
+      label: "2. Bevestig het oordeel",
       summary: releaseRcGoNoGo.summary,
       badge: releaseRcGoNoGo.label,
       route: "#final-rc-decision",
-      action: "Review verdict",
+      action: "Oordeel beoordelen",
     },
     {
       id: "flow-proof",
-      label: "3. Close proof gaps",
+      label: "3. Dicht de bewijslacunes",
       summary: attentionGuidanceItems.length
-        ? `${attentionGuidanceItems.length} proof action${attentionGuidanceItems.length === 1 ? "" : "s"} still need attention.`
-        : "All proof guidance items are clear.",
+        ? `${attentionGuidanceItems.length} bewijsactie${attentionGuidanceItems.length === 1 ? "" : "s"} vragen nog aandacht.`
+        : "Alle bewijsaanwijzingen zijn in orde.",
       badge: attentionGuidanceItems.length ? "action" : "clear",
       route: "#proof-action-queue",
-      action: "Open proof queue",
+      action: "Bewijswachtrij openen",
     },
     {
       id: "flow-archive",
-      label: "4. Preserve release state",
-      summary: latestReadinessProofFreshness?.summary ?? "Save readiness proof and archive snapshots once the visible state is accurate.",
-      badge: latestReadinessProofFreshness?.label ?? "proof needed",
+      label: "4. Bewaar de releasestatus",
+      summary: latestReadinessProofFreshness?.summary ?? "Bewaar het gereedheidsbewijs en archiefmomentopnamen zodra de zichtbare toestand klopt.",
+      badge: latestReadinessProofFreshness?.label ?? "bewijs nodig",
       route: "#readiness-proof-freshness",
-      action: "Review proof freshness",
+      action: "Actualiteit van bewijs beoordelen",
     },
   ];
 
@@ -357,7 +357,7 @@ const ReleaseCenter = () => {
         subtitle="Zie meteen of deze release klaar is, wat haar blokkeert en welke actie nu telt."
       />
 
-      <Card id="final-rc-decision" className={releaseRcGoNoGo.decision === "blocked" ? "scroll-mt-24 border-l-4 border-l-destructive bg-destructive/5" : releaseRcGoNoGo.decision === "hold" ? "scroll-mt-24 border-l-4 border-l-amber-500 bg-amber-500/5" : "scroll-mt-24 border-l-4 border-l-emerald-500 bg-emerald-500/5"}>
+      <Card id="final-rc-decision" className={releaseRcGoNoGo.decision === "blocked" ? "scroll-mt-24 bg-destructive/10 bg-destructive/5" : releaseRcGoNoGo.decision === "hold" ? "scroll-mt-24 bg-warning/10" : "scroll-mt-24"}>
         <CardContent className="p-5 sm:p-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0 space-y-4">
@@ -375,17 +375,17 @@ const ReleaseCenter = () => {
                 </h2>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{releaseDecisionSummaries[releaseRcGoNoGo.decision]}</p>
               </div>
-              <div className="rounded-lg border bg-background/80 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Nu doen</p>
+              <div className="pb-tile p-3">
+                <p className="text-xs font-semibold text-muted-foreground">Nu doen</p>
                 <p className="mt-1 font-semibold">{releaseDecisionNextActions[releaseRcGoNoGo.decision]}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Open de belangrijkste actie om het huidige verdict stap voor stap te verbeteren.
                 </p>
               </div>
               {(blockers.length || warnings.length) ? (
-                <p className="text-sm text-muted-foreground">{blockers.length} blokkade(s) · {warnings.length} waarschuwing(en)</p>
+                <p className="text-sm text-muted-foreground">{blockers.length} {blockers.length === 1 ? "blokkade" : "blokkades"} · {warnings.length} {warnings.length === 1 ? "waarschuwing" : "waarschuwingen"}</p>
               ) : (
-                <p className="text-sm text-emerald-700">Geen open blokkades of waarschuwingen.</p>
+                <p className="text-sm text-info">Geen open blokkades of waarschuwingen.</p>
               )}
             </div>
             <div className="shrink-0">
@@ -441,20 +441,20 @@ const ReleaseCenter = () => {
         latestArchiveFilename={latestArchive?.filename}
         providedBuildMetadata={providedBuildMetadata}
         totalBuildMetadata={projectBrainBuildMetadataValues.length}
-        readinessProofLabel={latestReadinessProofFreshness?.label ?? "No readiness proof saved yet"}
+        readinessProofLabel={latestReadinessProofFreshness?.label ?? "Nog geen gereedheidsbewijs bewaard"}
         onSaveArchive={saveCurrentArchive}
-        onCopyArchive={() => copyText(releaseNoteArchive.markdown, "Release archive")}
+        onCopyArchive={() => copyText(releaseNoteArchive.markdown, "Releasearchief")}
         onDownloadArchive={() => downloadText(releaseNoteArchive.filename, releaseNoteArchive.markdown)}
       />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           {improveAction ? (
-            <Card id="release-improve-action" className="scroll-mt-24 border-l-4 border-l-primary">
+            <Card id="release-improve-action" className="scroll-mt-24">
               <CardHeader>
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge variant="default">Improve score</Badge>
+                    <Badge variant="default">Score verbeteren</Badge>
                     <Badge variant={qualityVariant(improveAction.dimension.status)}>
                       {improveAction.dimension.score}/{improveAction.dimension.maxScore} {improveAction.dimension.label}
                     </Badge>
@@ -466,9 +466,9 @@ const ReleaseCenter = () => {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                <p className="rounded-md border bg-muted/30 p-2 text-xs leading-5 text-muted-foreground">{improveAction.impact}</p>
+                <p className="pb-tile p-2 text-xs leading-5 text-muted-foreground">{improveAction.impact}</p>
                 {improveAction.command ? (
-                  <pre tabIndex={0} aria-label="Scrollable release validation command" className="max-h-28 overflow-auto rounded-md border bg-background p-2 text-[11px] leading-5 text-muted-foreground">
+                  <pre tabIndex={0} aria-label="Scrollbaar commando voor releasecontrole" className="pb-tile max-h-28 overflow-auto p-2 text-[11px] leading-5 text-muted-foreground">
                     <code>{improveAction.command}</code>
                   </pre>
                 ) : null}
@@ -485,8 +485,8 @@ const ReleaseCenter = () => {
                   </Button>
                 ) : null}
                 {improveAction.command ? (
-                  <Button className="w-full justify-start" variant="ghost" onClick={() => copyText(improveAction.command ?? "", "Improve score command")}>
-                    <ClipboardCopy size={14} className="mr-2" /> Copy improve command
+                  <Button className="w-full justify-start" variant="ghost" onClick={() => copyText(improveAction.command ?? "", "Commando om de score te verbeteren")}>
+                    <ClipboardCopy size={14} className="mr-2" /> Verbetercommando kopiëren
                   </Button>
                 ) : null}
               </CardContent>
@@ -495,29 +495,29 @@ const ReleaseCenter = () => {
 
           <ReleaseQualityScoreCard qualityScore={releaseQualityScore} />
 
-          <Card id="proof-action-queue" className="scroll-mt-24 border-l-4 border-l-primary bg-primary/5">
+          <Card id="proof-action-queue" className="scroll-mt-24">
             <CardHeader>
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={attentionGuidanceItems.length ? "default" : "secondary"}>
-                      {attentionGuidanceItems.length ? `${attentionGuidanceItems.length} open action(s)` : "No open proof actions"}
+                      {attentionGuidanceItems.length ? `${attentionGuidanceItems.length} open ${attentionGuidanceItems.length === 1 ? "actie" : "acties"}` : "Geen open bewijsacties"}
                     </Badge>
-                    <Badge variant="outline">Operator queue</Badge>
+                    <Badge variant="outline">Wachtrij van de operator</Badge>
                   </div>
-                  <CardTitle className="mt-3 flex items-center gap-2"><ClipboardCheck size={18} /> Proof action queue</CardTitle>
+                  <CardTitle className="mt-3 flex items-center gap-2"><ClipboardCheck size={18} /> Wachtrij met bewijsacties</CardTitle>
                   <CardDescription>
-                    Work this queue from top to bottom before saving readiness proof or preparing a release tag.
+                    Werk deze wachtrij van boven naar beneden af voordat je gereedheidsbewijs bewaart of een releasetag voorbereidt.
                   </CardDescription>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => copyText(buildProofActionQueue(), "Proof action queue")}>
-                  <ClipboardCopy size={14} className="mr-2" /> Copy queue
+                <Button size="sm" variant="outline" onClick={() => copyText(buildProofActionQueue(), "Wachtrij met bewijsacties")}>
+                  <ClipboardCopy size={14} className="mr-2" /> Wachtrij kopiëren
                 </Button>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
               {proofActionQueueItems.map((item, index) => (
-                <div key={item.id} className="rounded-lg border bg-background p-3">
+                <div key={item.id} className="pb-tile p-3">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -528,12 +528,12 @@ const ReleaseCenter = () => {
                       <p className="mt-3 font-semibold">{item.label}</p>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.summary}</p>
                       {item.proofTitle ? (
-                        <p className="mt-2 rounded-md border bg-muted/30 p-2 text-xs text-muted-foreground">
-                          Current proof: <span className="font-medium text-foreground">{item.proofTitle}</span>
+                        <p className="pb-tile mt-2 p-2 text-xs text-muted-foreground">
+                          Huidig bewijs: <span className="font-medium text-foreground">{item.proofTitle}</span>
                         </p>
                       ) : null}
                       {item.command ? (
-                        <pre tabIndex={0} aria-label="Scrollable release proof command" className="mt-3 max-h-24 overflow-auto rounded-md border bg-muted/40 p-2 text-[11px] leading-5 text-muted-foreground">
+                        <pre tabIndex={0} aria-label="Scrollbaar commando voor releasebewijs" className="pb-tile mt-3 max-h-24 overflow-auto p-2 text-[11px] leading-5 text-muted-foreground">
                           <code>{item.command}</code>
                         </pre>
                       ) : null}
@@ -553,7 +553,7 @@ const ReleaseCenter = () => {
                       ) : null}
                       {item.command ? (
                         <Button size="sm" variant="ghost" onClick={() => copyText(item.command ?? "", `${item.label} command`)}>
-                          <ClipboardCopy size={14} className="mr-2" /> Copy command
+                          <ClipboardCopy size={14} className="mr-2" /> Commando kopiëren
                         </Button>
                       ) : null}
                     </div>
@@ -567,19 +567,19 @@ const ReleaseCenter = () => {
             <CardHeader>
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
-                  <CardTitle className="flex items-center gap-2"><ClipboardCheck size={18} /> Proof guidance</CardTitle>
+                  <CardTitle className="flex items-center gap-2"><ClipboardCheck size={18} /> Bewijsaanwijzingen</CardTitle>
                   <CardDescription>
-                    Direct next actions for missing, unreviewed or rejected release proof. This turns the cockpit into the release worklist.
+                    Directe vervolgacties voor ontbrekend, niet beoordeeld of afgewezen releasebewijs. Hiermee wordt het cockpit de werklijst van de release.
                   </CardDescription>
                 </div>
                 <Badge variant={attentionGuidanceItems.length ? "default" : "secondary"}>
-                  {attentionGuidanceItems.length ? `${attentionGuidanceItems.length} action(s)` : "All proof clear"}
+                  {attentionGuidanceItems.length ? `${attentionGuidanceItems.length} ${attentionGuidanceItems.length === 1 ? "action" : "actions"}` : "Al het bewijs in orde"}
                 </Badge>
               </div>
             </CardHeader>
             <CardContent className="grid gap-3 lg:grid-cols-2">
               {guidanceItems.map((item) => (
-                <div key={item.id} className="rounded-lg border bg-background p-3">
+                <div key={item.id} className="pb-tile p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-semibold">{item.label}</p>
@@ -588,12 +588,12 @@ const ReleaseCenter = () => {
                     <Badge variant={guidanceVariant(item.status)}>{item.badge}</Badge>
                   </div>
                   {item.proofTitle ? (
-                    <p className="mt-3 rounded-md border bg-muted/30 p-2 text-xs text-muted-foreground">
-                      Proof: <span className="font-medium text-foreground">{item.proofTitle}</span>
+                    <p className="pb-tile mt-3 p-2 text-xs text-muted-foreground">
+                      Bewijs: <span className="font-medium text-foreground">{item.proofTitle}</span>
                     </p>
                   ) : null}
                   {item.command ? (
-                    <pre tabIndex={0} aria-label="Scrollable release checklist command" className="mt-3 max-h-28 overflow-auto rounded-md border bg-muted/40 p-2 text-[11px] leading-5 text-muted-foreground">
+                    <pre tabIndex={0} aria-label="Scrollbaar commando voor releasechecklist" className="pb-tile mt-3 max-h-28 overflow-auto p-2 text-[11px] leading-5 text-muted-foreground">
                       <code>{item.command}</code>
                     </pre>
                   ) : null}
@@ -612,7 +612,7 @@ const ReleaseCenter = () => {
                     ) : null}
                     {item.command ? (
                       <Button size="sm" variant="ghost" onClick={() => copyText(item.command ?? "", `${item.label} command`)}>
-                        <ClipboardCopy size={14} className="mr-2" /> Copy command
+                        <ClipboardCopy size={14} className="mr-2" /> Commando kopiëren
                       </Button>
                     ) : null}
                   </div>
@@ -623,12 +623,12 @@ const ReleaseCenter = () => {
 
           <Card id="required-proof" className="scroll-mt-24">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><FileCheck2 size={18} /> Required proof</CardTitle>
-              <CardDescription>Each required category needs captured proof and accepted review before RC tagging is safe.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><FileCheck2 size={18} /> Vereist bewijs</CardTitle>
+              <CardDescription>Elke vereiste categorie heeft vastgelegd bewijs en een goedgekeurde beoordeling nodig voordat taggen van de RC veilig is.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3 md:grid-cols-2">
               {requiredItems.map((item) => (
-                <div key={item.id} className="rounded-lg border bg-background p-3">
+                <div key={item.id} className="pb-tile p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold">{item.label}</p>
@@ -637,12 +637,12 @@ const ReleaseCenter = () => {
                     <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
                   </div>
                   {item.record ? (
-                    <div className="mt-3 rounded-md border bg-muted/30 p-2 text-xs">
+                    <div className="pb-tile mt-3 p-2 text-xs">
                       <p className="font-medium">{item.record.title}</p>
                       <p className="mt-1 text-muted-foreground">{releaseEvidenceRetentionLabels[getReleaseEvidenceRetentionClass(item.record)]}</p>
                     </div>
                   ) : (
-                    <p className="mt-3 rounded-md border border-dashed p-2 text-xs text-muted-foreground">No matching proof record yet.</p>
+                    <p className="mt-3 rounded-md border border-dashed p-2 text-xs text-muted-foreground">Nog geen passend bewijsrecord.</p>
                   )}
                 </div>
               ))}
@@ -653,58 +653,58 @@ const ReleaseCenter = () => {
             <CardHeader>
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
-                  <CardTitle className="flex items-center gap-2"><FileCheck2 size={18} /> Readiness proof freshness</CardTitle>
-                  <CardDescription>Shows whether the latest saved readiness proof still matches the current decision, quality score and evidence set.</CardDescription>
+                  <CardTitle className="flex items-center gap-2"><FileCheck2 size={18} /> Actualiteit van gereedheidsbewijs</CardTitle>
+                  <CardDescription>Toont of het laatst bewaarde gereedheidsbewijs nog overeenkomt met de huidige beslissing, kwaliteitsscore en bewijsset.</CardDescription>
                 </div>
                 <Badge variant={readinessProofVariant(latestReadinessProofFreshness?.status ?? "review")}>
-                  {latestReadinessProofFreshness?.label ?? "No readiness proof saved"}
+                  {latestReadinessProofFreshness?.label ?? "Geen gereedheidsbewijs bewaard"}
                 </Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               {latestReadinessProof && latestReadinessProofFreshness ? (
                 <>
-                  <div className="rounded-lg border bg-background p-3">
+                  <div className="pb-tile p-3">
                     <p className="font-semibold">{latestReadinessProof.title}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{latestReadinessProof.filename}</p>
                     <p className="mt-2 text-xs leading-5 text-muted-foreground">{latestReadinessProofFreshness.summary}</p>
                   </div>
                   <div className="grid gap-2 md:grid-cols-3">
-                    <p className="rounded-md border bg-muted/30 p-2 text-xs">Saved decision: <span className="font-medium text-foreground">{latestReadinessProof.verdictLabel}</span></p>
-                    <p className="rounded-md border bg-muted/30 p-2 text-xs">Current decision: <span className="font-medium text-foreground">{releaseRcGoNoGo.label}</span></p>
-                    <p className="rounded-md border bg-muted/30 p-2 text-xs">
-                      Saved score: <span className="font-medium text-foreground">
+                    <p className="pb-tile p-2 text-xs">Bewaarde beslissing: <span className="font-medium text-foreground">{latestReadinessProof.verdictLabel}</span></p>
+                    <p className="pb-tile p-2 text-xs">Huidige beslissing: <span className="font-medium text-foreground">{releaseRcGoNoGo.label}</span></p>
+                    <p className="pb-tile p-2 text-xs">
+                      Bewaarde score: <span className="font-medium text-foreground">
                         {latestReadinessProofFreshness.storedQualityScore != null && latestReadinessProofFreshness.storedQualityMaxScore != null
                           ? `${latestReadinessProofFreshness.storedQualityScore}/${latestReadinessProofFreshness.storedQualityMaxScore}`
-                          : "Needs review"}
+                          : "Beoordeling nodig"}
                       </span>
                     </p>
                   </div>
                   <div className="space-y-2">
                     {latestReadinessProofFreshness.reasons.map((reason) => (
-                      <div key={reason} className="rounded-md border bg-muted/30 p-2 text-xs text-muted-foreground">{reason}</div>
+                      <div key={reason} className="pb-tile p-2 text-xs text-muted-foreground">{reason}</div>
                     ))}
                   </div>
-                  <div className="rounded-lg border bg-muted/30 p-3">
+                  <div className="pb-tile p-3">
                     <p className="font-semibold">{latestReadinessProofFreshness.actionLabel}</p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">{latestReadinessProofFreshness.actionSummary}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button size="sm" onClick={saveReadinessExportProof}>
-                        <PackageCheck size={14} className="mr-2" /> Refresh readiness proof
+                        <PackageCheck size={14} className="mr-2" /> Gereedheidsbewijs vernieuwen
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => copyText(buildReadinessProofComparison(), "Readiness proof comparison")}>
-                        <ClipboardCopy size={14} className="mr-2" /> Copy proof comparison
+                      <Button size="sm" variant="outline" onClick={() => copyText(buildReadinessProofComparison(), "Vergelijking van gereedheidsbewijs")}>
+                        <ClipboardCopy size={14} className="mr-2" /> Bewijsvergelijking kopiëren
                       </Button>
                       {improveAction ? (
                         <Button size="sm" variant="outline" asChild>
                           <Link to={improveAction.route}>
-                            <ArrowUpRight size={14} className="mr-2" /> Resolve proof changes
+                            <ArrowUpRight size={14} className="mr-2" /> Bewijswijzigingen oplossen
                           </Link>
                         </Button>
                       ) : null}
                       <Button size="sm" variant="ghost" asChild>
                         <Link to={`/projects/${projectId}/history?proofFilter=release-proof&releaseEvidenceScope=operator&focus=readiness-proof#release-proof-history`}>
-                          <History size={14} className="mr-2" /> Review proof history
+                          <History size={14} className="mr-2" /> Bewijsgeschiedenis bekijken
                         </Link>
                       </Button>
                     </div>
@@ -712,13 +712,13 @@ const ReleaseCenter = () => {
                 </>
               ) : (
                 <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                  <p>No saved readiness proof yet. Use Save readiness proof after the visible score and blockers represent the release state you want to preserve.</p>
+                  <p>Nog geen gereedheidsbewijs bewaard. Gebruik Gereedheidsbewijs bewaren zodra de zichtbare score en blokkades de releasestatus weergeven die je wilt bewaren.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button size="sm" onClick={saveReadinessExportProof}>
-                      <PackageCheck size={14} className="mr-2" /> Refresh readiness proof
+                      <PackageCheck size={14} className="mr-2" /> Gereedheidsbewijs vernieuwen
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => copyText(buildReadinessProofComparison(), "Readiness proof comparison")}>
-                      <ClipboardCopy size={14} className="mr-2" /> Copy proof comparison
+                    <Button size="sm" variant="outline" onClick={() => copyText(buildReadinessProofComparison(), "Vergelijking van gereedheidsbewijs")}>
+                      <ClipboardCopy size={14} className="mr-2" /> Bewijsvergelijking kopiëren
                     </Button>
                   </div>
                 </div>
@@ -728,15 +728,15 @@ const ReleaseCenter = () => {
 
           <Card id="saved-release-archives" className="scroll-mt-24">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Archive size={18} /> Saved release archives</CardTitle>
-              <CardDescription>Durable archive snapshots saved from History or this Release Center.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Archive size={18} /> Bewaarde releasearchieven</CardTitle>
+              <CardDescription>Blijvende archiefmomentopnamen, bewaard vanuit Geschiedenis of dit Releasecentrum.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {savedArchives.length ? savedArchives.map((archive) => {
                 const proofFreshness = buildReleaseReadinessProofFreshness(archive, readinessProofState);
 
                 return (
-                  <div key={archive.id} className="rounded-lg border bg-background p-3">
+                  <div key={archive.id} className="pb-tile p-3">
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -748,22 +748,22 @@ const ReleaseCenter = () => {
                         </div>
                         <p className="mt-2 truncate font-semibold">{archive.title}</p>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">{archive.filename}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{new Date(archive.createdAt).toLocaleString()} | {archive.evidenceRecordIds.length} evidence record(s)</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{new Date(archive.createdAt).toLocaleString()} | {archive.evidenceRecordIds.length} {archive.evidenceRecordIds.length === 1 ? "bewijsrecord" : "bewijsrecords"}</p>
                         {proofFreshness.isReadinessProof ? (
-                          <p className="mt-2 rounded-md border bg-muted/30 p-2 text-xs leading-5 text-muted-foreground">{proofFreshness.summary}</p>
+                          <p className="pb-tile mt-2 p-2 text-xs leading-5 text-muted-foreground">{proofFreshness.summary}</p>
                         ) : null}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="outline" asChild>
                           <Link to={`/projects/${projectId}/history?entryId=${encodeURIComponent(`release-archive-saved:${archive.id}`)}&proofFilter=release-proof&releaseEvidenceScope=operator#release-proof-history`}>
-                            <ExternalLink size={14} className="mr-2" /> Open
+                            <ExternalLink size={14} className="mr-2" /> Openen
                           </Link>
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => copyText(archive.markdown, "Saved archive")}>
-                          <ClipboardCopy size={14} className="mr-2" /> Copy
+                        <Button size="sm" variant="outline" onClick={() => copyText(archive.markdown, "Bewaard archief")}>
+                          <ClipboardCopy size={14} className="mr-2" /> Kopiëren
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => downloadText(archive.filename, archive.markdown)}>
-                          <Download size={14} className="mr-2" /> Download
+                          <Download size={14} className="mr-2" /> Downloaden
                         </Button>
                       </div>
                     </div>
@@ -771,7 +771,7 @@ const ReleaseCenter = () => {
                 );
               }) : (
                 <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                  No saved release archive yet. Save the current archive snapshot when the visible evidence matches the release candidate you want to preserve.
+                  Nog geen bewaard releasearchief. Bewaar de huidige archiefmomentopname zodra het zichtbare bewijs overeenkomt met de releasekandidaat die je wilt bewaren.
                 </div>
               )}
             </CardContent>
@@ -781,62 +781,62 @@ const ReleaseCenter = () => {
         <div className="space-y-4">
           <Card id="operator-actions" className="scroll-mt-24">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Terminal size={18} /> Operator actions</CardTitle>
-              <CardDescription>Manual steps stay explicit. ProjectBrain prepares evidence; it does not tag or push automatically.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Terminal size={18} /> Acties voor de operator</CardTitle>
+              <CardDescription>Handmatige stappen blijven expliciet. ProjectBrain bereidt bewijs voor; het tagt of pusht niet automatisch.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="rounded-lg border bg-muted/30 p-3 text-xs">
-                <p className="font-semibold text-foreground">Release readiness export</p>
+              <div className="pb-tile p-3 text-xs">
+                <p className="font-semibold text-foreground">Gereedheidsexport van release</p>
                 <p className="mt-1 leading-5 text-muted-foreground">{releaseReadinessExport.summary}</p>
               </div>
-              <Button className="w-full justify-start" variant="outline" onClick={() => copyText(releaseReadinessExport.markdown, "Release readiness summary")}>
-                <ClipboardCopy size={14} className="mr-2" /> Copy readiness summary
+              <Button className="w-full justify-start" variant="outline" onClick={() => copyText(releaseReadinessExport.markdown, "Gereedheidssamenvatting van release")}>
+                <ClipboardCopy size={14} className="mr-2" /> Gereedheidssamenvatting kopiëren
               </Button>
               <Button className="w-full justify-start" variant="outline" onClick={() => downloadText(releaseReadinessExport.filename, releaseReadinessExport.markdown)}>
-                <Download size={14} className="mr-2" /> Download readiness summary
+                <Download size={14} className="mr-2" /> Gereedheidssamenvatting downloaden
               </Button>
               <Button className="w-full justify-start" onClick={saveReadinessExportProof}>
-                <PackageCheck size={14} className="mr-2" /> Save readiness proof
+                <PackageCheck size={14} className="mr-2" /> Gereedheidsbewijs bewaren
               </Button>
               <Button className="w-full justify-start" asChild>
                 <Link to={`/projects/${projectId}/runtime#release-evidence`}>
-                  <ShieldCheck size={14} className="mr-2" /> Capture or review release proof
+                  <ShieldCheck size={14} className="mr-2" /> Releasebewijs vastleggen of beoordelen
                 </Link>
               </Button>
               <Button className="w-full justify-start" variant="outline" asChild>
                 <Link to={`/projects/${projectId}/history?proofFilter=release-proof&releaseEvidenceScope=operator#release-proof-history`}>
-                  <History size={14} className="mr-2" /> Inspect operator proof timeline
+                  <History size={14} className="mr-2" /> Tijdlijn van operatorbewijs bekijken
                 </Link>
               </Button>
-              <Button className="w-full justify-start" variant="outline" onClick={() => copyText(releaseTagChecklist.markdown, "Tag checklist")}>
-                <ClipboardCopy size={14} className="mr-2" /> Copy tag checklist
+              <Button className="w-full justify-start" variant="outline" onClick={() => copyText(releaseTagChecklist.markdown, "Tagchecklist")}>
+                <ClipboardCopy size={14} className="mr-2" /> Tagchecklist kopiëren
               </Button>
               <Button className="w-full justify-start" variant="outline" onClick={() => downloadText(releaseTagChecklist.filename, releaseTagChecklist.markdown)}>
-                <Download size={14} className="mr-2" /> Download tag checklist
+                <Download size={14} className="mr-2" /> Tagchecklist downloaden
               </Button>
             </CardContent>
           </Card>
 
           <Card id="blockers-and-warnings" className="scroll-mt-24">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><GitBranch size={18} /> Blockers and warnings</CardTitle>
-              <CardDescription>What must be resolved before the release archive can represent accepted project truth.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><GitBranch size={18} /> Blokkades en waarschuwingen</CardTitle>
+              <CardDescription>Wat moet worden opgelost voordat het releasearchief vastgestelde projectkennis kan vertegenwoordigen.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div>
-                <p className="font-semibold">Blockers</p>
+                <p className="font-semibold">Blokkades</p>
                 <div className="mt-2 space-y-2">
                   {blockers.length ? blockers.map((item) => (
                     <div key={item} className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs">{item}</div>
-                  )) : <div className="rounded-md border bg-muted/30 p-2 text-xs text-muted-foreground">No blockers in the current RC summary.</div>}
+                  )) : <div className="pb-tile p-2 text-xs text-muted-foreground">Geen blokkades in de huidige RC-samenvatting.</div>}
                 </div>
               </div>
               <div>
-                <p className="font-semibold">Warnings</p>
+                <p className="font-semibold">Waarschuwingen</p>
                 <div className="mt-2 space-y-2">
                   {warnings.length ? warnings.map((item) => (
-                    <div key={item} className="rounded-md border bg-amber-500/5 p-2 text-xs">{item}</div>
-                  )) : <div className="rounded-md border bg-muted/30 p-2 text-xs text-muted-foreground">No warnings in the current RC summary.</div>}
+                    <div key={item} className="pb-tile bg-warning/10 p-2 text-xs">{item}</div>
+                  )) : <div className="pb-tile p-2 text-xs text-muted-foreground">Geen waarschuwingen in de huidige RC-samenvatting.</div>}
                 </div>
               </div>
             </CardContent>
@@ -844,13 +844,13 @@ const ReleaseCenter = () => {
 
           <Card id="current-archive-contents" className="scroll-mt-24">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><PackageCheck size={18} /> Current archive contents</CardTitle>
-              <CardDescription>What will be preserved when you save the current archive snapshot.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><PackageCheck size={18} /> Huidige inhoud van het archief</CardTitle>
+              <CardDescription>Wat wordt bewaard als je de huidige archiefmomentopname bewaart.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-xs text-muted-foreground">
-              <p className="rounded-md border bg-background p-2">Filename: <span className="font-medium text-foreground">{releaseNoteArchive.filename}</span></p>
-              <p className="rounded-md border bg-background p-2">Tag checklist: <span className="font-medium text-foreground">{releaseTagChecklist.filename}</span></p>
-              <p className="rounded-md border bg-background p-2">Next action: <span className="font-medium text-foreground">{releaseRcGoNoGo.nextAction}</span></p>
+              <p className="pb-tile p-2">Bestandsnaam: <span className="font-medium text-foreground">{releaseNoteArchive.filename}</span></p>
+              <p className="pb-tile p-2">Tagchecklist: <span className="font-medium text-foreground">{releaseTagChecklist.filename}</span></p>
+              <p className="pb-tile p-2">Volgende actie: <span className="font-medium text-foreground">{releaseRcGoNoGo.nextAction}</span></p>
             </CardContent>
           </Card>
         </div>

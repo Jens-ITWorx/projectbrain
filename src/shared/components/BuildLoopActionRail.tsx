@@ -45,14 +45,14 @@ type BuildLoopActionRailProps = {
 const statusLabel: Record<BuildLoopRailStep["status"], string> = {
   done: "Ready",
   active: "Now",
-  next: "Next",
+  next: "Volgende",
   blocked: "Waiting",
 };
 
 const statusClass: Record<BuildLoopRailStep["status"], string> = {
-  done: "border-emerald-200 bg-emerald-50/70 text-emerald-800",
+  done: "border-info/30 bg-info/10 text-info",
   active: "border-primary bg-primary/5 text-primary",
-  next: "border-blue-200 bg-blue-50/70 text-blue-800",
+  next: "border-info/30 bg-info/10 text-info",
   blocked: "border-muted bg-muted/30 text-muted-foreground",
 };
 
@@ -67,8 +67,8 @@ export const BuildLoopActionRail = ({
   reviewCount = 0,
   truthCount = 0,
   currentStateCount = 0,
-  title = "Build-loop closure path",
-  description = "Move one slice from prompt and controlled handoff to execution evidence, reviewed truth, project update and current state.",
+  title = "Sluitingspad van de uitvoeringscyclus",
+  description = "Breng één deel van prompt en gecontroleerde overdracht naar uitvoeringsbewijs, beoordeelde projectkennis, projectupdate en huidige toestand.",
 }: BuildLoopActionRailProps) => {
   const navigate = useNavigate();
 
@@ -95,7 +95,7 @@ export const BuildLoopActionRail = ({
       {
         id: "prompt-builder",
         label: "Prompt",
-        description: "Choose context and shape the Codex task.",
+        description: "Kies context en vorm de Codex-taak.",
         route: `/projects/${projectId}/prompts`,
         status: resolveStatus("prompt-builder"),
         metric: promptCount ? `${promptCount} prompt` : "context",
@@ -103,62 +103,62 @@ export const BuildLoopActionRail = ({
       },
       {
         id: "handoff",
-        label: "Handoff",
-        description: "Create the scoped Codex instruction.",
+        label: "Overdracht",
+        description: "Maak de afgebakende Codex-instructie.",
         route: `/projects/${projectId}/handoffs`,
         status: resolveStatus("handoff"),
-        metric: `${handoffCount} ready`,
+        metric: `${handoffCount} klaar`,
         icon: TerminalSquare,
       },
       {
         id: "session-pack",
-        label: "Pack",
-        description: "Bundle scripts, guides and feedback template.",
+        label: "Pakket",
+        description: "Bundel scripts, gidsen en feedbacksjabloon.",
         route: `/projects/${projectId}/session-packs`,
         status: resolveStatus("session-pack"),
-        metric: `${sessionPackCount} pack`,
+        metric: `${sessionPackCount} ${sessionPackCount === 1 ? "pakket" : "pakketten"}`,
         icon: PackageCheck,
       },
       {
         id: "execution",
-        label: "Execute",
-        description: "Run the selected package or prompt.",
+        label: "Uitvoeren",
+        description: "Voer het gekozen pakket of de gekozen prompt uit.",
         route: `/projects/${projectId}/execution`,
         status: resolveStatus("execution"),
-        metric: executionCount ? `${executionCount} run` : "ready",
+        metric: executionCount ? `${executionCount} ${executionCount === 1 ? "uitvoering" : "uitvoeringen"}` : "klaar",
         icon: FileCheck2,
       },
       {
         id: "execution-feedback",
         label: "Feedback",
-        description: "Import the Codex final report.",
+        description: "Importeer het eindrapport van Codex.",
         route: `/projects/${projectId}/execution-feedback`,
         status: resolveStatus("execution-feedback"),
-        metric: `${feedbackCount} record`,
+        metric: `${feedbackCount} ${feedbackCount === 1 ? "resultaat" : "resultaten"}`,
         icon: FileCheck2,
       },
       {
         id: "review-queue",
-        label: "Review",
-        description: "Approve before project truth changes.",
+        label: "Beoordeling",
+        description: "Keur goed voordat de projectkennis verandert.",
         route: `/projects/${projectId}/review-queue`,
         status: resolveStatus("review-queue"),
-        metric: truthCount ? `${truthCount} truth` : `${reviewCount} item`,
+        metric: truthCount ? `${truthCount} vastgesteld` : `${reviewCount} ${reviewCount === 1 ? "item" : "items"}`,
         icon: ShieldCheck,
       },
       {
         id: "current-state",
-        label: "Current State",
-        description: "Regenerate the project state report.",
+        label: "Huidige toestand",
+        description: "Genereer het statusrapport van het project opnieuw.",
         route: `/projects/${projectId}/runtime`,
         status: resolveStatus("current-state"),
-        metric: `${currentStateCount} report`,
+        metric: `${currentStateCount} ${currentStateCount === 1 ? "rapport" : "rapporten"}`,
         icon: RefreshCw,
       },
       {
         id: "build-loop",
-        label: "Loop",
-        description: "Return to the cockpit for the next slice.",
+        label: "Lus",
+        description: "Ga terug naar de cockpit voor het volgende deel.",
         route: `/projects/${projectId}/build-loop`,
         status: resolveStatus("build-loop"),
         icon: Workflow,
@@ -167,27 +167,27 @@ export const BuildLoopActionRail = ({
   }, [activeStep, currentStateCount, executionCount, feedbackCount, handoffCount, projectId, promptCount, reviewCount, sessionPackCount, truthCount]);
 
   return (
-    <Card className="border-l-4 border-l-primary bg-primary/5">
+    <Card className="">
       <CardContent className="space-y-4 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">RC flow</Badge>
-              <Badge variant="outline">prompt to current state</Badge>
+              <Badge variant="secondary">RC-flow</Badge>
+              <Badge variant="outline">van prompt tot huidige toestand</Badge>
             </div>
             <p className="mt-2 text-sm font-semibold">{title}</p>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{description}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/build-loop`)}>
-              <Workflow size={14} className="mr-2" />Build Loop
+              <Workflow size={14} className="mr-2" />Uitvoeringscyclus
             </Button>
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/runtime`)}>
-              <RefreshCw size={14} className="mr-2" />Current State
+              <RefreshCw size={14} className="mr-2" />Huidige toestand
             </Button>
           </div>
         </div>
-        <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step) => {
             const Icon = step.icon;
             return (
@@ -211,10 +211,10 @@ export const BuildLoopActionRail = ({
             );
           })}
         </div>
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-background/80 p-3 text-sm">
+        <div className="pb-tile flex flex-wrap items-center gap-2 p-3 text-sm">
           <ClipboardCheck size={16} className="text-primary" />
-          <span className="font-medium">Closure rule:</span>
-          <span className="text-muted-foreground">execution output is evidence only; Review Queue approval is what turns it into project truth.</span>
+          <span className="font-medium">Sluitingsregel:</span>
+          <span className="text-muted-foreground">uitvoer is alleen bewijs; pas goedkeuring in Beoordelingen maakt er vastgestelde projectkennis van.</span>
         </div>
       </CardContent>
     </Card>

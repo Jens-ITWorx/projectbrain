@@ -15,8 +15,8 @@ type CodexTaskPreviewProps = {
 };
 
 const field = (label: string, value: string | string[] | undefined) => (
-  <div className="rounded-md border p-3">
-    <p className="text-xs font-semibold uppercase text-muted-foreground">{label}</p>
+  <div className="pb-tile p-3">
+    <p className="text-xs font-semibold text-muted-foreground">{label}</p>
     {Array.isArray(value) ? (
       <div className="mt-2 space-y-1">
         {value.map((item) => <p key={item} className="text-sm">- {item}</p>)}
@@ -76,70 +76,70 @@ const CodexTaskPreview = ({ task }: CodexTaskPreviewProps) => {
     setCopiedText(text);
     try {
       await navigator.clipboard?.writeText(text);
-      action("Codex Task copied", "Copied full task text to clipboard");
+      action("Codex-taak gekopieerd", "Volledige tekst van de taak naar het klembord gekopieerd");
     } catch {
-      action("Codex Task copy prepared", "Clipboard unavailable; task text is shown in preview activity");
+      action("Kopie van Codex-taak voorbereid", "Klembord niet beschikbaar; de tekst van de taak staat in de voorbeeldactiviteit");
     }
   };
 
   const createRuntimeCodexHandoff = () => {
-    const bundle = createHandoffBundle("codex-task", `Codex handoff for ${task?.goal ?? "current task"}`, autoSelection ? {
+    const bundle = createHandoffBundle("codex-task", `Codex-overdracht voor ${task?.goal ?? "huidige taak"}`, autoSelection ? {
       primaryContextPackId: autoPrimaryContextPackId,
       selectedContextPackIds: autoSelection.selectedContextPackIds,
       decisionSummary: autoSelection.decisionSummary,
       candidateCount: autoSelection.candidates.length,
     } : undefined);
     if (bundle) {
-      action("Codex handoff created", `Created ${bundle.title} with ${bundle.qualityScore}% quality`);
+      action("Codex-overdracht gemaakt", `Gemaakt: ${bundle.title} with ${bundle.qualityScore}% kwaliteit`);
     } else {
-      action("Codex handoff not created", "No project runtime available for handoff creation");
+      action("Codex-overdracht niet gemaakt", "Geen projectsysteem beschikbaar om een overdracht te maken");
     }
   };
 
   const importOutput = () => {
     const capture = addCapture({
       type: "codex output",
-      content: `Codex output import for ${task?.goal ?? "current task"}. Validate changed files, decisions, regressions and lessons before project truth updates.`,
+      content: `Import van Codex-uitvoer voor ${task?.goal ?? "huidige taak"}. Controleer gewijzigde bestanden, beslissingen, regressies en lessen voordat de vastgestelde projectkennis wordt bijgewerkt.`,
     });
     if (capture) {
       addReviewItem({
         type: "documentation update",
-        title: `Review imported Codex output for ${task?.goal ?? "task"}`,
-        description: "Imported Codex output should be reviewed for changed features, regressions, decisions and memory-rule candidates.",
+        title: `Beoordeel geïmporteerde Codex-uitvoer voor ${task?.goal ?? "task"}`,
+        description: "Geïmporteerde Codex-uitvoer moet worden beoordeeld op gewijzigde functies, regressies, beslissingen en kandidaten voor geheugenregels.",
         source: "codex-task-preview",
         priority: "important",
         confidence: 78,
         evidenceStrength: "medium",
         linkedCaptureItemId: capture.id,
       });
-      addOperatingLog("Codex output imported", `Codex output capture ${capture.id} queued for Review Queue.`, [capture.id], "codex run");
+      addOperatingLog("Codex-uitvoer geïmporteerd", `Vastlegging van Codex-uitvoer ${capture.id} klaargezet voor Beoordelingen.`, [capture.id], "codex run");
     }
-    action("Codex output import queued", "Imported output as Capture and Review Queue runtime preview");
+    action("Import van Codex-uitvoer in wachtrij gezet", "Uitvoer geïmporteerd als vastlegging en voorbeeld voor Beoordelingen");
   };
 
   return (
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <CardTitle>Codex Task Export Preview</CardTitle>
+          <CardTitle>Voorbeeld van export van Codex-taak</CardTitle>
           <div className="flex flex-wrap gap-2">
             <Badge variant="outline">{task?.approvalState ?? "pending"}</Badge>
-            <Badge variant="secondary">preview only - no Codex integration</Badge>
+            <Badge variant="secondary">alleen voorbeeld, geen Codex-koppeling</Badge>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {field("Goal", task?.goal)}
-        <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+        <div className="pb-tile p-3 text-sm">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="font-medium">Automatic context for this Codex task</p>
-              <CardDescription className="mt-1">The task preview now uses the same deterministic selector as Context Packs, so the exported handoff carries the best matching pack instead of relying only on the manually active pack.</CardDescription>
+              <p className="font-medium">Automatische context voor deze Codex-taak</p>
+              <CardDescription className="mt-1">Het taakvoorbeeld gebruikt nu dezelfde vaste selectie als contextpakketten. De geëxporteerde overdracht bevat zo het best passende pakket in plaats van alleen het handmatig actieve pakket.</CardDescription>
             </div>
-            <Badge variant="outline">{selectionState.isLoading ? "scoring" : `${autoSelection?.candidates.length ?? 0} candidate(s)`}</Badge>
+            <Badge variant="outline">{selectionState.isLoading ? "scoring" : `${autoSelection?.candidates.length ?? 0} ${(autoSelection?.candidates.length ?? 0) === 1 ? "candidate" : "candidates"}`}</Badge>
           </div>
           <p className="mt-2 text-muted-foreground">
-            Primary: <span className="font-medium text-foreground">{autoPrimaryContextPackId ?? "No context pack selected"}</span>
+            Primair: <span className="font-medium text-foreground">{autoPrimaryContextPackId ?? "Geen contextpakket gekozen"}</span>
           </p>
           {autoSelection?.decisionSummary ? <p className="mt-1 text-muted-foreground">{autoSelection.decisionSummary}</p> : null}
           {autoSelection?.candidates.slice(0, 3).length ? (
@@ -151,51 +151,51 @@ const CodexTaskPreview = ({ task }: CodexTaskPreviewProps) => {
           ) : null}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {field("Context pack", autoPrimaryContextPackId)}
+          {field("Contextpakket", autoPrimaryContextPackId)}
           {field("Constraints", task?.constraints)}
-          {field("Relevant files", task?.relevantFiles)}
-          {field("Do-not-break rules", task?.doNotBreakRules)}
-          {field("Validation commands", task?.validationCommands)}
-          {field("Expected report format", task?.expectedReportFormat)}
+          {field("Relevante bestanden", task?.relevantFiles)}
+          {field("Regels om niet te breken", task?.doNotBreakRules)}
+          {field("Controlecommando's", task?.validationCommands)}
+          {field("Verwacht rapportformaat", task?.expectedReportFormat)}
         </div>
-        {field("Output import instructions", task?.outputImportInstructions)}
+        {field("Instructies voor het importeren van uitvoer", task?.outputImportInstructions)}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={copyTask}>
             <ClipboardCopy size={14} className="mr-2" />
-            Copy task
+            Taak kopiëren
           </Button>
           <Button size="sm" variant="outline" onClick={createRuntimeCodexHandoff}>
             <PackagePlus size={14} className="mr-2" />
-            Create runtime handoff
+            Systeemoverdracht maken
           </Button>
-          <Button size="sm" variant="outline" onClick={() => action("Codex Task preview saved as template", "Saved as reusable task template preview")}>
+          <Button size="sm" variant="outline" onClick={() => action("Voorbeeld van Codex-taak opgeslagen als sjabloon", "Opgeslagen als voorbeeld van herbruikbaar taaksjabloon")}>
             <Save size={14} className="mr-2" />
-            Save as template preview
+            Opslaan als sjabloonvoorbeeld
           </Button>
           <Button size="sm" variant="outline" onClick={importOutput}>
             <FileDown size={14} className="mr-2" />
-            Import Codex output preview
+            Voorbeeld van Codex-uitvoer importeren
           </Button>
         </div>
         {latestCodexHandoff ? (
-          <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
-            <p className="font-medium">Runtime handoff attached</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Systeemoverdracht gekoppeld</p>
             <p className="mt-1 text-muted-foreground">
-              {latestCodexHandoff.title} · {latestCodexHandoff.qualityScore}% quality · {latestCodexHandoff.sourceTruthItemIds.length} accepted truth item(s)
+              {latestCodexHandoff.title} · {latestCodexHandoff.qualityScore}% kwaliteit · {latestCodexHandoff.sourceTruthItemIds.length} {latestCodexHandoff.sourceTruthItemIds.length === 1 ? "item" : "items"} met vastgestelde projectkennis
               {latestCodexHandoff.contextSelection?.primaryContextPackId ? ` · context ${latestCodexHandoff.contextSelection.primaryContextPackId}` : ""}
             </p>
           </div>
         ) : null}
         {copiedText ? (
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">Copied task text preview</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Voorbeeld van gekopieerde taaktekst</p>
             <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">{copiedText}</pre>
           </div>
         ) : null}
-        <div className="rounded-md border bg-muted/30 p-3 text-sm">
-          <p className="font-medium">Preview activity</p>
+        <div className="pb-tile p-3 text-sm">
+          <p className="font-medium">Voorbeeldactiviteit</p>
           {activity.length ? activity.map((item) => <p key={item} className="text-muted-foreground">{item}</p>) : (
-            <p className="text-muted-foreground">No task preview action yet.</p>
+            <p className="text-muted-foreground">Nog geen actie in het taakvoorbeeld.</p>
           )}
         </div>
       </CardContent>

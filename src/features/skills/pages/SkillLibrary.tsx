@@ -1,5 +1,6 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -110,69 +111,69 @@ const SkillLibrary = () => {
       await navigator.clipboard?.writeText(content);
       showSuccess(message);
     } catch {
-      showSuccess("Prepared; clipboard unavailable");
+      showSuccess("Voorbereid; klembord niet beschikbaar");
     }
   };
 
   const toggleSkill = (skill: CodexSkill) => {
-    setProjectSkillEnabled(project.id, skill.id, !activeIds.has(skill.id), activeIds.has(skill.id) ? "Disabled from Skill Library." : "Enabled from Skill Library.");
+    setProjectSkillEnabled(project.id, skill.id, !activeIds.has(skill.id), activeIds.has(skill.id) ? "Uitgeschakeld via Uitvoeringsprofielen." : "Ingeschakeld via Uitvoeringsprofielen.");
   };
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Codex Skills"
-        subtitle="Reusable build profiles for Repo Builder, Execution Center, Prompt Builder and project handoffs. Skills are not autonomous agents; they are reusable instructions, context requirements and quality gates."
+        title="Uitvoeringsprofielen"
+        subtitle="Herbruikbare bouwprofielen voor de Repositorybouwer, Uitvoering, de Promptbouwer en projectoverdrachten. Profielen zijn geen autonome agents; het zijn herbruikbare instructies, contextvereisten en kwaliteitspoorten."
         actions={
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
             <Button size="sm" onClick={() => applyRecommendedProjectSkills(project.id)}>
-              <Sparkles size={14} className="mr-2" />Apply recommended set
+              <Sparkles size={14} className="mr-2" />Aanbevolen set toepassen
             </Button>
-            <Button size="sm" variant="outline" onClick={() => copyText(skillBlock, "Active skill block copied")}>
-              <ClipboardCopy size={14} className="mr-2" />Copy active skill block
+            <Button size="sm" variant="outline" onClick={() => copyText(skillBlock, "Actief profielblok gekopieerd")}>
+              <ClipboardCopy size={14} className="mr-2" />Actief profielblok kopiëren
             </Button>
             <Button size="sm" variant="outline" onClick={() => downloadText(`${project.id}-codex-skills.md`, skillBlock)}>
-              <Download size={14} className="mr-2" />Download summary
+              <Download size={14} className="mr-2" />Samenvatting downloaden
             </Button>
           </div>
         }
       />
 
       <section className="grid gap-4 md:grid-cols-4">
-        <Card className="border-l-4 border-l-primary">
-          <CardHeader className="pb-2"><CardDescription>Active project skills</CardDescription></CardHeader>
+        <Card className="">
+          <CardHeader className="pb-2"><CardDescription>Actieve projectprofielen</CardDescription></CardHeader>
           <CardContent className="text-3xl font-semibold">{activeSkills.length}</CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardDescription>Recommended gaps</CardDescription></CardHeader>
+          <CardHeader className="pb-2"><CardDescription>Aanbevolen hiaten</CardDescription></CardHeader>
           <CardContent className="text-3xl font-semibold">{coverage?.missingRecommendedIds.length ?? 0}</CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2"><CardDescription>Validation commands</CardDescription></CardHeader>
+          <CardHeader className="pb-2"><CardDescription>Controlecommando's</CardDescription></CardHeader>
           <CardContent className="text-3xl font-semibold">{coverage?.validationCommands.length ?? 0}</CardContent>
         </Card>
-        <Card className={coverage?.hasQaSkill ? "border-emerald-200" : "border-amber-300 bg-amber-50/50"}>
-          <CardHeader className="pb-2"><CardDescription>QA/QC coverage</CardDescription></CardHeader>
+        <Card className={coverage?.hasQaSkill ? "border-info/30" : "border-warning/30 bg-warning/10"}>
+          <CardHeader className="pb-2"><CardDescription>QA/QC-dekking</CardDescription></CardHeader>
           <CardContent className="flex items-center gap-2 text-sm font-semibold">
-            {coverage?.hasQaSkill ? <CheckCircle2 size={18} className="text-emerald-600" /> : <ShieldAlert size={18} className="text-amber-600" />}
-            {coverage?.hasQaSkill ? "Skill active" : "Add qa-qc-review"}
+            {coverage?.hasQaSkill ? <CheckCircle2 size={18} className="text-info" /> : <ShieldAlert size={18} className="text-warning" />}
+            {coverage?.hasQaSkill ? "Profiel actief" : "qa-qc-review toevoegen"}
           </CardContent>
         </Card>
       </section>
 
-      <Card className="border-l-4 border-l-violet-500 bg-violet-50/40">
+      <Card className="">
         <CardHeader>
           <CardTitle>{moduleExplanation.title}</CardTitle>
           <CardDescription>
-            Use this when: {moduleExplanation.useWhen} Outputs: {moduleExplanation.outputs} Next step: {moduleExplanation.nextStep}
+            Gebruik dit wanneer {moduleExplanation.useWhen} Resultaat: {moduleExplanation.outputs} Volgende stap: {moduleExplanation.nextStep}
           </CardDescription>
         </CardHeader>
         {!activeSkills.length ? (
           <CardContent>
             <div className="flex flex-col gap-3 rounded-lg border border-dashed bg-background p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-muted-foreground">No active skills yet. Apply the recommended set before creating delivery packages or Codex handoffs.</p>
+              <p className="text-muted-foreground">Nog geen actieve profielen. Pas de aanbevolen set toe voordat je leveringspakketten of overdrachten maakt.</p>
               <Button size="sm" onClick={() => applyRecommendedProjectSkills(project.id)}>
-                <Sparkles size={14} className="mr-2" />Apply recommended set
+                <Sparkles size={14} className="mr-2" />Aanbevolen set toepassen
               </Button>
             </div>
           </CardContent>
@@ -182,19 +183,19 @@ const SkillLibrary = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Filter size={18} /> Filters</CardTitle>
-          <CardDescription>Filter the built-in catalog by category, target area or stack.</CardDescription>
+          <CardDescription>Filter de ingebouwde catalogus op categorie, doelgebied of stack.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-3">
           <select value={category} onChange={(event) => setCategory(event.target.value as typeof category)} className="rounded-md border bg-background px-3 py-2 text-sm">
-            <option value="all">All categories</option>
+            <option value="all">Alle categorieën</option>
             {categories.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
           <select value={targetArea} onChange={(event) => setTargetArea(event.target.value)} className="rounded-md border bg-background px-3 py-2 text-sm">
-            <option value="all">All target areas</option>
+            <option value="all">Alle doelgebieden</option>
             {targetAreas.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
           <select value={stack} onChange={(event) => setStack(event.target.value)} className="rounded-md border bg-background px-3 py-2 text-sm">
-            <option value="all">All stacks</option>
+            <option value="all">Alle stacks</option>
             {stacks.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </CardContent>
@@ -204,10 +205,10 @@ const SkillLibrary = () => {
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-semibold">Built-in skills</h2>
-              <p className="text-sm text-muted-foreground">Recommended skills are highlighted. Active skills guide prompts, repo packages and execution briefs.</p>
+              <h2 className="text-lg font-semibold">Ingebouwde profielen</h2>
+              <p className="text-sm text-muted-foreground">Aanbevolen profielen zijn gemarkeerd. Actieve profielen sturen prompts, repositorypakketten en uitvoeringsbriefings.</p>
             </div>
-            <Badge variant="outline">{filteredSkills.length} shown / {catalog.length} total</Badge>
+            <Badge variant="outline">{filteredSkills.length} getoond / {catalog.length} totaal</Badge>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
             {filteredSkills.map((skill) => {
@@ -226,8 +227,8 @@ const SkillLibrary = () => {
                       <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{skill.description}</p>
                     </div>
                     <div className="flex flex-wrap justify-end gap-1">
-                      {active ? <Badge>Active</Badge> : <Badge variant="outline">Inactive</Badge>}
-                      {recommended ? <Badge variant="secondary">Recommended</Badge> : null}
+                      {active ? <Badge>Actief</Badge> : <Badge variant="outline">Inactief</Badge>}
+                      {recommended ? <Badge variant="secondary">Aanbevolen</Badge> : null}
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1">
@@ -242,7 +243,7 @@ const SkillLibrary = () => {
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Library size={18} /> Skill detail</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Library size={18} /> Profieldetail</CardTitle>
             <CardDescription>{selectedSkill?.id}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -252,54 +253,54 @@ const SkillLibrary = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-semibold">{selectedSkill.name}</h2>
                     <Button size="sm" variant={activeIds.has(selectedSkill.id) ? "outline" : "default"} onClick={() => toggleSkill(selectedSkill)}>
-                      {activeIds.has(selectedSkill.id) ? "Deactivate" : "Activate"}
+                      {activeIds.has(selectedSkill.id) ? "Uitschakelen" : "Inschakelen"}
                     </Button>
                   </div>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{selectedSkill.description}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Category</p><p>{selectedSkill.category}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Default</p><p>{selectedSkill.enabledByDefault ? "enabled" : "manual"}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Context</p><p>{selectedSkill.requiredContext.length}</p></div>
-                  <div className="rounded-md border p-2"><p className="text-xs text-muted-foreground">Commands</p><p>{selectedSkill.validationCommands.length}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Categorie</p><p>{valueLabel(selectedSkill.category)}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Standaard</p><p>{selectedSkill.enabledByDefault ? "enabled" : "manual"}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Context</p><p>{selectedSkill.requiredContext.length}</p></div>
+                  <div className="pb-tile p-2"><p className="text-xs text-muted-foreground">Commando's</p><p>{selectedSkill.validationCommands.length}</p></div>
                 </div>
                 <div className="space-y-3 text-sm">
                   <div>
-                    <p className="font-semibold">Where used</p>
+                    <p className="font-semibold">Waar gebruikt</p>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {selectedSkill.targetAreas.map((item) => <Badge key={item} variant="outline">{item}</Badge>)}
                     </div>
                   </div>
                   <div>
-                    <p className="font-semibold">Required context</p>
+                    <p className="font-semibold">Vereiste context</p>
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{selectedSkill.requiredContext.map((item) => <li key={item}>{item}</li>)}</ul>
                   </div>
                   <div>
-                    <p className="font-semibold">Typical files</p>
+                    <p className="font-semibold">Typische bestanden</p>
                     <div className="mt-2 flex flex-wrap gap-1">{selectedSkill.typicalFiles.map((item) => <Badge key={item} variant="secondary" className="font-mono text-[10px]">{item}</Badge>)}</div>
                   </div>
                   <div>
-                    <p className="font-semibold">Validation commands</p>
+                    <p className="font-semibold">Controlecommando's</p>
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{selectedSkill.validationCommands.map((item) => <li key={item}><code>{item}</code></li>)}</ul>
                   </div>
                   <div>
-                    <p className="font-semibold">Quality checklist</p>
+                    <p className="font-semibold">Kwaliteitschecklist</p>
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{selectedSkill.qualityChecklist.map((item) => <li key={item}>{item}</li>)}</ul>
                   </div>
                   <div>
-                    <p className="font-semibold">Risks</p>
+                    <p className="font-semibold">Risico's</p>
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{selectedSkill.riskNotes.map((item) => <li key={item}>{item}</li>)}</ul>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => copyText(skillToMarkdown(selectedSkill), "Skill prompt block copied")}>
-                    <TerminalSquare size={14} className="mr-2" />Copy block
+                  <Button size="sm" variant="outline" onClick={() => copyText(skillToMarkdown(selectedSkill), "Profielprompt gekopieerd")}>
+                    <TerminalSquare size={14} className="mr-2" />Blok kopiëren
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => downloadText(`${selectedSkill.id}.md`, skillToMarkdown(selectedSkill))}>
-                    <Download size={14} className="mr-2" />Download
+                    <Download size={14} className="mr-2" />Downloaden
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/repo-builder`)}>
-                    <ListChecks size={14} className="mr-2" />Use in Repo Builder
+                    <ListChecks size={14} className="mr-2" />Gebruiken in de Repositorybouwer
                   </Button>
                 </div>
                 <Textarea readOnly value={skillToMarkdown(selectedSkill)} className="min-h-64 font-mono text-xs" />

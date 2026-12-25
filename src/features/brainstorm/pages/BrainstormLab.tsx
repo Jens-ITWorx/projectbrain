@@ -1,5 +1,7 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -72,11 +74,11 @@ const downloadTextFile = (filename: string, content: string) => {
 
 const angleClass: Record<BrainstormIdea["angle"], string> = {
   core: "bg-primary/10 text-primary border-primary/20",
-  ux: "bg-blue-500/10 text-blue-700 border-blue-500/20",
-  technical: "bg-violet-500/10 text-violet-700 border-violet-500/20",
-  risk: "bg-amber-500/10 text-amber-700 border-amber-500/20",
-  growth: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20",
-  wildcard: "bg-fuchsia-500/10 text-fuchsia-700 border-fuchsia-500/20",
+  ux: "bg-info/10 text-info border-info/30",
+  technical: "bg-muted/60 text-foreground border-border",
+  risk: "bg-warning/10 text-warning border-warning/30",
+  growth: "bg-info/10 text-info border-info/30",
+  wildcard: "bg-muted/60 text-foreground border-border",
   implementation: "bg-slate-900/10 text-slate-700 border-slate-900/20",
 };
 
@@ -163,7 +165,7 @@ const BrainstormLab = () => {
   const handleCreate = async () => {
     if (!project || !canCreate) return;
     const seed = {
-      title: title.trim() || `Brainstorm for ${project.name}`,
+      title: title.trim() || `Brainstorm voor ${project.name}`,
       prompt: prompt.trim() || title.trim(),
       scope,
       mode,
@@ -177,16 +179,16 @@ const BrainstormLab = () => {
         const created = (await realClient.brainstorms.createBrainstorm(project.id, toBrainstormPayload(previewSession))).data;
         setSelectedSessionId(created.id);
         brainstormsData.reload();
-        setActionMessage("Brainstorm saved to the backend database.");
+        setActionMessage("Brainstorm opgeslagen in de backenddatabase.");
       } else {
         const session = createBrainstorm(project.id, seed);
         if (session) setSelectedSessionId(session.id);
-        setActionMessage("Brainstorm saved to local project memory.");
+        setActionMessage("Brainstorm opgeslagen in het lokale projectgeheugen.");
       }
       setTitle("");
       setPrompt("");
     } catch (error) {
-      setActionMessage(error instanceof Error ? error.message : "Could not create brainstorm.");
+      setActionMessage(getUserFacingError(error, "Brainstorm maken is mislukt."));
     }
   };
 
@@ -196,9 +198,9 @@ const BrainstormLab = () => {
       try {
         await realClient.brainstorms.updateBrainstorm(project.id, session.id, toBrainstormPayload(session));
         brainstormsData.reload();
-        setActionMessage("Brainstorm changes saved to database.");
+        setActionMessage("Wijzigingen aan de brainstorm opgeslagen in de database.");
       } catch (error) {
-        setActionMessage(error instanceof Error ? error.message : "Could not save brainstorm changes.");
+        setActionMessage(getUserFacingError(error, "Wijzigingen aan de brainstorm opslaan is mislukt."));
       }
       return;
     }
@@ -230,7 +232,7 @@ const BrainstormLab = () => {
       await brainstormsData.reload();
       navigate(result.data.targetRoute ?? fallbackRoute);
     } catch (error) {
-      setActionMessage(error instanceof Error ? error.message : "Could not convert brainstorm.");
+      setActionMessage(getUserFacingError(error, "Brainstorm omzetten is mislukt."));
     }
   };
 
@@ -291,7 +293,7 @@ const BrainstormLab = () => {
       name: selectedSession.title,
       description: selectedSession.prompt,
       primaryGoal: selectedSession.ideas.find((idea) => selectedSession.selectedIdeaIds.includes(idea.id))?.title ?? selectedSession.title,
-      firstSlice: selectedSession.ideas.find((idea) => selectedSession.selectedIdeaIds.includes(idea.id))?.nextStep ?? "Build the smallest reviewable slice from this brainstorm.",
+      firstSlice: selectedSession.ideas.find((idea) => selectedSession.selectedIdeaIds.includes(idea.id))?.nextStep ?? "Bouw het kleinste beoordeelbare deel uit deze brainstorm.",
     });
     navigate(`/projects/new?${params.toString()}`);
   };
@@ -302,54 +304,54 @@ const BrainstormLab = () => {
   const graphSummary = useMemo(() => selectedSession ? createBrainstormIdeaGraphSummary(selectedSession) : undefined, [selectedSession]);
 
   if (!project) {
-    return <EmptyState icon={BrainCircuit} title="No project selected" description="Open or create a project before starting a brainstorm." action={{ label: "Open projects", onClick: () => navigate("/projects") }} />;
+    return <EmptyState icon={BrainCircuit} title="Geen project gekozen" description="Open of maak een project voordat je een brainstorm start." action={{ label: "Projecten openen", onClick: () => navigate("/projects") }} />;
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Brainstorm CPU"
-        subtitle="Explore ideas, cluster options, and convert the best outcomes into review-gated project or feature work."
+        title="Brainstorm"
+        subtitle="Verken ideeën, groepeer opties en zet de beste uitkomsten om in project- of functiewerk dat eerst beoordeeld wordt."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button className="gap-2" onClick={handleCreate} disabled={!canCreate}>
-              <WandSparkles size={14} /> Run brainstorm
+              <WandSparkles size={14} /> Brainstorm starten
             </Button>
             <Button variant="outline" className="gap-2" onClick={() => navigate(`/projects/${project.id}/review-queue`)}>
-              <CheckCircle2 size={14} /> Open Review Queue
+              <CheckCircle2 size={14} /> Beoordelingen openen
             </Button>
           </div>
         }
       />
 
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-muted/30 p-3 text-sm text-muted-foreground">
-        <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Database-backed Brainstorm CPU" : "Local Brainstorm CPU"}</Badge>
-        {brainstormsData.isLoading ? <span>Loading brainstorm memory...</span> : <span>{sessions.length} saved sessions available.</span>}
+        <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Brainstorm met database" : "Lokale brainstorm"}</Badge>
+        {brainstormsData.isLoading ? <span>Brainstormgeheugen laden...</span> : <span>{sessions.length} opgeslagen sessies beschikbaar.</span>}
         {brainstormsData.error ? <span className="text-destructive">{brainstormsData.error.message}</span> : null}
-        {selectedSession ? <span>Active: {selectedSession.status}</span> : null}
+        {selectedSession ? <span>Actief: {valueLabel(selectedSession.status)}</span> : null}
         {actionMessage ? <span>{actionMessage}</span> : null}
       </div>
 
       <section className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-        <Card className="border-l-4 border-l-primary">
+        <Card className="">
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="gap-2"><BrainCircuit size={14} /> Extra CPU</Badge>
+              <Badge className="gap-2"><BrainCircuit size={14} /> Extra rekenkracht</Badge>
               <Badge variant="outline">{projectName}</Badge>
             </div>
-            <CardTitle>Start a structured brainstorm</CardTitle>
+            <CardTitle>Een gestructureerde brainstorm starten</CardTitle>
             <CardDescription>
-              Use this for full project ideas, feature concepts, specific UX parts, architecture alternatives or documentation strategy.
+              Gebruik dit voor volledige projectideeën, functieconcepten, specifieke UX-onderdelen, architectuuralternatieven of documentatiestrategie.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 md:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="brainstorm-title">Idea title</Label>
-                <Input id="brainstorm-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Ultimate design documentation builder" />
+                <Label htmlFor="brainstorm-title">Titel van het idee</Label>
+                <Input id="brainstorm-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="bv. Ultieme bouwer van ontwerpdocumentatie" />
               </div>
               <div className="grid gap-2">
-                <Label>Scope</Label>
+                <Label>Bereik</Label>
                 <Select value={scope} onValueChange={(value) => setScope(value as BrainstormScope)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -360,31 +362,31 @@ const BrainstormLab = () => {
             </div>
             <div className="grid gap-3 md:grid-cols-[1fr_260px]">
               <div className="grid gap-2">
-                <Label htmlFor="brainstorm-prompt">What should the Brainstorm CPU explore?</Label>
-                <Textarea id="brainstorm-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} className="min-h-36" placeholder="Describe the rough idea, problem, feature, project or uncertain part. More context gives better clusters and conversion candidates." />
+                <Label htmlFor="brainstorm-prompt">Wat moet de brainstorm verkennen?</Label>
+                <Textarea id="brainstorm-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} className="min-h-36" placeholder="Beschrijf het ruwe idee, probleem, de functie, het project of het onzekere onderdeel. Meer context geeft betere clusters en omzetkandidaten." />
               </div>
               <div className="grid gap-2">
-                <Label>Mode</Label>
+                <Label>Modus</Label>
                 <Select value={mode} onValueChange={(value) => setMode(value as BrainstormMode)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {brainstormModeOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <div className="rounded-xl border bg-muted/30 p-3 text-xs text-muted-foreground">
+                <div className="pb-tile p-3 text-xs text-muted-foreground">
                   {brainstormModeOptions.find((option) => option.value === mode)?.description}
                 </div>
               </div>
             </div>
-            <div className="rounded-xl border bg-muted/25 p-3">
-              <p className="text-sm font-semibold">Brainstorm templates</p>
-              <p className="mt-1 text-xs text-muted-foreground">Start faster with a focused thinking mode.</p>
+            <div className="pb-tile p-3">
+              <p className="text-sm font-semibold">Brainstormsjablonen</p>
+              <p className="mt-1 text-xs text-muted-foreground">Start sneller met een gerichte denkmodus.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {[
-                  ["New project", "project", "diverge", "Explore a new project idea from multiple angles."],
-                  ["Next feature", "feature", "implementation", "Find the smallest valuable feature slice."],
-                  ["Architecture risk", "architecture", "stress-test", "Stress-test architecture and identify weak spots."],
-                  ["Missing docs", "documentation", "structure", "Find missing or stale documentation."],
+                  ["Nieuw project", "project", "diverge", "Verken een nieuw projectidee vanuit meerdere invalshoeken."],
+                  ["Volgende functie", "feature", "implementation", "Vind het kleinste waardevolle functiedeel."],
+                  ["Architectuurrisico", "architecture", "stress-test", "Test de architectuur grondig en vind zwakke plekken."],
+                  ["Ontbrekende documentatie", "documentation", "structure", "Vind ontbrekende of verouderde documentatie."],
                 ].map(([label, nextScope, nextMode, nextPrompt]) => (
                   <Button
                     key={label}
@@ -409,22 +411,22 @@ const BrainstormLab = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle>Brainstorm memory</CardTitle>
-            <CardDescription>Saved sessions can later become projects, features, blueprint docs or review items.</CardDescription>
+            <CardTitle>Brainstormgeheugen</CardTitle>
+            <CardDescription>Opgeslagen sessies kunnen later projecten, functies, blauwdrukdocumenten of beoordelingsitems worden.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-3 gap-3 text-sm">
-              <div className="rounded-xl border p-3"><p className="text-muted-foreground">Sessions</p><p className="text-2xl font-semibold">{sessions.length}</p></div>
-              <div className="rounded-xl border p-3"><p className="text-muted-foreground">Selected ideas</p><p className="text-2xl font-semibold">{sessions.reduce((total, session) => total + session.selectedIdeaIds.length, 0)}</p></div>
-              <div className="rounded-xl border p-3"><p className="text-muted-foreground">Converted</p><p className="text-2xl font-semibold">{sessions.filter((session) => session.status === "converted").length}</p></div>
+              <div className="pb-tile p-3"><p className="text-muted-foreground">Sessies</p><p className="text-2xl font-semibold">{sessions.length}</p></div>
+              <div className="pb-tile p-3"><p className="text-muted-foreground">Gekozen ideeën</p><p className="text-2xl font-semibold">{sessions.reduce((total, session) => total + session.selectedIdeaIds.length, 0)}</p></div>
+              <div className="pb-tile p-3"><p className="text-muted-foreground">Omgezet</p><p className="text-2xl font-semibold">{sessions.filter((session) => session.status === "converted").length}</p></div>
             </div>
-            <div className="rounded-xl border bg-primary/5 p-4">
+            <div className="pb-tile p-4">
               <div className="flex items-start gap-3">
                 <Sparkles className="mt-1 text-primary" size={18} />
                 <div>
-                  <p className="font-semibold">How it fits ProjectBrain</p>
+                  <p className="font-semibold">Hoe het in ProjectBrain past</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Brainstorms are not accepted truth. They are an exploration layer that can create review-gated candidates for features, docs, context packs or new projects.
+                    Brainstorms zijn geen vastgestelde projectkennis. Ze vormen een verkenningslaag die kandidaten voor functies, documentatie, contextpakketten of nieuwe projecten maakt die eerst beoordeeld worden.
                   </p>
                 </div>
               </div>
@@ -436,16 +438,16 @@ const BrainstormLab = () => {
       <section className="grid gap-4 lg:grid-cols-[340px_1fr]">
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle>Saved brainstorms</CardTitle>
-            <CardDescription>Search and reopen previous exploration sessions.</CardDescription>
+            <CardTitle>Opgeslagen brainstorms</CardTitle>
+            <CardDescription>Doorzoek eerdere verkenningssessies en open ze opnieuw.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="relative">
               <Search className="absolute left-3 top-3 text-muted-foreground" size={15} />
-              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search brainstorms" className="pl-9" />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Brainstorms zoeken" className="pl-9" />
             </div>
             {filteredSessions.length === 0 ? (
-              <EmptyState icon={Lightbulb} title="No brainstorms yet" description="Run the first session above to create reusable idea memory." />
+              <EmptyState icon={Lightbulb} title="Nog geen brainstorms" description="Start hierboven de eerste sessie om herbruikbaar ideeëngeheugen op te bouwen." />
             ) : (
               <div className="space-y-2">
                 {filteredSessions.map((session) => (
@@ -465,7 +467,7 @@ const BrainstormLab = () => {
                     <div className="mt-3 flex flex-wrap gap-1">
                       <Badge variant="secondary">{session.scope}</Badge>
                       <Badge variant="secondary">{session.mode}</Badge>
-                      <Badge variant="secondary">{session.ideas.length} ideas</Badge>
+                      <Badge variant="secondary">{session.ideas.length} ideeën</Badge>
                     </div>
                   </button>
                 ))}
@@ -481,27 +483,27 @@ const BrainstormLab = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge className="gap-2"><Target size={14} /> {selectedSession.scope}</Badge>
                   <Badge variant="outline">{selectedSession.mode}</Badge>
-                  <Badge variant="outline">avg {sessionSummary?.averageScore ?? 0}/100</Badge>
+                  <Badge variant="outline">gem. {sessionSummary?.averageScore ?? 0}/100</Badge>
                 </div>
                 <h2 className="mt-2 text-xl font-semibold">{selectedSession.title}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{selectedSession.contextSummary}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" className="gap-2" onClick={() => navigator.clipboard.writeText(markdown)}><Copy size={14} /> Copy</Button>
-                <Button variant="outline" className="gap-2" onClick={() => downloadTextFile(`${selectedSession.id}.md`, markdown)}><Download size={14} /> Export</Button>
-                <Button variant="outline" className="gap-2" onClick={openProjectSetupPrefill}><Rocket size={14} /> New project setup</Button>
-                <Button className="gap-2" onClick={convertSelected} disabled={selectedSession.status === "converted"}><ArrowRight size={14} /> Convert to feature</Button>
+                <Button variant="outline" className="gap-2" onClick={() => navigator.clipboard.writeText(markdown)}><Copy size={14} /> Kopiëren</Button>
+                <Button variant="outline" className="gap-2" onClick={() => downloadTextFile(`${selectedSession.id}.md`, markdown)}><Download size={14} /> Exporteren</Button>
+                <Button variant="outline" className="gap-2" onClick={openProjectSetupPrefill}><Rocket size={14} /> Nieuw project instellen</Button>
+                <Button className="gap-2" onClick={convertSelected} disabled={selectedSession.status === "converted"}><ArrowRight size={14} /> Omzetten naar functie</Button>
               </div>
             </div>
 
             <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8">
-              <TabsTrigger value="ideas">Ideas</TabsTrigger>
+              <TabsTrigger value="ideas">Ideeën</TabsTrigger>
               <TabsTrigger value="clusters">Clusters</TabsTrigger>
-              <TabsTrigger value="graph">Idea graph</TabsTrigger>
-              <TabsTrigger value="history">History</TabsTrigger>
-              <TabsTrigger value="compare">Compare</TabsTrigger>
-              <TabsTrigger value="outcomes">Outcomes</TabsTrigger>
-              <TabsTrigger value="conversions">Convert</TabsTrigger>
+              <TabsTrigger value="graph">Ideeëngrafiek</TabsTrigger>
+              <TabsTrigger value="history">Geschiedenis</TabsTrigger>
+              <TabsTrigger value="compare">Vergelijken</TabsTrigger>
+              <TabsTrigger value="outcomes">Uitkomsten</TabsTrigger>
+              <TabsTrigger value="conversions">Omzetten</TabsTrigger>
               <TabsTrigger value="markdown">Markdown</TabsTrigger>
             </TabsList>
 
@@ -509,11 +511,11 @@ const BrainstormLab = () => {
               <Card>
                 <CardContent className="grid gap-3 p-4 md:grid-cols-4">
                   <div>
-                    <Label>Angle</Label>
+                    <Label>Invalshoek</Label>
                     <Select value={ideaAngleFilter} onValueChange={setIdeaAngleFilter}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All angles</SelectItem>
+                        <SelectItem value="all">Alle invalshoeken</SelectItem>
                         {Object.keys(angleClass).map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                       </SelectContent>
                     </Select>
@@ -523,10 +525,10 @@ const BrainstormLab = () => {
                     <Select value={ideaImpactFilter} onValueChange={setIdeaImpactFilter}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All impact</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="all">Alle impact</SelectItem>
+                        <SelectItem value="high">Hoog</SelectItem>
+                        <SelectItem value="medium">Middel</SelectItem>
+                        <SelectItem value="low">Laag</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -535,20 +537,20 @@ const BrainstormLab = () => {
                     <Select value={ideaStatusFilter} onValueChange={setIdeaStatusFilter}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="all">All status</SelectItem>
-                        <SelectItem value="selected">Selected</SelectItem>
-                        <SelectItem value="promising">Promising</SelectItem>
-                        <SelectItem value="raw">Raw</SelectItem>
-                        <SelectItem value="converted">Converted</SelectItem>
+                        <SelectItem value="all">Alle statussen</SelectItem>
+                        <SelectItem value="selected">Gekozen</SelectItem>
+                        <SelectItem value="promising">Veelbelovend</SelectItem>
+                        <SelectItem value="raw">Ruw</SelectItem>
+                        <SelectItem value="converted">Omgezet</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="flex items-end">
-                    <Button variant="outline" className="w-full" onClick={() => { setIdeaAngleFilter("all"); setIdeaImpactFilter("all"); setIdeaStatusFilter("all"); }}>Reset filters</Button>
+                    <Button variant="outline" className="w-full" onClick={() => { setIdeaAngleFilter("all"); setIdeaImpactFilter("all"); setIdeaStatusFilter("all"); }}>Filters herstellen</Button>
                   </div>
                 </CardContent>
               </Card>
-              {filteredIdeas.length === 0 ? <EmptyState icon={Search} title="No ideas match these filters" description="Reset filters or select another brainstorm session." /> : null}
+              {filteredIdeas.length === 0 ? <EmptyState icon={Search} title="Geen ideeën voldoen aan deze filters" description="Herstel de filters of kies een andere brainstormsessie." /> : null}
               {filteredIdeas.map((idea) => (
                 <Card key={idea.id} className={selectedSession.selectedIdeaIds.includes(idea.id) ? "border-primary" : undefined}>
                   <CardContent className="p-4">
@@ -558,11 +560,11 @@ const BrainstormLab = () => {
                           <Badge className={angleClass[idea.angle]} variant="outline">{idea.angle}</Badge>
                           <Badge variant="secondary">score {idea.score}</Badge>
                           <Badge variant="secondary">{idea.impact} impact</Badge>
-                          <Badge variant="secondary">{idea.effort} effort</Badge>
+                          <Badge variant="secondary">{idea.effort} inspanning</Badge>
                         </div>
                         <h3 className="font-semibold">{idea.title}</h3>
                         <p className="text-sm text-muted-foreground">{idea.description}</p>
-                        <p className="text-xs text-muted-foreground"><strong>Next:</strong> {idea.nextStep}</p>
+                        <p className="text-xs text-muted-foreground"><strong>Volgende:</strong> {idea.nextStep}</p>
                       </div>
                       <Button variant={selectedSession.selectedIdeaIds.includes(idea.id) ? "default" : "outline"} size="sm" onClick={() => toggleIdea(idea.id)}>
                         {selectedSession.selectedIdeaIds.includes(idea.id) ? "Selected" : "Select"}
@@ -581,7 +583,7 @@ const BrainstormLab = () => {
                     <CardDescription>{cluster.summary}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">
-                    <p><strong>Ideas:</strong> {cluster.ideaIds.length}</p>
+                    <p><strong>Ideeën:</strong> {cluster.ideaIds.length}</p>
                     <p className="text-muted-foreground">{cluster.recommendedAction}</p>
                   </CardContent>
                 </Card>
@@ -592,21 +594,21 @@ const BrainstormLab = () => {
             <TabsContent value="graph" className="space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><Network size={16} /> Idea graph</CardTitle>
-                  <CardDescription>Trace how raw ideas cluster into candidate outcomes before anything becomes project truth.</CardDescription>
+                  <CardTitle className="flex items-center gap-2"><Network size={16} /> Ideeëngrafiek</CardTitle>
+                  <CardDescription>Volg hoe ruwe ideeën clusteren tot mogelijke uitkomsten voordat iets vastgestelde projectkennis wordt.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex flex-wrap gap-2 rounded-xl border bg-muted/20 p-3 text-sm text-muted-foreground">
-                    <span>Graph filters mirror the Ideas tab:</span>
-                    <Badge variant="outline">angle: {ideaAngleFilter}</Badge>
+                  <div className="pb-tile flex flex-wrap gap-2 p-3 text-sm text-muted-foreground">
+                    <span>De grafiekfilters volgen het tabblad Ideeën:</span>
+                    <Badge variant="outline">invalshoek: {ideaAngleFilter}</Badge>
                     <Badge variant="outline">impact: {ideaImpactFilter}</Badge>
                     <Badge variant="outline">status: {ideaStatusFilter}</Badge>
                   </div>
                   <div className="grid gap-3 lg:grid-cols-3">
                     <div className="space-y-3 rounded-2xl border bg-muted/20 p-3">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Selected signals</p>
-                      {filteredSelectedIdeas.length === 0 ? <p className="text-sm text-muted-foreground">No selected ideas match the current filters.</p> : filteredSelectedIdeas.map((idea) => (
-                        <div key={idea.id} className="rounded-xl border bg-background p-3">
+                      <p className="text-xs font-semibold text-muted-foreground">Gekozen signalen</p>
+                      {filteredSelectedIdeas.length === 0 ? <p className="text-sm text-muted-foreground">Geen gekozen ideeën voldoen aan de huidige filters.</p> : filteredSelectedIdeas.map((idea) => (
+                        <div key={idea.id} className="pb-tile p-3">
                           <Badge className={angleClass[idea.angle]} variant="outline">{idea.angle}</Badge>
                           <p className="mt-2 text-sm font-semibold">{idea.title}</p>
                           <p className="text-xs text-muted-foreground">score {idea.score} • {idea.impact} impact</p>
@@ -614,28 +616,28 @@ const BrainstormLab = () => {
                       ))}
                     </div>
                     <div className="space-y-3 rounded-2xl border bg-muted/20 p-3">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Clusters</p>
+                      <p className="text-xs font-semibold text-muted-foreground">Clusters</p>
                       {selectedSession.clusters.map((cluster) => (
-                        <div key={cluster.id} className="rounded-xl border bg-background p-3">
+                        <div key={cluster.id} className="pb-tile p-3">
                           <p className="text-sm font-semibold">{cluster.title}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">{cluster.ideaIds.filter((ideaId) => selectedSession.selectedIdeaIds.includes(ideaId)).length} selected signals feed this cluster.</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{cluster.ideaIds.filter((ideaId) => selectedSession.selectedIdeaIds.includes(ideaId)).length} gekozen signalen voeden dit cluster.</p>
                           <p className="mt-2 text-xs text-muted-foreground">{cluster.recommendedAction}</p>
                         </div>
                       ))}
                     </div>
                     <div className="space-y-3 rounded-2xl border bg-muted/20 p-3">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Outcome routes</p>
+                      <p className="text-xs font-semibold text-muted-foreground">Uitkomstroutes</p>
                       {selectedSession.outcomes.map((outcome) => (
-                        <div key={outcome.id} className="rounded-xl border bg-background p-3">
+                        <div key={outcome.id} className="pb-tile p-3">
                           <div className="flex flex-wrap gap-1"><Badge>{outcome.type}</Badge><Badge variant="outline">{outcome.conversionStatus}</Badge></div>
                           <p className="mt-2 text-sm font-semibold">{outcome.title}</p>
-                          <p className="text-xs text-muted-foreground">{outcome.sourceIdeaIds.length} source ideas</p>
+                          <p className="text-xs text-muted-foreground">{outcome.sourceIdeaIds.length} bronideeën</p>
                         </div>
                       ))}
                     </div>
                   </div>
                   <div className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">
-                    Flow rule: brainstorms are allowed to diverge freely, but every conversion still lands in Review Queue, Documentation Hub, Context Packs or Blueprint Engine before becoming accepted truth.
+                    Regel: brainstorms mogen vrij uiteenlopen, maar elke omzetting komt eerst in Beoordelingen, Documentatie, contextpakketten of de Blauwdruk terecht voordat het vastgestelde projectkennis wordt.
                   </div>
                 </CardContent>
               </Card>
@@ -645,17 +647,17 @@ const BrainstormLab = () => {
             <TabsContent value="history" className="space-y-3">
               <Card>
                 <CardHeader>
-                  <CardTitle>Session timeline</CardTitle>
-                  <CardDescription>See how this idea moved from raw exploration to selected signals and conversion candidates.</CardDescription>
+                  <CardTitle>Sessietijdlijn</CardTitle>
+                  <CardDescription>Zie hoe dit idee van ruwe verkenning naar gekozen signalen en omzetkandidaten ging.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {[
-                    { label: "Created", value: new Date(selectedSession.createdAt).toLocaleString(), detail: selectedSession.generatedBy },
-                    { label: "Last updated", value: new Date(selectedSession.updatedAt).toLocaleString(), detail: selectedSession.status },
-                    { label: "Selected signals", value: `${selectedSession.selectedIdeaIds.length} ideas`, detail: graphSummary?.selectedAngles.join(", ") || "No selected angles" },
-                    { label: "Converted outcomes", value: `${graphSummary?.convertedOutcomes.length ?? 0} outcomes`, detail: graphSummary?.convertedOutcomes.map((item) => item.title).join(", ") || "Nothing converted yet" },
+                    { label: "Gemaakt", value: new Date(selectedSession.createdAt).toLocaleString(), detail: selectedSession.generatedBy },
+                    { label: "Laatst bijgewerkt", value: new Date(selectedSession.updatedAt).toLocaleString(), detail: selectedSession.status },
+                    { label: "Gekozen signalen", value: `${selectedSession.selectedIdeaIds.length} ideas`, detail: graphSummary?.selectedAngles.join(", ") || "Geen gekozen invalshoeken" },
+                    { label: "Omgezette uitkomsten", value: `${graphSummary?.convertedOutcomes.length ?? 0} outcomes`, detail: graphSummary?.convertedOutcomes.map((item) => item.title).join(", ") || "Nog niets omgezet" },
                   ].map((item, index) => (
-                    <div key={item.label} className="flex gap-3 rounded-xl border p-3">
+                    <div key={item.label} className="pb-tile flex gap-3 p-3">
                       <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{index + 1}</div>
                       <div>
                         <p className="font-medium">{item.label}: {item.value}</p>
@@ -667,14 +669,14 @@ const BrainstormLab = () => {
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Roadmap preview</CardTitle>
-                  <CardDescription>Copy this when a brainstorm should become a planning or initiative artifact.</CardDescription>
+                  <CardTitle>Voorbeeld van de roadmap</CardTitle>
+                  <CardDescription>Kopieer dit wanneer een brainstorm een plannings- of opdrachtdocument moet worden.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <pre className="max-h-80 overflow-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-100">{roadmapMarkdown}</pre>
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" className="gap-2" onClick={() => navigator.clipboard.writeText(roadmapMarkdown)}><Copy size={14} /> Copy roadmap</Button>
-                    <Button variant="outline" className="gap-2" onClick={() => downloadTextFile(`${selectedSession.id}-roadmap.md`, roadmapMarkdown)}><Download size={14} /> Export roadmap</Button>
+                    <Button variant="outline" className="gap-2" onClick={() => navigator.clipboard.writeText(roadmapMarkdown)}><Copy size={14} /> Roadmap kopiëren</Button>
+                    <Button variant="outline" className="gap-2" onClick={() => downloadTextFile(`${selectedSession.id}-roadmap.md`, roadmapMarkdown)}><Download size={14} /> Roadmap exporteren</Button>
                   </div>
                 </CardContent>
               </Card>
@@ -685,26 +687,26 @@ const BrainstormLab = () => {
             <TabsContent value="compare" className="space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle>Session comparison</CardTitle>
-                  <CardDescription>Compare this brainstorm with recent sessions to find repeated angles, reusable signals and roadmap convergence.</CardDescription>
+                  <CardTitle>Sessievergelijking</CardTitle>
+                  <CardDescription>Vergelijk deze brainstorm met recente sessies om terugkerende invalshoeken, herbruikbare signalen en roadmapconvergentie te vinden.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {sharedAngleRows.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No other sessions to compare yet. Run a few brainstorms to see convergence patterns.</p>
+                    <p className="text-sm text-muted-foreground">Nog geen andere sessies om mee te vergelijken. Start enkele brainstorms om convergentiepatronen te zien.</p>
                   ) : sharedAngleRows.map(({ session, overlap, selectedCount, averageScore }) => (
-                    <div key={session.id} className="rounded-xl border p-3">
+                    <div key={session.id} className="pb-tile p-3">
                       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                         <div>
                           <p className="font-medium">{session.title}</p>
-                          <p className="text-sm text-muted-foreground">{session.scope} · {session.mode} · {selectedCount} selected signals</p>
+                          <p className="text-sm text-muted-foreground">{session.scope} · {session.mode} · {selectedCount} gekozen signalen</p>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          <Badge variant="outline">avg {averageScore}/100</Badge>
-                          <Badge variant={overlap.length ? "default" : "outline"}>{overlap.length} shared angle(s)</Badge>
+                          <Badge variant="outline">gem. {averageScore}/100</Badge>
+                          <Badge variant={overlap.length ? "default" : "outline"}>{overlap.length} gedeelde {overlap.length === 1 ? "invalshoek" : "invalshoeken"}</Badge>
                         </div>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {overlap.length ? overlap.map((angle) => <Badge key={angle} className={angleClass[angle as BrainstormIdea["angle"]]} variant="outline">{angle}</Badge>) : <span className="text-xs text-muted-foreground">No shared angles with the selected brainstorm.</span>}
+                        {overlap.length ? overlap.map((angle) => <Badge key={angle} className={angleClass[angle as BrainstormIdea["angle"]]} variant="outline">{angle}</Badge>) : <span className="text-xs text-muted-foreground">Geen gedeelde invalshoeken met de gekozen brainstorm.</span>}
                       </div>
                     </div>
                   ))}
@@ -712,16 +714,16 @@ const BrainstormLab = () => {
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Convergence recommendation</CardTitle>
-                  <CardDescription>Use repeated angles as candidates for roadmap initiatives, context packs or Blueprint nodes.</CardDescription>
+                  <CardTitle>Aanbeveling voor convergentie</CardTitle>
+                  <CardDescription>Gebruik terugkerende invalshoeken als kandidaten voor roadmapopdrachten, contextpakketten of blauwdrukknooppunten.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm text-muted-foreground">
-                  <p>If the same angles appear across multiple brainstorms, ProjectBrain should treat them as stronger strategic signals. Convert them through Review Queue before adding them to accepted truth.</p>
+                  <p>Als dezelfde invalshoeken in meerdere brainstorms voorkomen, behandelt ProjectBrain ze als sterkere strategische signalen. Zet ze om via Beoordelingen voordat je ze aan vastgestelde projectkennis toevoegt.</p>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" onClick={convertInitiative} disabled={!selectedSession || selectedSession.status === "converted"}>
-                      <Flag size={14} className="mr-2" /> Merge current signals into initiative
+                      <Flag size={14} className="mr-2" /> Huidige signalen samenvoegen in opdracht
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/initiatives`)}>Open Initiatives</Button>
+                    <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/initiatives`)}>Opdrachten openen</Button>
                   </div>
                 </CardContent>
               </Card>
@@ -737,7 +739,7 @@ const BrainstormLab = () => {
                       <p className="text-sm text-muted-foreground">{outcome.summary}</p>
                     </div>
                     {outcome.targetRoute ? (
-                      <Button variant="outline" onClick={() => navigate(outcome.targetRoute ?? "#")}>Open target</Button>
+                      <Button variant="outline" onClick={() => navigate(outcome.targetRoute ?? "#")}>Doel openen</Button>
                     ) : (
                       <Button onClick={() => {
                         if (outcome.type === "project_candidate") openProjectSetupPrefill();
@@ -746,7 +748,7 @@ const BrainstormLab = () => {
                         else if (outcome.type === "implementation_slice") convertBlueprint();
                         else if (outcome.type === "initiative_candidate") convertInitiative();
                         else convertSelected();
-                      }}>Convert</Button>
+                      }}>Omzetten</Button>
                     )}
                   </CardContent>
                 </Card>
@@ -754,70 +756,70 @@ const BrainstormLab = () => {
             </TabsContent>
 
             <TabsContent value="conversions" className="grid gap-3 md:grid-cols-2">
-              <Card className="border-l-4 border-l-primary md:col-span-2">
+              <Card className="md:col-span-2">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base"><CheckCircle2 size={16} /> Review-gated conversion pipeline</CardTitle>
-                  <CardDescription>Conversions create candidates and review items first. Accepting a Brainstorm CPU review item in database mode now also materializes accepted truth.</CardDescription>
+                  <CardTitle className="flex items-center gap-2 text-base"><CheckCircle2 size={16} /> Omzetting met beoordelingspoort</CardTitle>
+                  <CardDescription>Omzettingen maken eerst kandidaten en beoordelingsitems. Een beoordelingsitem van Brainstorm accepteren in databasemodus maakt nu ook vastgestelde projectkennis aan.</CardDescription>
                 </CardHeader>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base"><Rocket size={16} /> New project candidate</CardTitle>
-                  <CardDescription>Use this brainstorm as a prefilled project setup input.</CardDescription>
+                  <CardTitle className="flex items-center gap-2 text-base"><Rocket size={16} /> Kandidaat voor nieuw project</CardTitle>
+                  <CardDescription>Gebruik deze brainstorm als vooraf ingevulde invoer voor de projectinstelling.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">Best for large ideas that should become their own ProjectBrain workspace.</p>
-                  <Button className="w-full gap-2" onClick={openProjectSetupPrefill}><Rocket size={14} /> Open project setup</Button>
+                  <p className="text-sm text-muted-foreground">Het best voor grote ideeën die een eigen ProjectBrain-werkruimte moeten worden.</p>
+                  <Button className="w-full gap-2" onClick={openProjectSetupPrefill}><Rocket size={14} /> Projectinstelling openen</Button>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base"><ArrowRight size={16} /> Feature candidate</CardTitle>
-                  <CardDescription>Create a review-gated feature with tasks and a proposed decision.</CardDescription>
+                  <CardTitle className="flex items-center gap-2 text-base"><ArrowRight size={16} /> Kandidaat voor functie</CardTitle>
+                  <CardDescription>Maak een functie met taken en een voorgestelde beslissing die eerst beoordeeld wordt.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">Best when the idea belongs inside this project as implementation work.</p>
-                  <Button className="w-full gap-2" onClick={convertSelected} disabled={selectedSession.status === "converted"}><ArrowRight size={14} /> Convert to feature</Button>
+                  <p className="text-sm text-muted-foreground">Het best wanneer het idee als uitvoeringswerk binnen dit project hoort.</p>
+                  <Button className="w-full gap-2" onClick={convertSelected} disabled={selectedSession.status === "converted"}><ArrowRight size={14} /> Omzetten naar functie</Button>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base"><FileText size={16} /> Documentation seed</CardTitle>
-                  <CardDescription>Send the idea into Documentation Hub and Review Queue.</CardDescription>
+                  <CardTitle className="flex items-center gap-2 text-base"><FileText size={16} /> Startpunt voor documentatie</CardTitle>
+                  <CardDescription>Stuur het idee naar Documentatie en Beoordelingen.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">Best when the brainstorm should become durable design/specification material.</p>
-                  <Button className="w-full gap-2" onClick={convertDocumentation}><FileText size={14} /> Convert to docs</Button>
+                  <p className="text-sm text-muted-foreground">Het best wanneer de brainstorm blijvend ontwerp- of specificatiemateriaal moet worden.</p>
+                  <Button className="w-full gap-2" onClick={convertDocumentation}><FileText size={14} /> Omzetten naar documentatie</Button>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base"><BrainCircuit size={16} /> Context pack seed</CardTitle>
-                  <CardDescription>Package selected ideas as reusable context for prompts and handoffs.</CardDescription>
+                  <CardTitle className="flex items-center gap-2 text-base"><BrainCircuit size={16} /> Startpunt voor contextpakket</CardTitle>
+                  <CardDescription>Verpak gekozen ideeën als herbruikbare context voor prompts en overdrachten.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">Best when the idea should influence future AI/Codex work without becoming accepted truth yet.</p>
-                  <Button className="w-full gap-2" onClick={convertContext}><BrainCircuit size={14} /> Convert to context</Button>
+                  <p className="text-sm text-muted-foreground">Het best wanneer het idee toekomstig AI- of Codex-werk moet beïnvloeden zonder al vastgestelde projectkennis te zijn.</p>
+                  <Button className="w-full gap-2" onClick={convertContext}><BrainCircuit size={14} /> Omzetten naar context</Button>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base"><Flag size={16} /> Roadmap initiative</CardTitle>
-                  <CardDescription>Merge selected outcomes into a roadmap-level initiative.</CardDescription>
+                  <CardTitle className="flex items-center gap-2 text-base"><Flag size={16} /> Roadmapopdracht</CardTitle>
+                  <CardDescription>Voeg gekozen uitkomsten samen tot een opdracht op roadmapniveau.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">Best when several ideas should coordinate future features, docs, and delivery work.</p>
-                  <Button className="w-full gap-2" onClick={convertInitiative}><Flag size={14} /> Merge into initiative</Button>
+                  <p className="text-sm text-muted-foreground">Het best wanneer meerdere ideeën toekomstige functies, documentatie en leveringswerk moeten afstemmen.</p>
+                  <Button className="w-full gap-2" onClick={convertInitiative}><Flag size={14} /> Samenvoegen in opdracht</Button>
                 </CardContent>
               </Card>
               <Card className="md:col-span-2">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base"><Layers size={16} /> Blueprint node candidate</CardTitle>
-                  <CardDescription>Queue the brainstorm as a design-documentation node candidate.</CardDescription>
+                  <CardTitle className="flex items-center gap-2 text-base"><Layers size={16} /> Kandidaat voor blauwdrukknooppunt</CardTitle>
+                  <CardDescription>Zet de brainstorm in de wachtrij als kandidaat voor een knooppunt in de ontwerpdocumentatie.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">Best when the idea should become part of the Blueprint Engine documentation graph.</p>
-                  <Button className="gap-2" onClick={convertBlueprint}><Layers size={14} /> Queue as blueprint seed</Button>
+                  <p className="text-sm text-muted-foreground">Het best wanneer het idee deel moet worden van de documentatiegrafiek van de Blauwdruk.</p>
+                  <Button className="gap-2" onClick={convertBlueprint}><Layers size={14} /> In wachtrij zetten als blauwdrukstart</Button>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -825,13 +827,13 @@ const BrainstormLab = () => {
             <TabsContent value="markdown">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2"><FileText size={16} /> Brainstorm export</CardTitle>
-                  <CardDescription>Use this as repo docs, context material, or AI handoff input.</CardDescription>
+                  <CardTitle className="flex items-center gap-2"><FileText size={16} /> Export van brainstorm</CardTitle>
+                  <CardDescription>Gebruik dit als repositorydocumentatie, contextmateriaal of invoer voor een AI-overdracht.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="mb-3 flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(projectDraftMarkdown)}>Copy project draft</Button>
-                    <Button variant="outline" size="sm" onClick={() => downloadTextFile(`${selectedSession.id}-project-candidate.md`, projectDraftMarkdown)}>Export project candidate</Button>
+                    <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(projectDraftMarkdown)}>Projectconcept kopiëren</Button>
+                    <Button variant="outline" size="sm" onClick={() => downloadTextFile(`${selectedSession.id}-project-candidate.md`, projectDraftMarkdown)}>Projectkandidaat exporteren</Button>
                   </div>
                   <pre className="max-h-[560px] overflow-auto rounded-xl bg-muted p-4 text-xs leading-5 whitespace-pre-wrap">{markdown}</pre>
                 </CardContent>
@@ -839,22 +841,22 @@ const BrainstormLab = () => {
             </TabsContent>
           </Tabs>
         ) : (
-          <EmptyState icon={Rocket} title="No active brainstorm" description="Create a session or choose a template to see ideas, clusters, outcomes and conversion actions." action={{ label: "Use next feature template", onClick: () => { setTitle("Next feature"); setScope("feature"); setMode("implementation"); setPrompt("Find the smallest valuable feature slice and the safest review path."); } }} />
+          <EmptyState icon={Rocket} title="Geen actieve brainstorm" description="Maak een sessie of kies een sjabloon om ideeën, clusters, uitkomsten en omzetacties te zien." action={{ label: "Sjabloon Volgende functie gebruiken", onClick: () => { setTitle("Volgende functie"); setScope("feature"); setMode("implementation"); setPrompt("Vind het kleinste waardevolle functiedeel en het veiligste beoordelingspad."); } }} />
         )}
       </section>
 
       <section className="grid gap-4 md:grid-cols-3">
         <Card>
-          <CardHeader><CardTitle className="text-base">Project path</CardTitle></CardHeader>
-          <CardContent className="text-sm text-muted-foreground">Use project-scope brainstorms to shape a new project direction or prepare a Start flow brief.</CardContent>
+          <CardHeader><CardTitle className="text-base">Projectpad</CardTitle></CardHeader>
+          <CardContent className="text-sm text-muted-foreground">Gebruik brainstorms op projectniveau om een nieuwe projectrichting te vormen of een briefing voor de Start-flow voor te bereiden.</CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-base">Feature path</CardTitle></CardHeader>
-          <CardContent className="text-sm text-muted-foreground">Convert selected ideas into feature candidates with tasks and a review item.</CardContent>
+          <CardHeader><CardTitle className="text-base">Functiepad</CardTitle></CardHeader>
+          <CardContent className="text-sm text-muted-foreground">Zet gekozen ideeën om in functiekandidaten met taken en een beoordelingsitem.</CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-base">Documentation path</CardTitle></CardHeader>
-          <CardContent className="text-sm text-muted-foreground">Export brainstorm markdown or use outcomes as seeds for Blueprint Engine documents.</CardContent>
+          <CardHeader><CardTitle className="text-base">Documentatiepad</CardTitle></CardHeader>
+          <CardContent className="text-sm text-muted-foreground">Exporteer brainstormmarkdown of gebruik uitkomsten als startpunt voor documenten van de Blauwdruk.</CardContent>
         </Card>
       </section>
     </div>

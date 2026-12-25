@@ -1,6 +1,8 @@
 import type { AutonomyProjectRuntime } from "@/shared/api/portfolioTypes";
 import type { ProjectOperatingStep, ProjectOperatingStepTone } from "@/shared/lib/projectOperatingStep";
 import { summarizeHumanBlocker, summarizeTechnicalBlocker } from "@/shared/lib/operationalCopy";
+import { deliveryStageDefinitions } from "@/shared/lib/deliveryStages";
+import type { NetworkLine } from "@/shared/lib/networkMap";
 import { projectRoutePath } from "@/shared/lib/routeRegistry";
 
 export type ProjectListOperatingState = {
@@ -10,10 +12,15 @@ export type ProjectListOperatingState = {
   tone: ProjectOperatingStepTone;
   rationale: string;
   humanAttention: boolean;
+  /** A live lease proves that an executor is busy. */
   working: boolean;
+  /** Open work that nobody is executing right now: queued, recovering or without progress. */
+  waiting: boolean;
   scoreBoost: number;
   autoBadge?: string;
 };
+
+const items = (count: number) => `${count} ${count === 1 ? "werkitem" : "werkitems"}`;
 
 const fromBase = (base: ProjectOperatingStep): ProjectListOperatingState => ({
   label: base.label,
@@ -22,7 +29,9 @@ const fromBase = (base: ProjectOperatingStep): ProjectListOperatingState => ({
   tone: base.tone,
   rationale: base.rationale,
   humanAttention: base.tone === "blocked" || base.tone === "watch",
-  working: base.tone === "active",
+  working: false,
+  // Stored planning alone never proves that someone is working on it.
+  waiting: base.tone === "active",
   scoreBoost: base.tone === "blocked" ? 600 : base.tone === "watch" ? 500 : base.tone === "active" ? 250 : 0,
 });
 
@@ -36,12 +45,15 @@ export const resolveProjectListOperatingState = (
   projectId: string,
   base: ProjectOperatingStep,
   auto?: AutonomyProjectRuntime,
+  /** The line of this project on the Netkaart, so the list and the map give one answer. */
+  line?: NetworkLine,
 ): ProjectListOperatingState => {
   const fallback = fromBase(base);
 
   if (base.tone === "blocked" || base.tone === "watch") return fallback;
 
-  if (auto?.lifecycle === "needs_user" || auto?.blockerKind === "human") {
+  // Same rule as the portfolio: a project whose Auto the owner switched off is parked, not waiting for them.
+  if (auto?.enabled && (auto.lifecycle === "needs_user" || auto.blockerKind === "human")) {
     return {
       label: "Jouw aandacht bekijken",
       description: summarizeHumanBlocker(auto.blockerReason),
@@ -50,20 +62,37 @@ export const resolveProjectListOperatingState = (
       rationale: "Een expliciete menselijke Auto-blocker hoort in Jouw aandacht; technische retries niet.",
       humanAttention: true,
       working: false,
+      waiting: false,
       scoreBoost: 650,
       autoBadge: "Auto · actie nodig",
     };
   }
 
+  if (line) {
+    const you = line.tone === "you";
+    return {
+      label: you ? "Jouw aandacht bekijken" : `${line.status.charAt(0).toUpperCase()}${line.status.slice(1)}`,
+      description: `${deliveryStageDefinitions[line.station].label}: ${line.work}`,
+      route: you ? projectRoutePath(projectId, "attention") : projectRoutePath(projectId, "overview"),
+      tone: you ? "watch" : line.tone === "stuck" ? "blocked" : "active",
+      rationale: "Deze status komt van de opdracht die nu het zwaarst weegt en van wat de uitvoerder meldt.",
+      humanAttention: you,
+      working: line.tone === "moving",
+      waiting: line.tone === "holding" || line.tone === "waiting",
+      scoreBoost: { you: 600, stuck: 450, moving: 425, holding: 375, waiting: 325 }[line.tone],
+    };
+  }
+
   if (auto?.stalled) {
     return {
-      label: "Auto-status controleren",
-      description: `${auto.pendingWorkCount} werkitem(s) staan open, maar er is geen verwachte uitvoeringsvoortgang. ProjectBrain bewaart het werk en toont de operationele oorzaak op het overzicht.`,
+      label: "Geen voortgang gemeld",
+      description: `${items(auto.pendingWorkCount)} open, maar de uitvoerder meldt geen voortgang. ProjectBrain bewaart het werk en toont de operationele oorzaak op het overzicht.`,
       route: projectRoutePath(projectId, "overview"),
       tone: "active",
       rationale: "Dit is een operationeel signaal, geen menselijke productbeslissing.",
       humanAttention: false,
-      working: true,
+      working: false,
+      waiting: true,
       scoreBoost: 475,
       autoBadge: "Auto · stilgevallen",
     };
@@ -71,13 +100,14 @@ export const resolveProjectListOperatingState = (
 
   if (auto?.lifecycle === "running" || auto?.activeWorkKind) {
     return {
-      label: "Opdracht volgen",
-      description: `ProjectBrain voert autonoom werk uit. ${auto.pendingWorkCount} werkitem(s) blijven open.`,
+      label: "ProjectBrain werkt",
+      description: `ProjectBrain voert autonoom werk uit. Nog ${items(auto.pendingWorkCount)} open.`,
       route: projectRoutePath(projectId, "workspace"),
       tone: "active",
       rationale: "Een geldige Auto-lease bewijst dat een uitvoerder werkelijk bezig is.",
       humanAttention: false,
       working: true,
+      waiting: false,
       scoreBoost: 425,
       autoBadge: "Auto · bezig",
     };
@@ -85,15 +115,16 @@ export const resolveProjectListOperatingState = (
 
   if (auto?.lifecycle === "recovering" || auto?.blockerKind === "retryable") {
     return {
-      label: "Automatisch herstel volgen",
+      label: "Herstelt automatisch",
       description: auto.retryAt
-        ? `ProjectBrain herstelt een technische fout automatisch; opnieuw claimbaar vanaf ${new Date(auto.retryAt).toLocaleString("nl-BE")}.`
+        ? `ProjectBrain herstelt een technische fout automatisch; opnieuw claimbaar vanaf ${new Date(auto.retryAt).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.`
         : "ProjectBrain herstelt een technische fout automatisch.",
       route: projectRoutePath(projectId, "overview"),
       tone: "active",
       rationale: "Technische retries blijven operationele status en maken geen menselijke approval-taak aan.",
       humanAttention: false,
-      working: true,
+      working: false,
+      waiting: true,
       scoreBoost: 375,
       autoBadge: "Auto · herstelt",
     };
@@ -101,13 +132,14 @@ export const resolveProjectListOperatingState = (
 
   if (auto?.lifecycle === "failed") {
     return {
-      label: "Blokkade volgen",
+      label: "Kan niet verder",
       description: summarizeTechnicalBlocker(auto.blockerReason),
       route: projectRoutePath(projectId, "overview"),
-      tone: "active",
+      tone: "blocked",
       rationale: "Een technische stop is zichtbaar op het project, maar vraagt niet automatisch om een productbeslissing.",
       humanAttention: false,
-      working: true,
+      working: false,
+      waiting: false,
       scoreBoost: 450,
       autoBadge: "Auto · gestopt",
     };
@@ -115,13 +147,14 @@ export const resolveProjectListOperatingState = (
 
   if (auto?.lifecycle === "ready" && auto.enabled && auto.pendingWorkCount > 0) {
     return {
-      label: "Wachtrij bekijken",
-      description: `${auto.pendingWorkCount} autonome werkitem(s) staan klaar voor de volgende uitvoerder-run.`,
+      label: "In wachtrij",
+      description: `${items(auto.pendingWorkCount)} klaar voor de volgende uitvoerder.`,
       route: projectRoutePath(projectId, "workspace"),
       tone: "active",
       rationale: "De opdracht is duurzaam opgeslagen en claimbaar; er is alleen nog geen actieve lease.",
       humanAttention: false,
-      working: true,
+      working: false,
+      waiting: true,
       scoreBoost: 325,
       autoBadge: "Auto · in wachtrij",
     };

@@ -730,7 +730,7 @@ export const mockHeaderNotifications = [
     description: "Twee nieuwe functies gevonden in de authenticatiemodule.",
     time: "10 min. geleden",
     icon: "check",
-    color: "text-green-500",
+    color: "text-info",
   },
   {
     id: 2,
@@ -746,7 +746,7 @@ export const mockHeaderNotifications = [
     description: "De UX-regel voor knopplaatsing is gewijzigd.",
     time: "3 uur geleden",
     icon: "info",
-    color: "text-blue-500",
+    color: "text-info",
   },
 ];
 

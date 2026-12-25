@@ -26,7 +26,7 @@ const Snapshots = () => {
   const createSnapshot = () => {
     const result = createSnapshotMock({
       projectId: project.id,
-      summary: `Manual workspace snapshot at ${new Date().toLocaleString()}`,
+      summary: `Handmatige werkruimtemomentopname van ${new Date().toLocaleString()}`,
       itemsAdded: projectChecks.map((entry) => entry.id),
       keyRisks: projectChecks
         .filter((entry) => entry.status === "open")
@@ -34,19 +34,19 @@ const Snapshots = () => {
     });
 
     if (result.success) {
-      showSuccess(result.message || "Snapshot created.");
+      showSuccess(result.message || "Momentopname gemaakt.");
       setComparisonResult(null);
       setComparisonPair(null);
       return;
     }
 
-    showError(result.message || "Snapshot creation failed.");
+    showError(result.message || "Momentopname maken mislukt.");
   };
 
   const compareSnapshot = (snapshotId: string) => {
     const target = projectSnapshots.find((snapshot) => snapshot.id !== snapshotId);
     if (!target) {
-      showError("Need at least two snapshots to compare.");
+      showError("Je hebt minstens twee momentopnamen nodig om te vergelijken.");
       return;
     }
 
@@ -60,34 +60,34 @@ const Snapshots = () => {
     if (result.success && result.data) {
       setComparisonResult(result.data);
       setComparisonPair({ leftId: snapshotId, rightId: target.id });
-      showSuccess(result.message || "Snapshot comparison prepared.");
+      showSuccess(result.message || "Vergelijking van momentopnamen voorbereid.");
       return;
     }
 
-    showError(result.message || "Snapshot comparison failed.");
+    showError(result.message || "Vergelijking van momentopnamen mislukt.");
   };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Snapshots"
-        subtitle="Execution checkpoints with compare and trend context."
+        title="Momentopnamen"
+        subtitle="Uitvoeringscontrolepunten met vergelijkings- en trendcontext."
         actions={
           <Button variant="outline" size="sm" onClick={createSnapshot}>
             <FilePlus size={14} className="mr-2" />
-            Create Snapshot
+            Momentopname maken
           </Button>
         }
       />
 
       {comparisonResult && comparisonPair && (
         <Card className="p-3">
-          <p className="text-sm font-semibold">Latest comparison</p>
+          <p className="text-sm font-semibold">Laatste vergelijking</p>
           <p className="text-xs text-muted-foreground mt-1">
-            {comparisonPair.leftId} vs {comparisonPair.rightId}
+            {comparisonPair.leftId} tegenover {comparisonPair.rightId}
           </p>
           <p className="text-xs text-muted-foreground mt-2">
-            Added: {comparisonResult.added.length} · Removed: {comparisonResult.removed.length} · Conflicts: {comparisonResult.conflictCount}
+            Toegevoegd: {comparisonResult.added.length} · Verwijderd: {comparisonResult.removed.length} · Conflicten: {comparisonResult.conflictCount}
           </p>
         </Card>
       )}
@@ -99,25 +99,25 @@ const Snapshots = () => {
               <div>
                 <p className="text-sm font-semibold">{snapshot.id}</p>
                 <p className="text-xs text-muted-foreground">
-                  Source: {snapshot.sourceRun} · Timestamp: {new Date(snapshot.timestamp).toLocaleString()}
+                  Bron: {snapshot.sourceRun} · Tijdstip: {new Date(snapshot.timestamp).toLocaleString()}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">{snapshot.summary}</p>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="outline">Added {snapshot.itemsAdded.length}</Badge>
-                <Badge variant="outline">Removed {snapshot.itemsRemoved.length}</Badge>
+                <Badge variant="outline">Toegevoegd {snapshot.itemsAdded.length}</Badge>
+                <Badge variant="outline">Verwijderd {snapshot.itemsRemoved.length}</Badge>
                 <Button asChild variant="outline" size="sm">
                   <Link to={`/projects/${project.id}/snapshots/${snapshot.id}`}>Open</Link>
                 </Button>
               </div>
             </div>
             <div className="mt-3 text-xs text-muted-foreground">
-              Risks: {snapshot.keyRisks.length} · Sections: {snapshot.diffs.length} · Conflicts: {relationships.length} · Checks: {checks.length}
+              Risico's: {snapshot.keyRisks.length} · Secties: {snapshot.diffs.length} · Conflicten: {relationships.length} · Controles: {checks.length}
             </div>
             <div className="mt-3 flex gap-2">
               <Button size="sm" variant="outline" onClick={() => compareSnapshot(snapshot.id)}>
                 <ShieldCheck size={14} className="mr-2" />
-                Use for compare
+                Gebruiken om te vergelijken
               </Button>
             </div>
           </Card>
@@ -126,18 +126,18 @@ const Snapshots = () => {
         {projectSnapshots.length === 0 && (
           <Card className="p-6">
             <CardHeader className="pb-2">
-              <CardTitle>No snapshots yet</CardTitle>
+              <CardTitle>Nog geen momentopnamen</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <p className="text-sm text-muted-foreground">
-                Capture a snapshot after checks, builds, or review sessions to unlock compare and trend views.
+                Maak een momentopname na controles, builds of beoordelingssessies om vergelijkingen en trends te ontgrendelen.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={createSnapshot}>
-                  Create from workspace now
+                  Nu maken vanuit werkruimte
                 </Button>
                 <Button variant="outline" size="sm" asChild>
-                  <Link to={`/projects/${project.id}/checks?pipeline=architecture-first`}>Run checks first</Link>
+                  <Link to={`/projects/${project.id}/checks?pipeline=architecture-first`}>Eerst controles uitvoeren</Link>
                 </Button>
               </div>
             </CardContent>

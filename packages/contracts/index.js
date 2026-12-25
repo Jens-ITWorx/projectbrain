@@ -26,6 +26,14 @@ export const canonicalLifecycleValues = Object.freeze([
   "failed",
   "done",
 ]);
+/**
+ * Which delivery is a project's current work when several are open: user impact
+ * first, then real movement. Zero means the delivery is closed or finished.
+ */
+export const deliveryWorkRank = Object.freeze({
+  awaiting_approval: 90, pull_request_open: 85, executing: 80, validating: 75, merged: 65, approved: 60, draft: 50, blocked: 35, failed: 30,
+  verified: 0, released: 0, cancelled: 0, superseded: 0,
+});
 export const canonicalLifecycleSchema = z.enum(canonicalLifecycleValues);
 export const autonomyProfileSchema = z.enum(["conservative", "normal", "autonomous", "custom"]);
 export const autonomyProfileSettings = Object.freeze({

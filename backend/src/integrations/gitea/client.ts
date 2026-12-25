@@ -1,4 +1,4 @@
-import type { CreateGiteaRepositoryInput, GiteaActionJobList, GiteaActionRunnerList, GiteaActionRun, GiteaActionRunList, GiteaBranch, GiteaBranchProtection, GiteaContent, GiteaIssue, GiteaIssueComment, GiteaLabel, GiteaPullRequest, GiteaPullRequestReview, GiteaRepository, GiteaSearchResult, GiteaWebhook } from "./types.js";
+import type { CreateGiteaRepositoryInput, GiteaActionJobList, GiteaActionRunnerList, GiteaActionRun, GiteaActionRunList, GiteaBranch, GiteaBranchProtection, GiteaContent, GiteaIssue, GiteaIssueComment, GiteaLabel, GiteaPullRequest, GiteaPullRequestReview, GiteaRepository, GiteaSearchResult, GiteaTree, GiteaWebhook } from "./types.js";
 
 export class GiteaApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string) {
@@ -148,6 +148,11 @@ export class GiteaClient {
     const encodedPath = path.split("/").map(encodeURIComponent).join("/");
     const suffix = encodedPath ? `/${encodedPath}` : "";
     return this.request<GiteaContent | GiteaContent[]>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/contents${suffix}`, { query: { ref } });
+  }
+
+  /** One recursive tree listing (paths, blob shas and sizes) instead of one request per directory. */
+  getRecursiveTree(owner: string, repository: string, sha: string, perPage = 1_000) {
+    return this.request<GiteaTree>(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/git/trees/${encodeURIComponent(sha)}`, { query: { recursive: "true", per_page: perPage, page: 1 } });
   }
 
   searchCode(owner: string, repository: string, query: string, ref?: string) {

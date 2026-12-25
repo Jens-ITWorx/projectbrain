@@ -1,5 +1,6 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -42,7 +43,7 @@ const DevelopmentWorkbench = () => {
   const [branchName, setBranchName] = React.useState(() => branchSuggestion(resolvedProjectId));
   const [commitMessage, setCommitMessage] = React.useState("Update project files from ProjectBrain");
   const [pullRequestTitle, setPullRequestTitle] = React.useState(`ProjectBrain: continue ${project?.name ?? "project"}`);
-  const [pullRequestBody, setPullRequestBody] = React.useState("Changes prepared and reviewed through the ProjectBrain Development Workbench.");
+  const [pullRequestBody, setPullRequestBody] = React.useState("Wijzigingen voorbereid en beoordeeld via de ontwikkelwerkbank van ProjectBrain.");
   const [loading, setLoading] = React.useState(true);
   const [actionBusy, setActionBusy] = React.useState(false);
   const [error, setError] = React.useState<string>();
@@ -143,7 +144,7 @@ const DevelopmentWorkbench = () => {
   const createBranch = async () => {
     setActionBusy(true);
     try {
-      if (!deliveryId) throw new Error("Selecteer eerst een goedgekeurd deliveryplan.");
+      if (!deliveryId) throw new Error("Selecteer eerst een goedgekeurd leveringsplan.");
       await giteaApi.createBranch(resolvedProjectId, deliveryId, branchName, workspace?.link.defaultBranch, repositoryId);
       showSuccess(`${branchName} created`); await changeRef(branchName);
     } catch (cause) { showError(getUserFacingError(cause, "De werkbranch kon niet worden gemaakt.")); }
@@ -162,7 +163,7 @@ const DevelopmentWorkbench = () => {
     if (!selectedFile || !editable) return;
     setActionBusy(true);
     try {
-      if (!deliveryId) throw new Error("Selecteer eerst het actieve deliveryplan.");
+      if (!deliveryId) throw new Error("Selecteer eerst het actieve leveringsplan.");
       const result = await giteaApi.saveFile(resolvedProjectId, { deliveryId, branch: ref, path: selectedFile.path, content: editorContent, message: commitMessage, expectedSha: selectedFile.sha || undefined });
       showSuccess(`${result.path} is ${result.action === "created" ? "aangemaakt" : "bijgewerkt"} op ${result.branch}`);
       const file = await giteaApi.file(resolvedProjectId, selectedFile.path, ref, repositoryId); setSelectedFile(file); setEditorContent(file.content);
@@ -177,7 +178,7 @@ const DevelopmentWorkbench = () => {
     try {
       await giteaApi.deleteFile(resolvedProjectId, { deliveryId, branch: ref, path: selectedFile.path, message: commitMessage, expectedSha: selectedFile.sha });
        showSuccess(`${selectedFile.path} verwijderd`); setSelectedFile(undefined); setEditorContent(""); await loadWorkspace(parentPath(selectedFile.path), ref, repositoryId);
-    } catch (cause) { showError(cause instanceof Error ? cause.message : "Het bestand kon niet worden verwijderd"); }
+    } catch (cause) { showError(getUserFacingError(cause, "Het bestand kon niet worden verwijderd")); }
     finally { setActionBusy(false); }
   };
 
@@ -188,7 +189,7 @@ const DevelopmentWorkbench = () => {
       showSuccess(getValidationSyncMessage(result));
       await loadWorkspace(path, ref, repositoryId);
     }
-    catch (cause) { showError(cause instanceof Error ? cause.message : "Validatie kon niet worden geverifieerd"); }
+    catch (cause) { showError(getUserFacingError(cause, "Validatie kon niet worden geverifieerd")); }
     finally { setActionBusy(false); }
   };
 
@@ -196,7 +197,7 @@ const DevelopmentWorkbench = () => {
     if (!editable) return;
     setActionBusy(true);
     try {
-      if (!deliveryId) throw new Error("Selecteer eerst het actieve deliveryplan.");
+      if (!deliveryId) throw new Error("Selecteer eerst het actieve leveringsplan.");
       const result = await giteaApi.createPullRequest(resolvedProjectId, { deliveryId, branch: ref, title: pullRequestTitle, body: pullRequestBody });
       showSuccess(`Pull request #${result.pullRequest.number} aangemaakt`); await loadWorkspace(path, ref, repositoryId);
     } catch (cause) { showError(getUserFacingError(cause, "De pull request kon niet worden gemaakt.")); }
@@ -213,7 +214,7 @@ const DevelopmentWorkbench = () => {
       showSuccess(`Pull request #${pullRequest.number} gemerged${result.branchDeleted ? " en branch opgeruimd" : ""}`);
       setSelectedFile(undefined); setEditorContent("");
       await loadWorkspace("", workspace?.link.defaultBranch ?? "", repositoryId);
-    } catch (cause) { showError(cause instanceof Error ? cause.message : "De pull request kon niet worden gemerged"); }
+    } catch (cause) { showError(getUserFacingError(cause, "De pull request kon niet worden gemerged")); }
     finally { setActionBusy(false); }
   };
 
@@ -222,16 +223,16 @@ const DevelopmentWorkbench = () => {
       title={`${project.name} · repository`}
       subtitle="Bekijk, bewerk en lever de gekoppelde repository rechtstreeks vanuit ProjectBrain. Schrijven blijft beperkt tot de goedgekeurde deliverybranch ook wanneer een open pull request herstel nodig heeft."
       actions={<div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => navigate(`/projects/${project.id}/workspace`)}><ArrowLeft size={15} className="mr-2" />Workspace</Button>
+        <Button variant="outline" onClick={() => navigate(`/projects/${project.id}/workspace`)}><ArrowLeft size={15} className="mr-2" />Werkruimte</Button>
         <Button variant="outline" onClick={() => void loadWorkspace(path, ref, repositoryId)} disabled={loading}><RefreshCw size={15} className="mr-2" />Vernieuwen</Button>
         {workspace?.link.htmlUrl ? <Button asChild variant="outline"><a href={workspace.link.htmlUrl} target="_blank" rel="noreferrer">Gitea <ExternalLink size={15} className="ml-2" /></a></Button> : null}
       </div>}
     />
 
-    {error ? <Card className="border-amber-300"><CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">{projectBrainClientMode === "real" ? "Repository heeft aandacht nodig" : "Werk lokaal verder in Repositorybouwer"}</p><p className="text-sm text-muted-foreground">{error}</p></div><div className="flex flex-wrap gap-2">{projectBrainClientMode === "real" ? <Button variant="outline" onClick={() => void loadWorkspace(path, ref, repositoryId)}>Opnieuw proberen</Button> : <Button variant="outline" onClick={() => navigate(`/projects/${project.id}/overview`)}>Projectoverzicht</Button>}<Button onClick={() => navigate(`/projects/${project.id}/repo-builder#gitea-live-repository`)}>{projectBrainClientMode === "real" ? "Repository koppelen" : "Repository voorbereiden"}</Button></div></CardContent></Card> : null}
+    {error ? <Card className="border-warning/30"><CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">{projectBrainClientMode === "real" ? "Repository heeft aandacht nodig" : "Werk lokaal verder in Repositorybouwer"}</p><p className="text-sm text-muted-foreground">{error}</p></div><div className="flex flex-wrap gap-2">{projectBrainClientMode === "real" ? <Button variant="outline" onClick={() => void loadWorkspace(path, ref, repositoryId)}>Opnieuw proberen</Button> : <Button variant="outline" onClick={() => navigate(`/projects/${project.id}/overview`)}>Projectoverzicht</Button>}<Button onClick={() => navigate(`/projects/${project.id}/repo-builder#gitea-live-repository`)}>{projectBrainClientMode === "real" ? "Repository koppelen" : "Repository voorbereiden"}</Button></div></CardContent></Card> : null}
 
     {workspace ? <>
-      <Card className="border-primary/25 bg-primary/5">
+      <Card>
         <CardContent className="grid gap-4 p-5 lg:grid-cols-[1.2fr_1fr_1fr]">
           <div>
             <div className="flex flex-wrap items-center gap-2"><GitBranch size={18} className="text-primary" /><p className="font-semibold">{workspace.link.fullName}</p><Badge variant={canWrite ? "default" : "secondary"}>{canWrite ? "lezen + schrijven" : "alleen lezen"}</Badge>{dirty ? <Badge variant="secondary">Niet-gecommitte wijzigingen</Badge> : null}</div>
@@ -242,7 +243,7 @@ const DevelopmentWorkbench = () => {
         </CardContent>
       </Card>
 
-      <Card><CardHeader><CardTitle>Deliveryplan</CardTitle><CardDescription>Elke branch, commit, validatie en pull request blijft gekoppeld aan één vooraf goedgekeurd plan en exact één repository.</CardDescription></CardHeader><CardContent className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end"><div className="space-y-2"><Label>Actief plan</Label><Select disabled={actionBusy || loading} value={deliveryId} onValueChange={setDeliveryId}><SelectTrigger><SelectValue placeholder="Selecteer een deliveryplan" /></SelectTrigger><SelectContent>{availableDeliveries.map((item) => <SelectItem key={item.id} value={item.id}>{item.title} · v{item.spec.version} · {item.spec.status}</SelectItem>)}</SelectContent></Select>{selectedDelivery?.spec.changedFiles.length ? <p className="text-xs text-muted-foreground">Reeds gewijzigd: {selectedDelivery.spec.changedFiles.join(", ")}</p> : null}</div><Button variant="outline" onClick={() => navigate(`/projects/${project.id}/initiatives`)}>Plannen beheren</Button></CardContent></Card>
+      <Card><CardHeader><CardTitle>Deliveryplan</CardTitle><CardDescription>Elke branch, commit, validatie en pull request blijft gekoppeld aan één vooraf goedgekeurd plan en exact één repository.</CardDescription></CardHeader><CardContent className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end"><div className="space-y-2"><Label>Actief plan</Label><Select disabled={actionBusy || loading} value={deliveryId} onValueChange={setDeliveryId}><SelectTrigger><SelectValue placeholder="Selecteer een leveringsplan" /></SelectTrigger><SelectContent>{availableDeliveries.map((item) => <SelectItem key={item.id} value={item.id}>{item.title} · v{item.spec.version} · {valueLabel(item.spec.status)}</SelectItem>)}</SelectContent></Select>{selectedDelivery?.spec.changedFiles.length ? <p className="text-xs text-muted-foreground">Reeds gewijzigd: {selectedDelivery.spec.changedFiles.join(", ")}</p> : null}</div><Button variant="outline" onClick={() => navigate(`/projects/${project.id}/initiatives`)}>Plannen beheren</Button></CardContent></Card>
 
       {!editable && canWrite && selectedDelivery?.spec.status === "approved" ? <Card><CardHeader><CardTitle className="flex items-center gap-2"><ShieldCheck size={18} />Veilig repositorywerk starten</CardTitle><CardDescription>Maak een geïsoleerde deliverybranch vanaf {workspace.link.defaultBranch}. Bestaande en nieuwe geldige niet-standaardbranches kunnen daarna door ChatGPT of ProjectBrain worden voortgezet.</CardDescription></CardHeader><CardContent className="flex flex-col gap-3 sm:flex-row"><Input value={branchName} onChange={(event) => setBranchName(event.target.value)} aria-label="Nieuwe deliverybranch" /><Button onClick={() => void createBranch()} disabled={actionBusy || !isEditableBranch(branchName, workspace.link.defaultBranch) || !deliveryId}>{actionBusy ? <Loader2 size={15} className="mr-2 animate-spin" /> : <Plus size={15} className="mr-2" />}Werkbranch maken</Button></CardContent></Card> : null}
 
@@ -251,7 +252,7 @@ const DevelopmentWorkbench = () => {
           <CardHeader><CardTitle>Repositorybestanden</CardTitle><CardDescription>{path || "/"} op {ref}</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             {path ? <Button size="sm" variant="ghost" onClick={() => { if (discardAllowed()) void loadWorkspace(parentPath(path), ref, repositoryId); }}><ArrowLeft size={14} className="mr-2" />Bovenliggende map</Button> : null}
-            <div className="max-h-[520px] space-y-1 overflow-auto rounded-lg border p-2">
+            <div className="pb-tile max-h-[520px] space-y-1 overflow-auto p-2">
               {loading ? <p className="p-3 text-sm text-muted-foreground">Repository laden…</p> : entries.map((entry) => <button key={entry.path} type="button" disabled={actionBusy} onClick={() => void openPath(entry)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted"><span className="text-primary">{entry.type === "dir" ? <Folder size={16} /> : <File size={16} />}</span><span className="min-w-0 flex-1 truncate">{entry.name}</span>{entry.type === "file" ? <span className="text-xs text-muted-foreground">{entry.size} B</span> : null}</button>)}
               {!loading && !entries.length ? <p className="p-3 text-sm text-muted-foreground">Geen bestanden in deze map.</p> : null}
             </div>
@@ -263,9 +264,9 @@ const DevelopmentWorkbench = () => {
           <CardHeader><CardTitle className="flex items-center gap-2"><FileCode2 size={18} />{selectedFile?.path ?? "Bestandseditor"}{dirty ? <Badge variant="secondary">Gewijzigd</Badge> : null}</CardTitle><CardDescription>{selectedFile ? `${selectedFile.size} bytes · ${selectedFile.ref}` : "Selecteer een tekstbestand om het te bekijken."}</CardDescription></CardHeader>
           <CardContent className="space-y-4">
             {selectedFile ? <>
-              <Textarea value={editorContent} onChange={(event) => setEditorContent(event.target.value)} readOnly={!editable || actionBusy} className="min-h-[420px] resize-y font-mono text-xs leading-5" spellCheck={false} aria-label="Repository file content" />
-              {dirty && diffStats ? <details className="rounded-lg border bg-muted/30 p-3"><summary className="cursor-pointer text-sm font-medium">Wijzigingsvoorbeeld · {diffStats.changed} gewijzigde regels · {diffStats.before} → {diffStats.after} regels</summary><div className="mt-3 grid gap-3 lg:grid-cols-2"><div><p className="mb-2 text-xs font-medium text-muted-foreground">Voor commit</p><pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-background p-3 text-xs">{selectedFile.content.slice(0, 12_000) || "(nieuw bestand)"}</pre></div><div><p className="mb-2 text-xs font-medium text-muted-foreground">Na commit</p><pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-background p-3 text-xs">{editorContent.slice(0, 12_000) || "(leeg bestand)"}</pre></div></div></details> : null}
-              {editable ? <div className="grid gap-3 md:grid-cols-[1fr_auto_auto] md:items-end"><div className="space-y-2"><Label>Commitbericht</Label><Input value={commitMessage} onChange={(event) => setCommitMessage(event.target.value)} /></div><Button onClick={() => void saveFile()} disabled={actionBusy || !dirty || commitMessage.trim().length < 3}><Save size={15} className="mr-2" />Bestand committen</Button>{selectedFile.sha ? <Button variant="destructive" onClick={() => void deleteFile()} disabled={actionBusy || commitMessage.trim().length < 3}><Trash2 size={15} className="mr-2" />Verwijderen</Button> : null}</div> : <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">Selecteer het deliveryplan dat deze ChatGPT- of ProjectBrain-branch bezit om te bewerken.</p>}
+              <Textarea value={editorContent} onChange={(event) => setEditorContent(event.target.value)} readOnly={!editable || actionBusy} className="min-h-[420px] resize-y font-mono text-xs leading-5" spellCheck={false} aria-label="Inhoud van repositorybestand" />
+              {dirty && diffStats ? <details className="pb-tile p-3"><summary className="cursor-pointer text-sm font-medium">Wijzigingsvoorbeeld · {diffStats.changed} gewijzigde regels · {diffStats.before} → {diffStats.after} regels</summary><div className="mt-3 grid gap-3 lg:grid-cols-2"><div><p className="mb-2 text-xs font-medium text-muted-foreground">Voor commit</p><pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-background p-3 text-xs">{selectedFile.content.slice(0, 12_000) || "(nieuw bestand)"}</pre></div><div><p className="mb-2 text-xs font-medium text-muted-foreground">Na commit</p><pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-background p-3 text-xs">{editorContent.slice(0, 12_000) || "(leeg bestand)"}</pre></div></div></details> : null}
+              {editable ? <div className="grid gap-3 md:grid-cols-[1fr_auto_auto] md:items-end"><div className="space-y-2"><Label>Commitbericht</Label><Input value={commitMessage} onChange={(event) => setCommitMessage(event.target.value)} /></div><Button onClick={() => void saveFile()} disabled={actionBusy || !dirty || commitMessage.trim().length < 3}><Save size={15} className="mr-2" />Bestand committen</Button>{selectedFile.sha ? <Button variant="destructive" onClick={() => void deleteFile()} disabled={actionBusy || commitMessage.trim().length < 3}><Trash2 size={15} className="mr-2" />Verwijderen</Button> : null}</div> : <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">Selecteer het leveringsplan dat deze ChatGPT- of ProjectBrain-branch bezit om te bewerken.</p>}
             </> : <div className="flex min-h-[420px] flex-col items-center justify-center rounded-lg border border-dashed text-center"><FileCode2 size={32} className="text-muted-foreground" /><p className="mt-3 font-medium">Kies een bestand om te beginnen</p><p className="mt-1 max-w-sm text-sm text-muted-foreground">Je kunt elk veilig tekstbestand bekijken. Bewerken en committen wordt beschikbaar op de toegewezen deliverybranch.</p></div>}
           </CardContent>
         </Card>
@@ -273,7 +274,7 @@ const DevelopmentWorkbench = () => {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card><CardHeader><CardTitle className="flex items-center gap-2"><GitPullRequest size={18} />Pull requests voor deze branch</CardTitle><CardDescription>Wijzigingen blijven controleerbaar in Gitea voor ze {workspace.link.defaultBranch} bereiken.</CardDescription></CardHeader><CardContent className="space-y-2">{activePullRequests.map((pullRequest) => <a key={pullRequest.id} href={pullRequest.html_url} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-lg border p-3 hover:border-primary/50"><div><p className="font-medium">#{pullRequest.number} {pullRequest.title}</p><p className="text-xs text-muted-foreground">{pullRequest.head.ref} → {pullRequest.base.ref}</p></div><ExternalLink size={14} /></a>)}{!activePullRequests.length ? <p className="text-sm text-muted-foreground">Geen open pull request voor {ref}.</p> : null}</CardContent></Card>
-        <Card><CardHeader><CardTitle className="flex items-center gap-2"><GitCommitHorizontal size={18} />Deze branch opleveren</CardTitle><CardDescription>ProjectBrain synchroniseert het bewijs dat bij het repositorybeleid hoort. ci_v1 controleert een echte Actions-run op de exacte head; protected_source koppelt lokale rapportage aan branchbescherming en native PR-review. Lokale checks gelden nooit als Actions-pass.</CardDescription></CardHeader><CardContent className="space-y-3"><div className="space-y-2"><Label>Pull-requesttitel</Label><Input value={pullRequestTitle} onChange={(event) => setPullRequestTitle(event.target.value)} /></div><div className="space-y-2"><Label>Beschrijving</Label><Textarea value={pullRequestBody} onChange={(event) => setPullRequestBody(event.target.value)} className="min-h-28" /></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void syncValidation()} disabled={!editable || actionBusy}>Validatiebron synchroniseren</Button><Button onClick={() => void createPullRequest()} disabled={!editable || selectedDelivery?.spec.status !== "validating" || actionBusy || pullRequestTitle.trim().length < 3}><GitPullRequest size={15} className="mr-2" />Pull request maken</Button><Button onClick={() => void mergePullRequest()} disabled={selectedDelivery?.spec.status !== "pull_request_open" || !activePullRequests.some((item) => item.number === selectedDelivery.spec.pullRequest?.number) || actionBusy}><GitMerge size={15} className="mr-2" />PR mergen en branch opruimen</Button></div>{!editable && selectedDelivery?.spec.status !== "pull_request_open" ? <p className="text-xs text-muted-foreground">Selecteer de branch en het deliveryplan dat deze branch bezit.</p> : null}</CardContent></Card>
+        <Card><CardHeader><CardTitle className="flex items-center gap-2"><GitCommitHorizontal size={18} />Deze branch opleveren</CardTitle><CardDescription>ProjectBrain synchroniseert het bewijs dat bij het repositorybeleid hoort. ci_v1 controleert een echte Actions-run op de exacte head; protected_source koppelt lokale rapportage aan branchbescherming en native PR-review. Lokale checks gelden nooit als Actions-pass.</CardDescription></CardHeader><CardContent className="space-y-3"><div className="space-y-2"><Label>Pull-requesttitel</Label><Input value={pullRequestTitle} onChange={(event) => setPullRequestTitle(event.target.value)} /></div><div className="space-y-2"><Label>Beschrijving</Label><Textarea value={pullRequestBody} onChange={(event) => setPullRequestBody(event.target.value)} className="min-h-28" /></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void syncValidation()} disabled={!editable || actionBusy}>Validatiebron synchroniseren</Button><Button onClick={() => void createPullRequest()} disabled={!editable || selectedDelivery?.spec.status !== "validating" || actionBusy || pullRequestTitle.trim().length < 3}><GitPullRequest size={15} className="mr-2" />Pull request maken</Button><Button onClick={() => void mergePullRequest()} disabled={selectedDelivery?.spec.status !== "pull_request_open" || !activePullRequests.some((item) => item.number === selectedDelivery.spec.pullRequest?.number) || actionBusy}><GitMerge size={15} className="mr-2" />PR mergen en branch opruimen</Button></div>{!editable && selectedDelivery?.spec.status !== "pull_request_open" ? <p className="text-xs text-muted-foreground">Selecteer de branch en het leveringsplan dat deze branch bezit.</p> : null}</CardContent></Card>
       </div>
     </> : null}
   </div>;

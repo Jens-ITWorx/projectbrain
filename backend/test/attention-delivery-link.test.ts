@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryApprovalAttention } from "../src/services/attention.js";
+import { deliveryApprovalAttention, workItemRoute } from "../src/services/attention.js";
 
 const at = new Date("2026-10-19T10:00:00.000Z");
 
@@ -24,5 +24,18 @@ describe("delivery approval attention links", () => {
       expect(item.actionable).toBe(false);
       expect(item.route).toBe("/projects/project-1/attention");
     }
+  });
+
+  it("uses the public project id that the pages can find", () => {
+    const item = deliveryApprovalAttention("cuid-project", { id: "delivery-1", title: "Build feature", updatedAt: at, initiative: { id: "internal", slug: "task", projectId: "cuid-project", deletedAt: null } }, "widefrog");
+    expect(item.route).toBe("/projects/widefrog/initiatives/task");
+  });
+
+  it("never sends a work item back to the inbox it is listed in", () => {
+    expect(workItemRoute("p", { source: "roadmap", sourceId: "db-1" }, "task")).toBe("/projects/p/initiatives/task");
+    expect(workItemRoute("p", { source: "roadmap", sourceId: "db-1" })).toBe("/projects/p/auto");
+    expect(workItemRoute("p", { source: "feature", sourceId: "db-2" }, "export")).toBe("/projects/p/features/export");
+    expect(workItemRoute("p", { source: "finding", sourceId: "f-1" })).toBe("/projects/p/findings?finding=f-1");
+    expect(workItemRoute("p", { source: "autonomy", sourceId: "a-1" })).toBe("/projects/p/auto");
   });
 });

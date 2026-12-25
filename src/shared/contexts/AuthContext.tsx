@@ -1,3 +1,4 @@
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError, httpClient, setApiCsrfToken } from "@/shared/api/httpClient";
 import { projectBrainClientMode } from "@/shared/api/projectBrainClient";
@@ -14,7 +15,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const bypass = projectBrainClientMode === "mock";
-  const [state, setState] = useState<AuthState>({ loading: !bypass, user: bypass ? { id: "mock-owner", username: "Local owner", role: "owner" } : undefined });
+  const [state, setState] = useState<AuthState>({ loading: !bypass, user: bypass ? { id: "mock-owner", username: "Lokale eigenaar", role: "owner" } : undefined });
 
   const refresh = useCallback(async () => {
     if (bypass) return;
@@ -55,7 +56,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setApiCsrfToken(response.data.csrfToken);
       setState({ loading: false, user: response.data.user });
     } catch (error) {
-      setState({ loading: false, error: error instanceof Error ? error.message : "Aanmelden mislukt." });
+      setState({ loading: false, error: getUserFacingError(error, "Aanmelden mislukt.") });
       throw error;
     }
   }, []);

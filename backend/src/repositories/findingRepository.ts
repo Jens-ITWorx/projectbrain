@@ -404,11 +404,28 @@ export const queueFindingVerificationForDelivery = async (env: AppEnv, projectId
 };
 
 export const finalizeFindingVerificationForJob = async (env: AppEnv, jobId: string) => {
-  const items = await prisma.analysisJobItem.findMany({ where: { jobId }, include: { findingOccurrences: true } });
-  const completed = [];
+  // Usually nothing is being verified: then one query ends this step instead
+  // of loading every item with every occurrence (and its detail JSON) of a
+  // portfolio-wide job and querying investigations once per repository.
+  const verifying = await prisma.findingInvestigation.findMany({ where: { status: InvestigationStatus.verifying }, include: { finding: { include: { issueLink: true } }, deliveryPlan: true } });
+  const completed: Array<{ findingId: string; resolved: boolean }> = [];
+  if (!verifying.length) return completed;
+  const repositoryKey = (owner: string, repository: string) => `${owner}\u0000${repository}`;
+  const investigationsByRepository = new Map<string, typeof verifying>();
+  for (const investigation of verifying) {
+    const key = repositoryKey(investigation.finding.owner, investigation.finding.repository);
+    investigationsByRepository.set(key, [...(investigationsByRepository.get(key) ?? []), investigation]);
+  }
+  const items = await prisma.analysisJobItem.findMany({
+    where: { jobId, status: "succeeded", OR: verifying.map((investigation) => ({ owner: investigation.finding.owner, repository: investigation.finding.repository })) },
+    select: { status: true, owner: true, repository: true, findingOccurrences: { select: { findingId: true, observed: true } } },
+  });
   for (const item of items) {
     if (item.status !== "succeeded") continue;
-    const investigations = await prisma.findingInvestigation.findMany({ where: { status: InvestigationStatus.verifying, finding: { owner: item.owner, repository: item.repository } }, include: { finding: { include: { issueLink: true } }, deliveryPlan: true } });
+    const key = repositoryKey(item.owner, item.repository);
+    const investigations = investigationsByRepository.get(key) ?? [];
+    // Each investigation is concluded once, even if a repository appears twice.
+    investigationsByRepository.delete(key);
     for (const investigation of investigations) {
       const observed = item.findingOccurrences.some((occurrence) => occurrence.findingId === investigation.findingId && occurrence.observed);
       if (observed) {

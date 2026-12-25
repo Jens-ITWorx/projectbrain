@@ -8,8 +8,8 @@ describe("current UX consolidation contract", () => {
   it("keeps system status capability-first and runnerless", () => {
     const runtime = source("src/features/projects/pages/RuntimeReadiness.tsx");
     expect(runtime).toContain("Systeemstatus");
-    expect(runtime).toContain("signed runnerless webhook");
-    expect(runtime).toContain("verified receipt");
+    expect(runtime).toContain("ondertekende webhook zonder runner");
+    expect(runtime).toContain("geverifieerd ontvangstbewijs");
     expect(runtime).not.toContain("deploy-unraid-single.sh");
     expect(runtime).not.toContain("git pull --ff-only gitea main");
     expect(runtime).not.toContain("Default remains mock");
@@ -25,18 +25,18 @@ describe("current UX consolidation contract", () => {
 
   it("shows existing work before accepting another assignment", () => {
     const workspace = source("src/features/projects/pages/Workspace.tsx");
-    const currentWork = workspace.indexOf("Er loopt al werk");
+    const currentWork = workspace.indexOf("{workState.label}");
     const requestField = workspace.indexOf('id="project-request"');
     expect(currentWork).toBeGreaterThan(-1);
     expect(requestField).toBeGreaterThan(currentWork);
-    expect(workspace).toContain("bestaand werk wordt niet stilletjes verwijderd");
+    expect(workspace).toContain("Lopend werk blijft bestaan");
   });
 
   it("keeps results outcome-first", () => {
     const results = source("src/features/projects/pages/ProjectResults.tsx");
     expect(results).toContain("Wat ProjectBrain daadwerkelijk heeft opgeleverd");
-    expect(results).toContain("Deployed");
-    expect(results).toContain("Verified");
+    expect(results).toContain("Uitgerold");
+    expect(results).toContain("Geverifieerd");
     expect(results).not.toContain("unieke gewijzigde bestanden");
   });
 
@@ -59,7 +59,7 @@ describe("current UX consolidation contract", () => {
   it("keeps command palette context-first", () => {
     const menu = source("src/components/layout/CommandMenu.tsx");
     expect(menu).toContain('heading="Dit project"');
-    expect(menu).toContain("Actieve uitvoering & activiteit");
+    expect(menu).toContain('projectRoutePath(navigationProjectId, "activity")');
     expect(menu).not.toContain("Saved views");
     expect(menu).not.toContain("Bugs, taken en besluiten");
   });

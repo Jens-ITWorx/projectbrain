@@ -1,5 +1,6 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CalendarClock, ClipboardCopy, FileText, Plus } from "lucide-react";
@@ -59,91 +60,91 @@ const OperatingLog = () => {
     setMarkdownPreview(markdown);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Operating Log markdown copied");
+      showSuccess("Markdown van Logboek gekopieerd");
     } catch {
-      showSuccess("Operating Log markdown prepared below");
+      showSuccess("Markdown van Logboek hieronder voorbereid");
     }
   };
 
   const action = async (label: string, mode?: "last 7 days" | "current state") => {
     setSummaryMode(mode);
-    if (label === "Add manual log entry") {
+    if (label === "Handmatig logitem toevoegen") {
       if (isRealMode && projectId) {
         await realClient.runtimePersistence.createOperatingLogEntry(projectId, {
           type: "project update",
-          title: "Manual operating note",
-          summary: "Manual operating note created from the real-mode Operating Log UI.",
+          title: "Handmatige logboeknotitie",
+          summary: "Handmatige logboeknotitie gemaakt vanuit het Logboek in live modus.",
           linkedEntityIds: [],
           source: "frontend-operating-log",
           importance: "normal",
         });
         realOperatingLog.reload();
       } else {
-        addOperatingLog("Manual operating note", "Manual operating note created from the Operating Log UI.", [], "scope change");
+        addOperatingLog("Handmatige logboeknotitie", "Handmatige logboeknotitie gemaakt vanuit het Logboek.", [], "scope change");
       }
     }
-    showSuccess(`${label} updated the ${isRealMode ? "real API" : "local runtime"} operating state`);
+    showSuccess(`${label} heeft de ${isRealMode ? "live API" : "lokale modus"} logboekstatus bijgewerkt`);
   };
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Operating Log"
-        subtitle={`Chronological project log for accepted project-level changes. Data source: ${isRealMode ? "Live data" : "Local runtime"}.`}
+        title="Logboek"
+        subtitle={`Chronologisch projectlogboek voor goedgekeurde wijzigingen op projectniveau. Gegevensbron: ${isRealMode ? "Live gegevens" : "Lokale modus"}.`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => realOperatingLog.reload()} disabled={!isRealMode}>Reload real log</Button>
+            <Button size="sm" variant="outline" onClick={() => realOperatingLog.reload()} disabled={!isRealMode}>Live logboek opnieuw laden</Button>
             <Button size="sm" variant="outline" onClick={exportVisibleLog}>
-              <ClipboardCopy size={14} className="mr-2" />Export visible log
+              <ClipboardCopy size={14} className="mr-2" />Zichtbaar logboek exporteren
             </Button>
-            <Button size="sm" onClick={() => action("Add manual log entry")}><Plus size={14} className="mr-2" />Add manual log entry</Button>
+            <Button size="sm" onClick={() => action("Handmatig logitem toevoegen")}><Plus size={14} className="mr-2" />Handmatig logitem toevoegen</Button>
           </div>
         }
       />
 
-      <Card className="border-l-4 border-l-primary">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CalendarClock size={18} />
-            Project-level trace
+            Spoor op projectniveau
           </CardTitle>
-          <CardDescription>Activity is day-to-day movement. Build Journal is implementation history. Operating Log records accepted project-level change.</CardDescription>
+          <CardDescription>Activiteit is de dagelijkse beweging. Het bouwjournaal is de uitvoeringsgeschiedenis. Het Logboek legt goedgekeurde wijzigingen op projectniveau vast.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => action("Summarize last 7 days", "last 7 days")}>Summarize last 7 days</Button>
-          <Button size="sm" onClick={() => action("Generate current state from log", "current state")}>Generate current state from log</Button>
+          <Button size="sm" variant="outline" onClick={() => action("Laatste 7 dagen samenvatten", "last 7 days")}>Laatste 7 dagen samenvatten</Button>
+          <Button size="sm" onClick={() => action("Huidige toestand genereren uit logboek", "current state")}>Huidige toestand genereren uit logboek</Button>
         </CardContent>
       </Card>
 
       {summaryMode ? (
         <Card>
           <CardHeader>
-            <CardTitle>Period summary preview</CardTitle>
-            <CardDescription>{summaryMode === "last 7 days" ? "Last 7 days summary" : "Current state generated from operating log"}</CardDescription>
+            <CardTitle>Voorbeeld van periodesamenvatting</CardTitle>
+            <CardDescription>{summaryMode === "last 7 days" ? "Samenvatting van de laatste 7 dagen" : "Huidige toestand gegenereerd uit logboek"}</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-3 md:grid-cols-4 text-sm">
-            <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Scope changes</p><p className="text-2xl font-semibold">{summary.scopeChanges}</p></div>
-            <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Decisions</p><p className="text-2xl font-semibold">{summary.decisions}</p></div>
-            <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Risks</p><p>{summary.risks.length ? summary.risks.join(", ") : "No major regression in selection."}</p></div>
-            <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Linked entities</p><p>{summary.linkedEntities.join(", ") || "none"}</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Wijzigingen in reikwijdte</p><p className="text-2xl font-semibold">{summary.scopeChanges}</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Beslissingen</p><p className="text-2xl font-semibold">{summary.decisions}</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Risico's</p><p>{summary.risks.length ? summary.risks.join(", ") : "Geen grote regressie in de selectie."}</p></div>
+            <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Gekoppelde items</p><p>{summary.linkedEntities.join(", ") || "none"}</p></div>
           </CardContent>
         </Card>
       ) : null}
 
       <Tabs value={filter} onValueChange={(value) => setFilter(value as typeof filter)}>
         <TabsList className="flex h-auto flex-wrap justify-start">
-          {filters.map((item) => <TabsTrigger key={item} value={item}>{item}</TabsTrigger>)}
+          {filters.map((item) => <TabsTrigger key={item} value={item}>{valueLabel(item)}</TabsTrigger>)}
         </TabsList>
       </Tabs>
 
       {markdownPreview ? (
         <Card>
           <CardHeader>
-            <CardTitle>Markdown export preview</CardTitle>
-            <CardDescription>Copy-safe summary of the currently visible Operating Log selection.</CardDescription>
+            <CardTitle>Voorbeeld van markdown-export</CardTitle>
+            <CardDescription>Veilig te kopiëren samenvatting van de zichtbare selectie in het Logboek.</CardDescription>
           </CardHeader>
           <CardContent>
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">{markdownPreview}</pre>
+            <pre className="pb-tile max-h-72 overflow-auto whitespace-pre-wrap p-3 text-xs text-muted-foreground">{markdownPreview}</pre>
           </CardContent>
         </Card>
       ) : null}
@@ -165,21 +166,21 @@ const OperatingLog = () => {
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Badge>{item.type}</Badge>
-                      <Badge variant="outline">{item.linkedEntityIds.length} linked</Badge>
+                      <Badge variant="outline">{item.linkedEntityIds.length} gekoppeld</Badge>
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground">{item.summary}</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                    <div className="rounded-md border p-2"><span className="text-muted-foreground">Source:</span> {item.source}</div>
-                    <div className="rounded-md border p-2"><span className="text-muted-foreground">Importance:</span> {item.type === "major regression" ? "critical" : "normal"}</div>
-                    <div className="rounded-md border p-2"><span className="text-muted-foreground">Linked entity:</span> {item.linkedEntityIds[0] ?? "none"}</div>
+                    <div className="pb-tile p-2"><span className="text-muted-foreground">Bron:</span> {item.source}</div>
+                    <div className="pb-tile p-2"><span className="text-muted-foreground">Belang:</span> {item.type === "major regression" ? "critical" : "normal"}</div>
+                    <div className="pb-tile p-2"><span className="text-muted-foreground">Gekoppeld item:</span> {item.linkedEntityIds[0] ?? "none"}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => action("Generate summary from period", "last 7 days")}>
+                    <Button size="sm" variant="outline" onClick={() => action("Samenvatting van periode genereren", "last 7 days")}>
                       <FileText size={14} className="mr-2" />
-                      Generate summary from period
+                      Samenvatting van periode genereren
                     </Button>
-                    <Button size="sm" onClick={() => action("Include in Current State", "current state")}>Include in Current State</Button>
+                    <Button size="sm" onClick={() => action("Opnemen in Huidige toestand", "current state")}>Opnemen in Huidige toestand</Button>
                   </div>
                 </div>
               </div>

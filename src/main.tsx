@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { ThemeProvider } from "./components/theme-provider";
+import "@fontsource-variable/instrument-sans/wght.css";
 import "./shared/styles/globals.css";
 
 // After a deploy, an open tab may request lazy chunks whose hashes no longer

@@ -43,8 +43,8 @@ const sameIds = (left: string[], right: string[]) => {
 export const isReleaseReadinessProofRecord = (archive: ReleaseArchiveRecord) =>
   archive.id.startsWith("release-readiness-")
   || archive.filename.includes("release-readiness")
-  || archive.title.toLowerCase().includes("readiness summary proof")
-  || archive.notes?.toLowerCase().includes("readiness export");
+  || archive.title.toLowerCase().includes("samenvatting van gereedheidsbewijs")
+  || archive.notes?.toLowerCase().includes("gereedheidsexport");
 
 export const buildReleaseReadinessProofFreshness = (
   archive: ReleaseArchiveRecord,
@@ -57,41 +57,41 @@ export const buildReleaseReadinessProofFreshness = (
     return {
       isReadinessProof: false,
       status: "review",
-      label: "Archive snapshot",
-      summary: "This saved item is a release archive snapshot, not a readiness proof export.",
-      actionLabel: "Review archive separately",
-      actionSummary: "Use archive actions for release notes and tag context; use readiness proof actions for score and evidence freshness.",
-      reasons: ["Archive snapshots preserve release notes and tag context separately from readiness proof freshness."],
+      label: "Archiefmomentopname",
+      summary: "Dit opgeslagen item is een releasearchief, geen export van gereedheidsbewijs.",
+      actionLabel: "Archief apart beoordelen",
+      actionSummary: "Gebruik archiefacties voor releasenotities en tagcontext; gebruik acties voor gereedheidsbewijs voor score en versheid van bewijs.",
+      reasons: ["Archiefmomentopnamen bewaren releasenotities en tagcontext los van de versheid van het gereedheidsbewijs."],
     };
   }
 
   const reasons: string[] = [];
 
   if (archive.decision !== current.rcGoNoGo.decision) {
-    reasons.push(`Decision changed from ${archive.verdictLabel} to ${current.rcGoNoGo.label}.`);
+    reasons.push(`Beslissing veranderd van ${archive.verdictLabel} to ${current.rcGoNoGo.label}.`);
   }
 
   if (storedQuality) {
     if (storedQuality.score !== current.qualityScore.score || storedQuality.maxScore !== current.qualityScore.maxScore) {
-      reasons.push(`Quality score changed from ${storedQuality.score}/${storedQuality.maxScore} to ${current.qualityScore.score}/${current.qualityScore.maxScore}.`);
+      reasons.push(`Kwaliteitsscore veranderd van ${storedQuality.score}/${storedQuality.maxScore} to ${current.qualityScore.score}/${current.qualityScore.maxScore}.`);
     }
   } else {
-    reasons.push("Stored readiness markdown has no parseable quality score.");
+    reasons.push("Het opgeslagen gereedheids-markdownbestand bevat geen leesbare kwaliteitsscore.");
   }
 
   if (!sameIds(archive.evidenceRecordIds, current.evidenceRecordIds)) {
-    reasons.push("Release evidence set changed since this proof was saved.");
+    reasons.push("De set releasebewijzen is veranderd sinds dit bewijs werd opgeslagen.");
   }
 
   if (!reasons.length) {
     return {
       isReadinessProof: true,
       status: "current",
-      label: "Current readiness proof",
-      summary: "This saved readiness proof matches the current decision, quality score and release evidence set.",
-      actionLabel: "Keep current proof",
-      actionSummary: "No refresh is required unless you want a new timestamped readiness proof.",
-      reasons: ["Safe to treat as the current saved readiness proof for this cockpit state."],
+      label: "Huidig gereedheidsbewijs",
+      summary: "Dit opgeslagen gereedheidsbewijs komt overeen met de huidige beslissing, kwaliteitsscore en set releasebewijzen.",
+      actionLabel: "Huidig bewijs behouden",
+      actionSummary: "Verversen hoeft niet, tenzij je een nieuw gereedheidsbewijs met tijdstempel wilt.",
+      reasons: ["Veilig om te beschouwen als het huidige opgeslagen gereedheidsbewijs voor deze cockpitstatus."],
       storedQualityScore: storedQuality?.score,
       storedQualityMaxScore: storedQuality?.maxScore,
       storedQualityPercentage: storedQuality?.percentage,
@@ -101,14 +101,14 @@ export const buildReleaseReadinessProofFreshness = (
   return {
     isReadinessProof: true,
     status: storedQuality ? "stale" : "review",
-    label: storedQuality ? "Stale readiness proof" : "Review readiness proof",
+    label: storedQuality ? "Verouderd gereedheidsbewijs" : "Gereedheidsbewijs beoordelen",
     summary: storedQuality
-      ? "This saved readiness proof no longer matches the current release cockpit state."
-      : "This saved readiness proof needs operator review before it is treated as current.",
-    actionLabel: storedQuality ? "Refresh readiness proof" : "Review proof details",
+      ? "Dit opgeslagen gereedheidsbewijs komt niet meer overeen met de huidige status van de releasecockpit."
+      : "Dit opgeslagen gereedheidsbewijs moet door de operator beoordeeld worden voordat het als actueel geldt.",
+    actionLabel: storedQuality ? "Gereedheidsbewijs verversen" : "Details van het bewijs bekijken",
     actionSummary: storedQuality
-      ? "Save a fresh readiness proof after resolving or accepting the current score, blockers and evidence changes."
-      : "Compare this proof with the current cockpit state before using it for release decisions.",
+      ? "Sla een vers gereedheidsbewijs op nadat je de huidige score, blokkades en bewijswijzigingen hebt opgelost of aanvaard."
+      : "Vergelijk dit bewijs met de huidige cockpitstatus voordat je het voor releasebeslissingen gebruikt.",
     reasons,
     storedQualityScore: storedQuality?.score,
     storedQualityMaxScore: storedQuality?.maxScore,

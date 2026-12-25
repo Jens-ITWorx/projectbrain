@@ -1,5 +1,6 @@
 "use client";
 
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useMemo, useState } from "react";
 import { ClipboardCopy, FileText, PackagePlus, RefreshCw, TerminalSquare } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
@@ -67,25 +68,25 @@ const RuntimeDeliveryPersistencePilot = ({ projectId, compact = false }: Runtime
       toast.success(label);
       reloadAll();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unknown P7 runtime delivery error");
+      toast.error(getUserFacingError(error, "Onbekende fout bij P7-oplevering"));
     } finally {
       setBusyAction(undefined);
     }
   };
 
-  const generateCurrentState = () => runAction("Current State generated", async () => {
+  const generateCurrentState = () => runAction("Huidige toestand gegenereerd", async () => {
     if (!isRealMode) {
-      toast.info("Local mode uses the existing local Current State panel. Switch to real mode for persistent P7 generation.");
+      toast.info("De lokale modus gebruikt het bestaande lokale paneel Huidige toestand. Schakel over naar live modus voor blijvende P7-generatie.");
       return;
     }
     await realClient.runtimeV7.generateCurrentStateReport(projectId);
   });
 
-  const createHandoff = () => runAction("Handoff bundle created", async () => {
+  const createHandoff = () => runAction("Overdrachtsbundel gemaakt", async () => {
     if (isRealMode) {
       await realClient.runtimeV7.createHandoffBundle(projectId, {
         target: "codex-task",
-        title: "P7 runtime delivery handoff",
+        title: "P7-overdracht van systeemoplevering",
         includeAcceptedTruth: true,
         includeProjectUpdates: true,
         includeOperatingLog: true,
@@ -94,11 +95,11 @@ const RuntimeDeliveryPersistencePilot = ({ projectId, compact = false }: Runtime
       });
       return;
     }
-    runtime.createHandoffBundle("codex-task", "P7 local runtime delivery handoff");
+    runtime.createHandoffBundle("codex-task", "P7-overdracht van lokale systeemoplevering");
   });
 
-  const createCodexTask = () => runAction("Codex task created", async () => {
-    if (!latestHandoff) throw new Error("Create a handoff bundle first.");
+  const createCodexTask = () => runAction("Codex-taak gemaakt", async () => {
+    if (!latestHandoff) throw new Error("Maak eerst een overdrachtsbundel.");
     if (isRealMode) {
       await realClient.runtimeV7.createCodexTaskFromHandoff(projectId, latestHandoff.id, {
         goal: "Implement the next ProjectBrain persistence increment from the P7 handoff.",
@@ -108,28 +109,28 @@ const RuntimeDeliveryPersistencePilot = ({ projectId, compact = false }: Runtime
       });
       return;
     }
-    toast.info("Local Codex task preview is available in Codex Task Preview. Persistent Codex tasks require real mode.");
+    toast.info("Het lokale voorbeeld van een Codex-taak staat in Voorbeeld van Codex-taak. Blijvende Codex-taken vereisen live modus.");
   });
 
-  const importCodexOutput = () => runAction("Codex output imported", async () => {
+  const importCodexOutput = () => runAction("Codex-uitvoer geïmporteerd", async () => {
     if (!isRealMode) {
       runtime.addReviewItem({
         type: "documentation update",
-        title: "Review local Codex output import",
-        description: "Local preview import. Persistent import requires P7 real mode.",
+        title: "Lokale import van Codex-uitvoer beoordelen",
+        description: "Lokale voorbeeldimport. Blijvende import vereist P7 in live modus.",
         source: "p7-local-preview",
         priority: "important",
         confidence: 70,
         evidenceStrength: "medium",
-        suggestedAction: "Review output before accepting any truth.",
+        suggestedAction: "Beoordeel de uitvoer voordat je projectkennis vaststelt.",
       });
       return;
     }
-    if (!latestCodexTask) throw new Error("Create a Codex task first.");
+    if (!latestCodexTask) throw new Error("Maak eerst een Codex-taak.");
     await realClient.runtimeV7.importCodexOutput(projectId, latestCodexTask.id, {
       sourceRun: `frontend-p7-${Date.now().toString(36)}`,
-      summary: "Manual frontend P7 import of build output into Review Queue.",
-      outputText: "Paste real build output here in a later full integration. This pilot proves the persistence path.",
+      summary: "Handmatige P7-import van Codex- of build-uitvoer in Beoordelingen via de frontend.",
+      outputText: "Plak hier in een latere volledige integratie echte Codex- of build-uitvoer. Deze pilot toont het opslagpad.",
     });
   });
 
@@ -140,7 +141,7 @@ const RuntimeDeliveryPersistencePilot = ({ projectId, compact = false }: Runtime
       "# ProjectBrain P7 Runtime Delivery Persistence",
       "",
       `Project: ${projectId}`,
-      `Mode: ${isRealMode ? "Live data" : "Mock/local"}`,
+      `Mode: ${isRealMode ? "Live gegevens" : "Mock/local"}`,
       `Generated: ${new Date().toISOString()}`,
       "",
       "## Counts",
@@ -155,26 +156,26 @@ const RuntimeDeliveryPersistencePilot = ({ projectId, compact = false }: Runtime
     ].join("\n");
     setMarkdownPreview(markdown);
     const copied = await copy(markdown).catch(() => false);
-    toast[copied ? "success" : "info"](copied ? "P7 delivery summary copied." : "Clipboard unavailable; preview shown.");
+    toast[copied ? "success" : "info"](copied ? "P7-opleveringssamenvatting gekopieerd." : "Klembord niet beschikbaar; voorbeeld getoond.");
   };
 
   const hasError = currentStateResource.error || handoffResource.error || codexTaskResource.error || updatesResource.error || logResource.error;
   const loading = currentStateResource.isLoading || handoffResource.isLoading || codexTaskResource.isLoading;
 
   return (
-    <Card className="border-violet-200/70">
+    <Card className="border-border">
       <CardHeader>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <TerminalSquare size={18} /> Runtime Delivery Persistence Pilot
+              <TerminalSquare size={18} /> Pilot voor opslag van systeemoplevering
             </CardTitle>
             <CardDescription>
-              Drives P7: Current State → Handoff Bundle → Codex Task → output import back to Review Queue.
+              Stuurt P7 aan: Huidige toestand → overdrachtsbundel → Codex-taak → import van uitvoer terug naar Beoordelingen.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live data" : "Local runtime"}</Badge>
+            <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live gegevens" : "Lokale modus"}</Badge>
             <Badge variant="outline">{loading ? "loading" : "ready"}</Badge>
           </div>
         </div>
@@ -182,49 +183,49 @@ const RuntimeDeliveryPersistencePilot = ({ projectId, compact = false }: Runtime
       <CardContent className="space-y-4">
         {hasError ? (
           <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            One or more P7 resources failed to load. Check backend URL, database mode and smoke:p7.
+            Een of meer P7-bronnen konden niet worden geladen. Controleer de backend-URL, de databasemodus en smoke:p7.
           </div>
         ) : null}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5 text-sm">
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Current State</p><p className="text-2xl font-semibold">{currentStateReports.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Handoffs</p><p className="text-2xl font-semibold">{handoffBundles.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Codex tasks</p><p className="text-2xl font-semibold">{codexTasks.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Project updates</p><p className="text-2xl font-semibold">{projectUpdates.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Operating Log</p><p className="text-2xl font-semibold">{operatingLog.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Huidige toestand</p><p className="text-2xl font-semibold">{currentStateReports.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Overdrachten</p><p className="text-2xl font-semibold">{handoffBundles.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Codex-taken</p><p className="text-2xl font-semibold">{codexTasks.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Projectupdates</p><p className="text-2xl font-semibold">{projectUpdates.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Logboek</p><p className="text-2xl font-semibold">{operatingLog.length}</p></div>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={generateCurrentState} disabled={Boolean(busyAction)}><RefreshCw size={14} className="mr-2" />Generate Current State</Button>
-          <Button size="sm" variant="outline" onClick={createHandoff} disabled={Boolean(busyAction)}><PackagePlus size={14} className="mr-2" />Create Handoff</Button>
-          <Button size="sm" variant="outline" onClick={createCodexTask} disabled={Boolean(busyAction) || !latestHandoff}>Create Codex Task</Button>
-          <Button size="sm" variant="outline" onClick={importCodexOutput} disabled={Boolean(busyAction) || (!latestCodexTask && isRealMode)}>Import Codex Output</Button>
-          <Button size="sm" variant="outline" onClick={exportSummary}><ClipboardCopy size={14} className="mr-2" />Export P7 summary</Button>
+          <Button size="sm" onClick={generateCurrentState} disabled={Boolean(busyAction)}><RefreshCw size={14} className="mr-2" />Huidige toestand genereren</Button>
+          <Button size="sm" variant="outline" onClick={createHandoff} disabled={Boolean(busyAction)}><PackagePlus size={14} className="mr-2" />Overdracht maken</Button>
+          <Button size="sm" variant="outline" onClick={createCodexTask} disabled={Boolean(busyAction) || !latestHandoff}>Codex-taak maken</Button>
+          <Button size="sm" variant="outline" onClick={importCodexOutput} disabled={Boolean(busyAction) || (!latestCodexTask && isRealMode)}>Codex-uitvoer importeren</Button>
+          <Button size="sm" variant="outline" onClick={exportSummary}><ClipboardCopy size={14} className="mr-2" />P7-samenvatting exporteren</Button>
         </div>
 
-        {busyAction ? <p className="text-xs text-muted-foreground">Running: {busyAction}</p> : null}
+        {busyAction ? <p className="text-xs text-muted-foreground">Bezig: {busyAction}</p> : null}
 
         {(latestHandoffContextPackId || latestCodexTask?.contextPackId) ? (
-          <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
-            <p className="font-medium">Automatic context selection is attached to the delivery path</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Automatische contextselectie hoort bij het opleveringspad</p>
             <p className="mt-1 text-muted-foreground">
-              Handoff context: {latestHandoffContextPackId ?? "none"} · Codex task context: {latestCodexTask?.contextPackId ?? "none"}
+              Overdrachtscontext: {latestHandoffContextPackId ?? "none"} · Context van Codex-taak: {latestCodexTask?.contextPackId ?? "none"}
             </p>
           </div>
         ) : null}
 
         {!compact && latestHandoff ? (
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
+          <div className="pb-tile p-3 text-sm">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-medium">Latest handoff markdown</p>
-              <Button size="sm" variant="ghost" onClick={() => { setMarkdownPreview(latestMarkdown); void copy(latestMarkdown); }}><FileText size={14} className="mr-2" />Copy</Button>
+              <p className="font-medium">Markdown van laatste overdracht</p>
+              <Button size="sm" variant="ghost" onClick={() => { setMarkdownPreview(latestMarkdown); void copy(latestMarkdown); }}><FileText size={14} className="mr-2" />Kopiëren</Button>
             </div>
             <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">{latestMarkdown}</pre>
           </div>
         ) : null}
 
         {markdownPreview && !compact ? (
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">P7 export preview</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Voorbeeld van P7-export</p>
             <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">{markdownPreview}</pre>
           </div>
         ) : null}

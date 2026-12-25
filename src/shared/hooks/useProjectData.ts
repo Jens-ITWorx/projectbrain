@@ -64,11 +64,7 @@ export const useBackendSystemReadinessData = () => {
   });
 };
 
-export const usePortfolioControlPlaneData = () => {
-  const load = useCallback(async () => (await realClient.portfolio.getControlPlane()).data, []);
-
-  return useAsyncResource(load, { enabled: isRealMode });
-};
+export { usePortfolioControlPlaneData } from "@/shared/hooks/usePortfolioSnapshot";
 
 const getMockProjects = (): Project[] => mockClient.projects.listProjects().data;
 

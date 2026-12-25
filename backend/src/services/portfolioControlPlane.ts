@@ -5,13 +5,14 @@ import {
   IssueSyncMode,
   PortfolioRepositoryStatus,
 } from "@prisma/client";
-import { summarizeHumanBlocker, summarizeTechnicalBlocker } from "@projectbrain/contracts";
+import { deliveryWorkRank, summarizeHumanBlocker, summarizeTechnicalBlocker } from "@projectbrain/contracts";
 import type { AppEnv } from "../config/env.js";
 import { prisma } from "../db/prisma.js";
 import { getGiteaClient, linkRepository, listLinkedRepositories, PROJECTBRAIN_GITEA_WEBHOOK_EVENTS, recordMcpAudit } from "../integrations/gitea/service.js";
 import { createProject, listProjects } from "../repositories/projectsRepository.js";
 import { humanAttentionReviewWhere } from "../repositories/reviewAttentionPolicy.js";
 import { loadAutonomyRuntime, type AutonomyProjectRuntime } from "./autonomyRuntime.js";
+import { analysisWorkerHeartbeatIsFresh } from "./analysisWorkerWake.js";
 
 const ACTIVE_FINDING_STATUSES = [
   FindingStatus.new,
@@ -304,7 +305,7 @@ export const listPortfolioRepositories = async (env: AppEnv) =>
 const workerOwnsCatalogRefresh = async (env: AppEnv) => {
   if (!env.PROJECTBRAIN_AUTO_ONBOARD_REPOSITORIES || !env.PROJECTBRAIN_GITEA_URL || !env.PROJECTBRAIN_GITEA_TOKEN) return false;
   const worker = await prisma.analysisWorkerHeartbeat.findUnique({ where: { id: "primary" }, select: { lastSeenAt: true } });
-  return Boolean(worker && Date.now() - worker.lastSeenAt.getTime() < 30_000);
+  return analysisWorkerHeartbeatIsFresh(worker?.lastSeenAt);
 };
 
 const getPortfolioRepositorySnapshot = async (env: AppEnv) => {
@@ -526,6 +527,48 @@ export const getPortfolioControlPlane = async (env: AppEnv, ownerKey = "owner"):
   return pending;
 };
 
+const UNDERWAY_DELIVERY_STATUSES = ["draft", "awaiting_approval", "approved", "executing", "validating", "pull_request_open", "merged", "blocked", "failed"] as const;
+const UNDERWAY_DELIVERY_LIMIT = 400;
+
+type UnderwayDeliveryRow = {
+  slug: string; title: string; status: keyof typeof deliveryWorkRank; approvalState?: string; updatedAt: Date;
+  project: { slug: string; name: string };
+  runs: Array<{ pullRequestNumber: number | null; _count: { validations: number } }>;
+};
+
+/**
+ * One line per project for the network map: the same ranking as the project
+ * pages decides which plan is the current work, then the most recent change. `stoppedAt` tells in which phase blocked
+ * or failed work came to a halt, derived from what its last run actually reached.
+ */
+/** Policy already authorized it, so nobody has to approve this plan any more. */
+const statusOf = (row: UnderwayDeliveryRow) => row.status === "awaiting_approval" && row.approvalState && row.approvalState !== "pending" ? "approved" as const : row.status;
+
+export const summarizeUnderwayDeliveries = (rows: UnderwayDeliveryRow[]) => {
+  const byProject = new Map<string, { chosen: UnderwayDeliveryRow; total: number }>();
+  for (const row of rows) {
+    const current = byProject.get(row.project.slug);
+    if (!current) { byProject.set(row.project.slug, { chosen: row, total: 1 }); continue; }
+    current.total += 1;
+    const rank = (item: UnderwayDeliveryRow) => deliveryWorkRank[statusOf(item)];
+    if (rank(row) > rank(current.chosen) || (rank(row) === rank(current.chosen) && row.updatedAt > current.chosen.updatedAt)) current.chosen = row;
+  }
+  return [...byProject.values()].map(({ chosen, total }) => {
+    const run = chosen.runs[0];
+    const halted = chosen.status === "blocked" || chosen.status === "failed";
+    const stoppedAt = !halted ? undefined : run?.pullRequestNumber ? "review" as const : run?._count.validations ? "validation" as const : run ? "execution" as const : "approval" as const;
+    return {
+      projectId: chosen.project.slug, projectName: chosen.project.name, title: chosen.title, status: statusOf(chosen),
+      ...(stoppedAt ? { stoppedAt } : {}), total,
+      route: `/projects/${chosen.project.slug}/initiatives/${chosen.slug}`, updatedAt: chosen.updatedAt.toISOString(),
+    };
+  });
+};
+
+const deliveredStatusLabel: Record<string, string> = { merged: "gemerged", verified: "bewezen", released: "uitgebracht" };
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
 const computePortfolioControlPlane = async (env: AppEnv, ownerKey: string) => {
   const [repositorySnapshot, projects, pinnedProjectIds, findingsBySeverity, findingsByStatus, openIssues, activeInvestigations, deliveriesByStatus, awaitingApprovalCount, pendingReviewCount, topReview, graphAttentionCount, topGraphAttention, latestJob, worker, topCriticalFinding, topRegression, topApproval, autonomyRuntime, signalFindings] = await Promise.all([
     getPortfolioRepositorySnapshot(env),
@@ -543,8 +586,8 @@ const computePortfolioControlPlane = async (env: AppEnv, ownerKey: string) => {
     prisma.workGraphNode.findFirst({ where: { project: { deletedAt: null }, source: { notIn: ["attention", "delivery"] }, OR: [{ executionEligibility: "needs_user" }, { blockReason: { contains: "escalat", mode: "insensitive" } }] }, orderBy: [{ priority: "desc" }, { updatedAt: "asc" }], select: { title: true, blockReason: true, project: { select: { id: true, slug: true, name: true } } } }),
     prisma.analysisJob.findFirst({ orderBy: { createdAt: "desc" }, select: { id: true, status: true, progressCurrent: true, progressTotal: true, summaryText: true, errorCode: true, createdAt: true, completedAt: true } }),
     prisma.analysisWorkerHeartbeat.findUnique({ where: { id: "primary" } }),
-    prisma.repositoryFinding.findFirst({ where: { severity: FindingSeverity.critical, status: { in: [...ACTIVE_FINDING_STATUSES] }, projectId: { not: null } }, orderBy: [{ riskScore: "desc" }, { lastSeenAt: "desc" }, { id: "asc" }], select: { id: true, title: true, project: { select: { id: true, slug: true, name: true } } } }),
-    prisma.repositoryFinding.findFirst({ where: { status: FindingStatus.regressed, projectId: { not: null } }, orderBy: [{ riskScore: "desc" }, { lastSeenAt: "desc" }, { id: "asc" }], select: { id: true, title: true, severity: true, project: { select: { id: true, slug: true, name: true } } } }),
+    prisma.repositoryFinding.findFirst({ where: { severity: FindingSeverity.critical, status: { in: [...ACTIVE_FINDING_STATUSES] }, projectId: { not: null } }, orderBy: [{ riskScore: "desc" }, { lastSeenAt: "desc" }, { id: "asc" }], select: { id: true, title: true, message: true, project: { select: { id: true, slug: true, name: true } } } }),
+    prisma.repositoryFinding.findFirst({ where: { status: FindingStatus.regressed, projectId: { not: null } }, orderBy: [{ riskScore: "desc" }, { lastSeenAt: "desc" }, { id: "asc" }], select: { id: true, title: true, message: true, severity: true, project: { select: { id: true, slug: true, name: true } } } }),
     prisma.deliveryPlan.findFirst({ where: { status: "awaiting_approval", approvalState: "pending" }, orderBy: { createdAt: "asc" }, select: { slug: true, title: true, project: { select: { id: true, slug: true, name: true } } } }),
     loadAutonomyRuntime(env.PROJECTBRAIN_AUTONOMY_EXECUTOR_STALE_SECONDS),
     prisma.repositoryFinding.findMany({ where: { projectId: { not: null }, status: { in: [...ACTIVE_FINDING_STATUSES] } }, take: 200, orderBy: [{ riskScore: "desc" }, { id: "asc" }], select: {
@@ -554,7 +597,11 @@ const computePortfolioControlPlane = async (env: AppEnv, ownerKey: string) => {
     } }),
   ]);
   const { repositories, catalogDegraded } = repositorySnapshot;
-  const [recentDeliveries, releaseReadyDeliveries, needsDeploymentDeliveries] = await Promise.all([
+  const [underwayDeliveries, recentDeliveries, releaseReadyDeliveries, needsDeploymentDeliveries] = await Promise.all([
+    prisma.deliveryPlan.findMany({ where: { status: { in: [...UNDERWAY_DELIVERY_STATUSES] }, project: { deletedAt: null } }, orderBy: { updatedAt: "desc" }, take: UNDERWAY_DELIVERY_LIMIT, select: {
+      slug: true, title: true, status: true, approvalState: true, updatedAt: true, project: { select: { slug: true, name: true } },
+      runs: { orderBy: { createdAt: "desc" }, take: 1, select: { pullRequestNumber: true, _count: { select: { validations: true } } } },
+    } }),
     prisma.deliveryPlan.findMany({ where: { status: { in: ["merged", "verified", "released"] } }, orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, title: true, status: true, updatedAt: true, project: { select: { id: true, slug: true, name: true } } } }),
     prisma.deliveryPlan.findMany({ where: { status: { in: ["verified"] } }, orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, title: true, status: true, updatedAt: true, project: { select: { id: true, slug: true, name: true } } } }),
     prisma.deliveryPlan.findMany({ where: { status: "merged" }, orderBy: { updatedAt: "desc" }, take: 8, select: { id: true, title: true, status: true, updatedAt: true, project: { select: { id: true, slug: true, name: true } } } }),
@@ -580,35 +627,35 @@ const computePortfolioControlPlane = async (env: AppEnv, ownerKey: string) => {
   const autoHumanAttention = buildAutoHumanAttentionPriority(autonomyRuntime.projects);
   const priorities = [
     ...(autoHumanAttention ? [autoHumanAttention] : []),
-    ...(repositoryCounts.discovered ? [{ id: "onboard-repositories", severity: "critical" as const, requiresHumanAttention: true, count: repositoryCounts.discovered, label: `${repositoryCounts.discovered} repository(s) wachten op onboarding`, description: "Controleer de voorselectie en koppel alleen repositories die centraal beheerd moeten worden.", actionLabel: "Onboarding bekijken", route: "/portfolio?focus=onboarding" }] : []),
-    ...(pendingReviewCount && topReview?.project ? [{ id: "review-queue", projectId: topReview.project.id, severity: "warning" as const, requiresHumanAttention: true, count: pendingReviewCount, label: `${pendingReviewCount} projectbeslissing(en) wachten op review`, description: `${topReview.project.name}: ${topReview.title}`, actionLabel: "Review openen", route: `/projects/${topReview.project.slug}/attention` }] : []),
-    ...(graphAttentionCount && topGraphAttention?.project ? [{ id: "escalated-work", projectId: topGraphAttention.project.id, severity: "critical" as const, requiresHumanAttention: true, count: graphAttentionCount, label: `${graphAttentionCount} werkitem(s) vragen menselijke actie`, description: `${topGraphAttention.project.name}: ${summarizeHumanBlocker(topGraphAttention.blockReason ?? topGraphAttention.title)}`, actionLabel: "Aandacht openen", route: `/projects/${topGraphAttention.project.slug}/attention` }] : []),
-    ...(statusCounts.regressed && topRegression?.project ? [{ id: "regressions", projectId: topRegression.project.id, severity: topRegression.severity, requiresHumanAttention: false, count: statusCounts.regressed, label: `${statusCounts.regressed} finding(s) zijn teruggekeerd`, description: `${topRegression.project.name}: ${topRegression.title}`, actionLabel: "Regressie onderzoeken", route: `/projects/${topRegression.project.slug}/findings?status=regressed&finding=${topRegression.id}` }] : []),
-    ...(severityCounts.critical && topCriticalFinding?.project ? [{ id: "critical-findings", projectId: topCriticalFinding.project.id, severity: "critical" as const, requiresHumanAttention: false, count: severityCounts.critical, label: `${severityCounts.critical} kritieke finding(s) vereisen opvolging`, description: `Hoogste risico: ${topCriticalFinding.project.name} · ${topCriticalFinding.title}`, actionLabel: "Hoogste risico openen", route: `/projects/${topCriticalFinding.project.slug}/findings?severity=critical&finding=${topCriticalFinding.id}` }] : []),
-    ...(awaitingApprovalCount && topApproval?.project ? [{ id: "approvals", projectId: topApproval.project.id, severity: "warning" as const, requiresHumanAttention: true, count: awaitingApprovalCount, label: `${awaitingApprovalCount} deliveryplan(nen) wachten op goedkeuring`, description: `Oudste wachtende plan: ${topApproval.project.name} · ${topApproval.title}`, actionLabel: "Plan beoordelen", route: `/projects/${topApproval.project.slug}/initiatives/${topApproval.slug}` }] : []),
+    ...(repositoryCounts.discovered ? [{ id: "onboard-repositories", severity: "critical" as const, requiresHumanAttention: true, count: repositoryCounts.discovered, label: plural(repositoryCounts.discovered, "repository wacht op onboarding", "repository's wachten op onboarding"), description: "Controleer de voorselectie en koppel alleen repositories die centraal beheerd moeten worden.", actionLabel: "Onboarding bekijken", route: "/portfolio?focus=onboarding" }] : []),
+    ...(pendingReviewCount && topReview?.project ? [{ id: "review-queue", projectId: topReview.project.id, severity: "warning" as const, requiresHumanAttention: true, count: pendingReviewCount, label: plural(pendingReviewCount, "projectbeslissing wacht op jou", "projectbeslissingen wachten op jou"), description: `${topReview.project.name}: ${topReview.title}`, actionLabel: "Review openen", route: `/projects/${topReview.project.slug}/attention` }] : []),
+    ...(graphAttentionCount && topGraphAttention?.project ? [{ id: "escalated-work", projectId: topGraphAttention.project.id, severity: "critical" as const, requiresHumanAttention: true, count: graphAttentionCount, label: plural(graphAttentionCount, "werkitem vraagt jouw actie", "werkitems vragen jouw actie"), description: `${topGraphAttention.project.name}: ${summarizeHumanBlocker(topGraphAttention.blockReason ?? topGraphAttention.title)}`, actionLabel: "Aandacht openen", route: `/projects/${topGraphAttention.project.slug}/attention` }] : []),
+    ...(statusCounts.regressed && topRegression?.project ? [{ id: "regressions", projectId: topRegression.project.id, severity: topRegression.severity, requiresHumanAttention: false, count: statusCounts.regressed, label: plural(statusCounts.regressed, "bevinding is teruggekeerd", "bevindingen zijn teruggekeerd"), description: `${topRegression.project.name}: ${topRegression.message || topRegression.title}`, actionLabel: "Regressie onderzoeken", route: `/projects/${topRegression.project.slug}/findings?status=regressed&finding=${topRegression.id}` }] : []),
+    ...(severityCounts.critical && topCriticalFinding?.project ? [{ id: "critical-findings", projectId: topCriticalFinding.project.id, severity: "critical" as const, requiresHumanAttention: false, count: severityCounts.critical, label: plural(severityCounts.critical, "kritieke bevinding staat open", "kritieke bevindingen staan open"), description: `Hoogste risico: ${topCriticalFinding.project.name}. ${topCriticalFinding.message || topCriticalFinding.title}`, actionLabel: "Hoogste risico openen", route: `/projects/${topCriticalFinding.project.slug}/findings?severity=critical&finding=${topCriticalFinding.id}` }] : []),
+    ...(awaitingApprovalCount && topApproval?.project ? [{ id: "approvals", projectId: topApproval.project.id, severity: "warning" as const, requiresHumanAttention: true, count: awaitingApprovalCount, label: plural(awaitingApprovalCount, "plan wacht op jouw akkoord", "plannen wachten op jouw akkoord"), description: `Oudste wachtende plan: ${topApproval.project.name} · ${topApproval.title}`, actionLabel: "Plan beoordelen", route: `/projects/${topApproval.project.slug}/initiatives/${topApproval.slug}` }] : []),
   ].sort((left, right) => Number(right.requiresHumanAttention) - Number(left.requiresHumanAttention)
     || ({ critical: 0, warning: 1, info: 2 }[left.severity] - { critical: 0, warning: 1, info: 2 }[right.severity])).slice(0, 8);
   const healthyAction = { id: "portfolio-healthy", severity: "success" as const, requiresHumanAttention: false, count: 0, label: "Alles onder controle", description: "Er zijn geen urgente portfolioacties. Open een project of start desgewenst een actuele analyse.", actionLabel: "Projecten openen", route: "/projects" };
   const nextAction = priorities[0] ?? healthyAction;
   const now = new Date().toISOString();
-  const workerAvailable = Boolean(worker && worker.lastSeenAt.getTime() >= Date.now() - 30_000);
+  const workerAvailable = analysisWorkerHeartbeatIsFresh(worker?.lastSeenAt);
   const notifications = [
     ...(catalogDegraded ? [{ id: "gitea-catalog", severity: "warning" as const, title: "Gitea-catalogus tijdelijk niet ververst", description: "ProjectBrain toont de laatst bewaarde portfoliotoestand en probeert later opnieuw.", route: "/portfolio?focus=repositories", occurredAt: now }] : []),
     ...(!workerAvailable || worker?.status === "degraded" ? [{ id: "analysis-worker", severity: "critical" as const, title: "Analyseworker vereist aandacht", description: worker?.detail ?? "De analyseworker heeft geen recente gezonde heartbeat.", route: "/portfolio?focus=analysis", occurredAt: worker?.lastSeenAt.toISOString() ?? now }] : []),
     ...(latestJob?.status === "failed" ? [{ id: `analysis-job:${latestJob.id}`, severity: "critical" as const, title: "Portfolioanalyse mislukt", description: latestJob.errorCode ?? latestJob.summaryText ?? "Open de analyse om de foutdetails te bekijken.", route: `/portfolio?analysis=${latestJob.id}`, occurredAt: latestJob.completedAt?.toISOString() ?? latestJob.createdAt.toISOString() }] : []),
     ...(latestJob?.status === "partial" ? [{ id: `analysis-job:${latestJob.id}`, severity: "warning" as const, title: "Portfolioanalyse gedeeltelijk voltooid", description: latestJob.summaryText ?? "Een deel van de repositories kon niet worden geanalyseerd. Bekijk de resultaten en foutdetails.", route: `/portfolio?analysis=${latestJob.id}`, occurredAt: latestJob.completedAt?.toISOString() ?? latestJob.createdAt.toISOString() }] : []),
     ...priorities.map((priority) => ({ id: `priority:${priority.id}`, severity: priority.severity, title: priority.label, description: priority.description, route: priority.route, occurredAt: now })),
-    ...(repositoryCounts.unavailable ? [{ id: "repositories-unavailable", severity: "warning" as const, title: `${repositoryCounts.unavailable} repository(s) niet bereikbaar`, description: "Controleer Gitea-bereikbaarheid of toegangsrechten.", route: "/portfolio?focus=repositories", occurredAt: now }] : []),
+    ...(repositoryCounts.unavailable ? [{ id: "repositories-unavailable", severity: "warning" as const, title: plural(repositoryCounts.unavailable, "repository niet bereikbaar", "repository's niet bereikbaar"), description: "Controleer Gitea-bereikbaarheid of toegangsrechten.", route: "/portfolio?focus=repositories", occurredAt: now }] : []),
   ].slice(0, 12);
   const linkedProjectSlugs = new Set(repositories.flatMap((repository) => repository.status === PortfolioRepositoryStatus.onboarded && repository.projectSlug ? [repository.projectSlug] : []));
   const autonomySections = {
     needsYou: autonomyRuntime.projects.filter((project) => project.enabled && (project.lifecycle === "needs_user" || project.blockerKind === "human")).map((project) => ({ id: `attention:${project.projectId}`, projectId: project.projectId, title: project.projectName, summary: summarizeHumanBlocker(project.blockerReason), route: `/projects/${project.projectSlug}/attention` })),
-    running: autonomyRuntime.projects.filter((project) => project.enabled && project.lifecycle === "running").map((project) => ({ id: `running:${project.projectId}`, projectId: project.projectId, title: project.projectName, summary: `${project.pendingWorkCount} werkitem(s) open.`, route: `/projects/${project.projectSlug}` })),
+    running: autonomyRuntime.projects.filter((project) => project.enabled && project.lifecycle === "running").map((project) => ({ id: `running:${project.projectId}`, projectId: project.projectId, title: project.projectName, summary: plural(project.pendingWorkCount, "werkitem open", "werkitems open"), route: `/projects/${project.projectSlug}` })),
     recovering: autonomyRuntime.projects.filter((project) => project.enabled && project.lifecycle === "recovering").map((project) => ({ id: `recovering:${project.projectId}`, projectId: project.projectId, title: project.projectName, summary: summarizeTechnicalBlocker(project.blockerReason), route: `/projects/${project.projectSlug}` })),
-    stalled: autonomyRuntime.projects.filter((project) => project.enabled && project.stalled).map((project) => ({ id: `stalled:${project.projectId}`, projectId: project.projectId, title: project.projectName, summary: "Geen betekenisvolle executorvoortgang binnen de verwachte tijd.", route: `/projects/${project.projectSlug}` })),
+    stalled: autonomyRuntime.projects.filter((project) => project.enabled && project.stalled).map((project) => ({ id: `stalled:${project.projectId}`, projectId: project.projectId, title: project.projectName, summary: "De uitvoerder meldde geen voortgang binnen de verwachte tijd.", route: `/projects/${project.projectSlug}` })),
     atRisk: priorities.filter((priority) => priority.severity === "critical" || priority.severity === "warning").map((priority) => ({ id: priority.id, projectId: priority.projectId, title: priority.label, summary: priority.description, route: priority.route })),
-    recentlyDelivered: recentDeliveries.map((delivery) => ({ id: delivery.id, projectId: delivery.project.id, title: delivery.title, summary: `${delivery.project.name} · ${delivery.status}`, route: `/projects/${delivery.project.slug}/results`, updatedAt: delivery.updatedAt.toISOString() })),
-    releaseReady: releaseReadyDeliveries.map((delivery) => ({ id: delivery.id, projectId: delivery.project.id, title: delivery.title, summary: `${delivery.project.name} · ${delivery.status}`, route: `/projects/${delivery.project.slug}/results`, updatedAt: delivery.updatedAt.toISOString() })),
+    recentlyDelivered: recentDeliveries.map((delivery) => ({ id: delivery.id, projectId: delivery.project.id, title: delivery.title, summary: `${delivery.project.name} · ${deliveredStatusLabel[delivery.status] ?? delivery.status}`, route: `/projects/${delivery.project.slug}/results`, updatedAt: delivery.updatedAt.toISOString() })),
+    releaseReady: releaseReadyDeliveries.map((delivery) => ({ id: delivery.id, projectId: delivery.project.id, title: delivery.title, summary: `${delivery.project.name} · ${deliveredStatusLabel[delivery.status] ?? delivery.status}`, route: `/projects/${delivery.project.slug}/results`, updatedAt: delivery.updatedAt.toISOString() })),
     needsDeployment: needsDeploymentDeliveries.map((delivery) => ({ id: delivery.id, projectId: delivery.project.id, title: delivery.title, summary: `${delivery.project.name} · deployment- of runtimeverificatie ontbreekt`, route: `/projects/${delivery.project.slug}/results`, updatedAt: delivery.updatedAt.toISOString() })),
     autonomousCoverage: { enabledProjects: autonomyRuntime.counts.enabledProjects, activeProjects: autonomyRuntime.counts.activeProjects, claimableProjects: autonomyRuntime.counts.claimableProjects, blockedProjects: autonomyRuntime.counts.blockedProjects, stalledProjects: autonomyRuntime.counts.stalledProjects },
   };
@@ -630,10 +677,16 @@ const computePortfolioControlPlane = async (env: AppEnv, ownerKey: string) => {
       writableRepositories: repositories.filter((row) => row.canPush).length,
     },
     findings: { active: Object.values(severityCounts).reduce((sum, count) => sum + count, 0), bySeverity: severityCounts, byStatus: statusCounts, openIssues, activeInvestigations },
-    deliveries: { byStatus: deliveryCounts, awaitingApproval: awaitingApprovalCount, ...deliveryActivity },
+    deliveries: { byStatus: deliveryCounts, awaitingApproval: awaitingApprovalCount, ...deliveryActivity, underway: summarizeUnderwayDeliveries(underwayDeliveries) },
     execution,
+    connections: {
+      repositories: catalogDegraded ? "unavailable" : "connected",
+      executors: { connected: autonomyRuntime.counts.connectedExecutors, working: execution.verifiedActiveProjects },
+      analysis: workerAvailable ? worker?.status ?? "ready" : "unavailable",
+      assistant: env.PROJECTBRAIN_MCP_ENABLED ? "enabled" : "disabled",
+    },
     analysis: {
-      workerStatus: workerAvailable ? worker!.status : "unavailable",
+      workerStatus: workerAvailable ? worker?.status ?? "ready" : "unavailable",
       activeJobId: worker?.activeJobId ?? undefined,
       latestJob: latestJob ? { ...latestJob, createdAt: latestJob.createdAt.toISOString(), completedAt: latestJob.completedAt?.toISOString() } : undefined,
     },
@@ -648,8 +701,10 @@ const computePortfolioControlPlane = async (env: AppEnv, ownerKey: string) => {
       health: project.health,
       healthStatus: project.healthStatus,
       lastSync: project.lastSync,
+      updatedAt: project.updatedAt,
       status: project.status,
       activeFindingCount: project.resourceCounts?.activeFindings ?? 0,
+      attentionCount: project.resourceCounts?.attentionItems ?? 0,
       criticalFindingCount: project.resourceCounts?.criticalFindings ?? 0,
       warningFindingCount: project.resourceCounts?.warningFindings ?? 0,
       regressedFindingCount: project.resourceCounts?.regressedFindings ?? 0,

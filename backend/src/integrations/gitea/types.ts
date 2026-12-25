@@ -32,6 +32,22 @@ export type GiteaContent = {
   download_url?: string;
 };
 
+export type GiteaTreeEntry = {
+  path: string;
+  mode?: string;
+  type: "blob" | "tree" | "commit";
+  size?: number;
+  sha: string;
+};
+
+export type GiteaTree = {
+  sha: string;
+  tree: GiteaTreeEntry[];
+  truncated?: boolean;
+  page?: number;
+  total_count?: number;
+};
+
 export type GiteaPullRequest = {
   id: number;
   number: number;

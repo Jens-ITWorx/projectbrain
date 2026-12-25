@@ -1,55 +1,60 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getUserFacingError } from "@/shared/lib/userFacingError";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { AlertTriangle, ArrowRight, Bot, CheckCircle2, Clock, FolderKanban, Loader2, RefreshCw, Settings2, Sparkles, Star } from "lucide-react";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import { AlertTriangle, ChevronDown, ChevronRight, Plus, RefreshCw, Star } from "lucide-react";
+import { Button, PageHeader } from "@/components/ui";
+import { NetworkMap } from "@/shared/components/NetworkMap";
+import { SidebarConnections } from "@/components/layout/SidebarEcosystem";
+import { ProjectTile } from "@/shared/components/ProjectSign";
+import { buildNetworkLines, networkHeadline } from "@/shared/lib/networkMap";
+import { updatePortfolioSnapshot, usePortfolioControlPlaneData } from "@/shared/hooks/usePortfolioSnapshot";
+import { SectionHead } from "@/shared/components/SectionHead";
+import { deliveryStageDefinitions, portfolioDeliveryStages } from "@/shared/lib/deliveryStages";
+import { deliveryStatusLabels } from "@/shared/lib/deliveryStatusLabels";
+import { useExperience, useReportSystemTone, type SystemTone } from "@/shared/contexts/ExperienceContext";
 import { projectBrainClientMode } from "@/shared/api/projectBrainClient";
-import { realClient, type PortfolioControlPlane, type SavedView } from "@/shared/api/realClient";
+import { realClient, type SavedView } from "@/shared/api/realClient";
 import { PortfolioSavedViews } from "@/features/portfolio/components/PortfolioSavedViews";
 import { PortfolioExecutionPulse } from "@/features/portfolio/components/PortfolioExecutionPulse";
 import { PortfolioPulseSummary } from "@/features/portfolio/components/PortfolioPulseSummary";
 import { getPortfolioHumanAttention } from "@/shared/lib/portfolioAttention";
+import { getProjectIdFromPath } from "@/shared/lib/navigation";
 import { projectEntryPath } from "@/shared/lib/routeRegistry";
 import { applyPortfolioView } from "@/shared/lib/portfolioViews";
 import { formatFindingTimestamp, getFindingEvidenceAge } from "@/shared/lib/findingEvidenceAge";
 import { classifySnapshotFreshness } from "@/shared/lib/runnerStatisticsPresentation";
 import { useVisibleClock } from "@/shared/hooks/useVisibleClock";
+import { formatMoment } from "@/shared/lib/formatMoment";
+import { portfolioSystemStatus } from "@/shared/lib/portfolioStatus";
+
+const shortDate = (value: string) => formatMoment(value);
+/** The last real change to a project; the repository sync time only when nothing else is known. */
+const lastActivity = (project: { updatedAt?: string; lastSync: string }) => project.updatedAt ?? project.lastSync;
+
+const MAP_LIMIT = 8;
+const REST_LIMIT = 16;
 
 const PortfolioHome = () => {
   const [searchParams] = useSearchParams();
-  const [controlPlane, setControlPlane] = useState<PortfolioControlPlane>();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { data: controlPlane, error, isLoading: loading, reload } = usePortfolioControlPlaneData();
+  const [allLines, setAllLines] = useState(false);
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [viewsLoading, setViewsLoading] = useState(projectBrainClientMode === "real");
   const [viewsSaving, setViewsSaving] = useState(false);
   const [viewsError, setViewsError] = useState<string>();
   const [pinUpdating, setPinUpdating] = useState<string>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
-  const controlPlaneRequest = useRef(0);
   const clockNow = useVisibleClock();
-
-  const load = useCallback(async () => {
-    const request = ++controlPlaneRequest.current;
-    setLoading(true);
-    try {
-      const result = await realClient.portfolio.getControlPlane();
-      if (request !== controlPlaneRequest.current) return;
-      setControlPlane(result.data);
-      setError(undefined);
-    } catch (cause) {
-      if (request === controlPlaneRequest.current) setError(cause instanceof Error ? cause.message : "Home kon niet volledig worden geladen.");
-    } finally {
-      if (request === controlPlaneRequest.current) setLoading(false);
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+  const { inspector, openInspector } = useExperience();
+  const [selectedStage, setSelectedStage] = useState<string>();
 
   const loadSavedViews = useCallback(async () => {
     if (projectBrainClientMode !== "real") return;
     setViewsLoading(true);
     try { setSavedViews((await realClient.portfolio.listSavedViews()).data.items); setViewsError(undefined); }
-    catch (cause) { setViewsError(cause instanceof Error ? cause.message : "Opgeslagen weergaven konden niet worden geladen."); }
+    catch (cause) { setViewsError(getUserFacingError(cause, "Opgeslagen weergaven konden niet worden geladen.")); }
     finally { setViewsLoading(false); }
   }, []);
   useEffect(() => { void loadSavedViews(); }, [loadSavedViews]);
@@ -59,7 +64,7 @@ const PortfolioHome = () => {
     if (savedViews.some((view) => view.scope === "portfolio" && view.name.localeCompare(name, undefined, { sensitivity: "accent" }) === 0)) { setViewsError(`De weergave “${name}” bestaat al.`); return false; }
     setViewsSaving(true);
     try { const created = await realClient.portfolio.createSavedView({ name, filters }); setSavedViews((current) => [created.data, ...current.filter((view) => view.id !== created.data.id)]); setViewsError(undefined); return true; }
-    catch (cause) { setViewsError(cause instanceof Error ? cause.message : "Weergave kon niet worden opgeslagen."); return false; }
+    catch (cause) { setViewsError(getUserFacingError(cause, "Weergave kon niet worden opgeslagen.")); return false; }
     finally { setViewsSaving(false); }
   };
   const updateView = async (viewId: string, name: string, filters: Record<string, unknown>) => {
@@ -67,12 +72,12 @@ const PortfolioHome = () => {
     if (savedViews.some((view) => view.id !== viewId && view.scope === "portfolio" && view.name.localeCompare(name, undefined, { sensitivity: "accent" }) === 0)) { setViewsError(`De weergave “${name}” bestaat al.`); return false; }
     setViewsSaving(true);
     try { const updated = await realClient.portfolio.updateSavedView(viewId, { name, filters }); setSavedViews((current) => current.map((view) => view.id === viewId ? updated.data : view)); setViewsError(undefined); return true; }
-    catch (cause) { setViewsError(cause instanceof Error ? cause.message : "Weergave kon niet worden bijgewerkt."); return false; }
+    catch (cause) { setViewsError(getUserFacingError(cause, "Weergave kon niet worden bijgewerkt.")); return false; }
     finally { setViewsSaving(false); }
   };
   const removeView = async (viewId: string) => {
     try { await realClient.portfolio.deleteSavedView(viewId); setSavedViews((current) => current.filter((view) => view.id !== viewId)); setViewsError(undefined); }
-    catch (cause) { setViewsError(cause instanceof Error ? cause.message : "Weergave kon niet worden verwijderd."); }
+    catch (cause) { setViewsError(getUserFacingError(cause, "Weergave kon niet worden verwijderd.")); }
   };
   const toggleProjectPin = async (projectId: string) => {
     if (pinUpdating) return;
@@ -80,8 +85,8 @@ const PortfolioHome = () => {
     setPinUpdating(projectId);
     try {
       const result = await realClient.portfolio.setProjectPinned(projectId, pinned);
-      setControlPlane((current) => current ? { ...current, pinnedProjectIds: pinned ? Array.from(new Set([...current.pinnedProjectIds, result.data.projectId])) : current.pinnedProjectIds.filter((id) => id !== result.data.projectId) } : current);
-    } catch (cause) { setViewsError(cause instanceof Error ? cause.message : "Project kon niet worden vastgezet."); }
+      updatePortfolioSnapshot((current) => ({ ...current, pinnedProjectIds: pinned ? Array.from(new Set([...current.pinnedProjectIds, result.data.projectId])) : current.pinnedProjectIds.filter((id) => id !== result.data.projectId) }));
+    } catch (cause) { setViewsError(getUserFacingError(cause, "Project kon niet worden vastgezet.")); }
     finally { setPinUpdating(undefined); }
   };
 
@@ -94,54 +99,106 @@ const PortfolioHome = () => {
   const attentionFreshness = classifySnapshotFreshness({ generatedAt: visibleControlPlane?.generatedAt, failed: Boolean(error) }, clockNow);
   const attentionUnavailable = Boolean(error || (visibleControlPlane && attentionFreshness !== "current"));
   const attentionTimestamp = visibleControlPlane?.generatedAt && Number.isFinite(Date.parse(visibleControlPlane.generatedAt))
-    ? new Date(visibleControlPlane.generatedAt).toLocaleString("nl-BE")
+    ? shortDate(visibleControlPlane.generatedAt)
     : "tijdstip onbekend";
   const attentionActions = humanAttention.actions.slice(0, 4);
   const recentProjects = useMemo(() => [...(visibleControlPlane?.projects ?? [])]
-    .sort((left, right) => Number((visibleControlPlane?.pinnedProjectIds ?? []).includes(right.id)) - Number((visibleControlPlane?.pinnedProjectIds ?? []).includes(left.id)) || new Date(right.lastSync).getTime() - new Date(left.lastSync).getTime())
+    .sort((left, right) => Number((visibleControlPlane?.pinnedProjectIds ?? []).includes(right.id)) - Number((visibleControlPlane?.pinnedProjectIds ?? []).includes(left.id)) || Date.parse(lastActivity(right)) - Date.parse(lastActivity(left)))
     .slice(0, 6), [visibleControlPlane?.pinnedProjectIds, visibleControlPlane?.projects]);
   const signalProjects = useMemo(() => (visibleControlPlane?.projects ?? []).filter((project) => project.activeFindingCount > 0 || project.healthStatus !== "healthy").sort((left, right) => left.health - right.health), [visibleControlPlane?.projects]);
   const commandCenterSections = visibleControlPlane?.sections;
-  const operationalLanes = commandCenterSections ? ([
-    ["running", "Nu bezig"],
-    ["recovering", "Automatisch herstel"],
-    ["recentlyDelivered", "Recent opgeleverd"],
-  ] as const).map(([key, label]) => ({ key, label, items: commandCenterSections[key] })).filter((lane) => lane.items.length) : [];
+  const networkLines = useMemo(() => visibleControlPlane ? buildNetworkLines(visibleControlPlane) : [], [visibleControlPlane]);
+  const shownLines = allLines ? networkLines : networkLines.slice(0, MAP_LIMIT);
+  const restingProjects = useMemo(() => { const underway = new Set(networkLines.map((line) => line.projectId)); return (visibleControlPlane?.projects ?? []).filter((project) => !underway.has(project.id)).sort((left, right) => Number(Boolean(right.attentionCount)) - Number(Boolean(left.attentionCount)) || left.name.localeCompare(right.name)); }, [networkLines, visibleControlPlane?.projects]);
+  const delivered = (commandCenterSections?.recentlyDelivered ?? []).slice(0, 6);
   const secondaryLanes = commandCenterSections ? ([
-    ["stalled", "Geen recente voortgang"], ["atRisk", "Risico"], ["releaseReady", "Klaar voor release"], ["needsDeployment", "Wacht op deployment"],
+    ["stalled", "Geen voortgang"], ["atRisk", "Risico"], ["releaseReady", "Klaar voor release"], ["needsDeployment", "Wacht op bewijs"],
   ] as const).map(([key, label]) => ({ key, label, items: commandCenterSections[key] })).filter((lane) => lane.items.length) : [];
+
+  const deliveryLine = useMemo(() => visibleControlPlane ? portfolioDeliveryStages(visibleControlPlane.deliveries.byStatus) : undefined, [visibleControlPlane]);
+  const status = useMemo(() => visibleControlPlane ? portfolioSystemStatus(visibleControlPlane, networkLines) : undefined, [networkLines, visibleControlPlane]);
+  const stuckLines = status?.stuck ?? [];
+  const quietLines = networkLines.filter((line) => line.tone === "holding").length;
+  // The header shows the shared portfolio status; Home only overrides it when its own data cannot be trusted.
+  const homeTone: SystemTone | undefined = !controlPlane ? (error ? "fault" : undefined) : attentionUnavailable ? "unknown" : undefined;
+  useReportSystemTone(homeTone);
+
+  const openStage = (index: number) => {
+    const definition = deliveryStageDefinitions[index];
+    const stage = deliveryLine?.stages[index];
+    if (!stage) return;
+    const byStatus = visibleControlPlane?.deliveries.byStatus ?? {};
+    setSelectedStage(stage.id);
+    openInspector({
+      id: `stage-${stage.id}`,
+      title: `${stage.label}: ${stage.count ?? 0}`,
+      body: <div className="space-y-5">
+        <p className="leading-6 text-muted-foreground">{stage.detail}</p>
+        <div><p className="pb-label">Opbouw per status</p><dl className="mt-2 divide-y divide-border/70 border-y border-border/70">{(definition?.statuses ?? []).map((status) => <div key={status} className="flex items-center justify-between py-2"><dt className="text-[13px]">{deliveryStatusLabels[status]}</dt><dd className="pb-num text-[13px]">{byStatus[status] ?? 0}</dd></div>)}</dl></div>
+        <p className="text-xs leading-5 text-muted-foreground">Telling uit dezelfde momentopname als de rest van Home ({attentionTimestamp}).</p>
+      </div>,
+    });
+  };
 
   if (projectBrainClientMode !== "real") return <Navigate to="/projects" replace />;
 
-  return <div className="min-w-0 space-y-6">
-    <section className="flex flex-col gap-4 border-b pb-6 lg:flex-row lg:items-end lg:justify-between">
-      <div className="max-w-3xl"><Badge className="gap-2"><Bot size={13} /> Home</Badge><h1 className="mt-3 text-3xl font-semibold tracking-tight">Wat gebeurt er in je projecten?</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">Eerst wat jij moet beslissen, daarna wat ProjectBrain nu uitvoert en welk resultaat net bereikt is.</p></div>
-      <div className="flex flex-wrap gap-2"><Button asChild><Link to="/start"><Sparkles size={15} />Nieuw project</Link></Button><Button aria-label="Home bijwerken" variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Bijwerken</Button></div>
-    </section>
+  const stationIndex = inspector?.id.startsWith("stage-") ? deliveryStageDefinitions.findIndex((stage) => stage.id === selectedStage) : undefined;
+  const [firstAction, ...otherActions] = attentionActions;
 
-    {loading && !controlPlane ? <Card className="border-dashed"><CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" />Projectstatus laden…</CardContent></Card> : null}
-    {error ? <Card className="border-destructive/40"><CardContent className="p-5"><p className="font-semibold text-destructive">Home is tijdelijk niet volledig beschikbaar</p><p className="mt-1 text-sm text-muted-foreground">{error}</p><Button className="mt-3" size="sm" variant="outline" onClick={() => void load()}>Opnieuw proberen</Button></CardContent></Card> : null}
-    {selectedView ? <Card className="border-primary/30 bg-primary/5"><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Opgeslagen weergave</p><p className="mt-1 break-words font-semibold">{selectedView.name}</p></div><Button asChild size="sm" variant="outline"><Link to="/portfolio">Alle projecten tonen</Link></Button></CardContent></Card> : null}
+  return <div className="min-w-0 space-y-9">
+    <PageHeader
+      kicker={controlPlane ? <span className={attentionUnavailable ? "text-destructive" : undefined}>Bijgewerkt {attentionTimestamp}</span> : undefined}
+      title={controlPlane ? networkHeadline(networkLines.length - stuckLines.length - quietLines, attentionUnavailable ? 0 : humanAttention.total, stuckLines.length, quietLines) : error ? "Je projecten zijn niet bereikbaar" : "Je projecten laden"}
+      actions={<><Button aria-label="Home bijwerken" variant="outline" onClick={() => void reload()} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} />Bijwerken</Button><Button asChild><Link to="/start"><Plus size={15} />Nieuw project</Link></Button></>}
+    />
+
+    {error ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm"><span><span className="text-destructive">Home is tijdelijk niet volledig beschikbaar.</span> <span className="text-muted-foreground">{error}{controlPlane ? " De laatst bekende gegevens blijven zichtbaar." : ""}</span></span><Button size="sm" variant="outline" onClick={() => void reload()}>Opnieuw proberen</Button></div> : null}
+    {selectedView ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3"><p className="min-w-0 text-sm"><span className="text-muted-foreground">Opgeslagen weergave: </span>{selectedView.name}</p><Button asChild size="sm" variant="outline"><Link to="/portfolio">Alle projecten tonen</Link></Button></div> : null}
+
+    {loading && !controlPlane ? <div className="space-y-5" aria-label="Portfoliostatus laden"><div className="pb-shimmer h-[380px] rounded-[14px]" /><div className="grid gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]"><div className="pb-shimmer h-44 rounded-[14px]" /><div className="pb-shimmer h-44 rounded-[14px]" /></div></div> : null}
 
     {controlPlane ? <>
-      <Card className={attentionUnavailable ? "border-dashed" : attentionActions.length ? "border-amber-300" : "border-emerald-300"}>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div className="flex gap-3"><span className={`mt-0.5 rounded-full p-2 ${attentionUnavailable ? "bg-muted text-muted-foreground" : attentionActions.length ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>{attentionUnavailable ? <AlertTriangle size={20} /> : attentionActions.length ? <AlertTriangle size={20} /> : <CheckCircle2 size={20} />}</span><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Jouw aandacht</p><h2 className="mt-1 text-lg font-semibold">{attentionUnavailable ? attentionFreshness === "last-known" ? "Aandacht niet actueel" : "Aandacht onbekend" : humanAttention.total ? `${humanAttention.total} aandachtspunt(en)` : "Niets wacht op jou"}</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">{attentionUnavailable ? `${error ? "Verversing mislukt" : "Momentopname verouderd of tijdstip niet betrouwbaar"} · laatst bekend ${attentionTimestamp}. De actuele inbox kan niet worden bevestigd.` : humanAttention.total ? "Alleen beslissingen die ProjectBrain niet verantwoord zelf kan nemen." : "Retries, CI-wachttijd en automatisch herstel blijven buiten jouw inbox."}</p></div></div>{!attentionUnavailable && attentionActions[0] ? <Button asChild><Link to={attentionActions[0].route}>{attentionActions[0].actionLabel}<ArrowRight size={15} /></Link></Button> : null}</div>
-          {!attentionUnavailable && attentionActions.length > 1 ? <div className="grid gap-2 md:grid-cols-2">{attentionActions.slice(1).map((priority) => <Link key={priority.id} to={priority.route} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm transition hover:border-primary/40"><span className="min-w-0"><span className="block truncate font-medium">{priority.label}</span><span className="mt-1 block truncate text-xs text-muted-foreground">{priority.description}</span></span><Badge variant={priority.severity === "critical" ? "destructive" : "outline"}>{priority.count}</Badge></Link>)}</div> : null}
-        </CardContent>
-      </Card>
+      <section className="pb-panel sm:!p-7" aria-label="Netkaart: projecten onderweg">
+        {shownLines.length ? <NetworkMap lines={shownLines} counts={deliveryStageDefinitions.map((_, index) => deliveryLine?.stages[index]?.count ?? 0)} selectedStation={stationIndex} onStation={openStage} />
+          : <div className="flex flex-col items-start gap-4 px-2 py-8 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-lg font-semibold">Er is nu geen werk onderweg</p><p className="mt-1 max-w-xl text-muted-foreground">Geef een opdracht in een project. Het verschijnt hier als een lijn en rijdt van akkoord naar bewezen resultaat.</p></div><Button asChild variant="outline"><Link to="/projects">Project kiezen</Link></Button></div>}
+        {networkLines.length > MAP_LIMIT ? <button type="button" className="mt-3 rounded-md px-1 py-1 text-sm text-muted-foreground hover:text-foreground" aria-expanded={allLines} onClick={() => setAllLines((current) => !current)}>{allLines ? "Minder lijnen tonen" : `Alle ${networkLines.length} lijnen tonen`}</button> : null}
+        {controlPlane.connections ? <div className="mt-5 border-t pt-4"><SidebarConnections inline /></div> : null}
+      </section>
 
-      <PortfolioExecutionPulse />
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+        <section aria-label="Jouw aandacht">
+          {attentionUnavailable ? <div className="pb-panel"><h2 id="attention-title" className="flex items-center gap-2 text-lg font-semibold"><AlertTriangle size={17} className="text-destructive" />{attentionFreshness === "last-known" ? "Aandacht niet actueel" : "Aandacht onbekend"}</h2><p className="mt-1 text-muted-foreground">{error ? "Bijwerken is mislukt" : "De gegevens zijn verouderd"}. Laatst bekend: {attentionTimestamp}. Werk Home bij om te zien of iets op jou wacht.</p></div>
+            : firstAction ? <div className="pb-you flex flex-col items-start"><p className="mb-2 flex items-center gap-2 text-[13px] font-medium text-warning"><span className="pb-live-dot" aria-hidden="true" />Jij bent aan zet</p><h2 id="attention-title" className="text-xl font-semibold leading-snug tracking-[-0.018em]">{firstAction.label}</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{firstAction.description}</p><Button asChild className="pb-you-action mt-4"><Link to={firstAction.route}>{firstAction.actionLabel}</Link></Button>
+              {otherActions.length ? <ul className="mt-5 w-full border-t pt-2">{otherActions.map((action) => <li key={action.id}><Link to={action.route} title={action.description} className="flex min-h-11 items-center justify-between gap-3 rounded-md py-1 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-current">{action.label}<ChevronRight size={16} className="shrink-0" /></Link></li>)}</ul> : null}</div>
+            : status?.youLines.length ? <div className="pb-you flex flex-col items-start"><p className="mb-2 flex items-center gap-2 text-[13px] font-medium text-warning"><span className="pb-live-dot" aria-hidden="true" />Jij bent aan zet</p><h2 id="attention-title" className="text-xl font-semibold leading-snug tracking-[-0.018em]">{status.youLines.length === 1 ? `${status.youLines[0].name} wacht op jou` : `${status.youLines.length} projecten wachten op jou`}</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{status.youLines[0].work}</p><Button asChild className="pb-you-action mt-4"><Link to={status.youLines[0].route}>Bekijken</Link></Button></div>
+            : stuckLines.length ? <div className="pb-panel"><h2 id="attention-title" className="text-lg font-semibold">{stuckLines.length === 1 ? "Eén opdracht is vastgelopen" : `${stuckLines.length} opdrachten zijn vastgelopen`}</h2><p className="mt-1 text-muted-foreground">Er is geen beslissing van jou nodig om verder te werken, maar deze opdrachten gaan niet vanzelf verder. Kies per opdracht een vervolgopdracht of laat ze rusten.</p><ul className="mt-3 divide-y border-t">{stuckLines.slice(0, 3).map((line) => <li key={line.projectId}><Link to={line.route} className="pb-row flex items-center gap-3 py-2 text-sm"><ProjectTile projectId={line.projectId} size={24} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{line.name}</span><span className="block truncate text-muted-foreground">{line.work}</span></span>{line.updatedAt ? <time dateTime={line.updatedAt} className="pb-num shrink-0 text-xs text-muted-foreground">{shortDate(line.updatedAt)}</time> : null}</Link></li>)}</ul>{stuckLines.length > 3 ? <Link to="/projects?filter=blocked" className="mt-2 inline-block text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Alle {stuckLines.length} bekijken</Link> : null}</div>
+            : <div className="pb-panel"><h2 id="attention-title" className="text-lg font-semibold">Niets wacht op jou</h2><p className="mt-1 text-muted-foreground">ProjectBrain lost wachttijd en nieuwe pogingen zelf op. Zodra jij iets moet kiezen, staat het hier.</p></div>}
+        </section>
+        <section aria-labelledby="rest-title">
+          <SectionHead id="rest-title" title="In rust" aside={restingProjects.length > REST_LIMIT ? <Link to="/projects" className="text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Alle {restingProjects.length} tonen</Link> : null} />
+          {restingProjects.length ? <ul className="pb-rest">{restingProjects.slice(0, REST_LIMIT).map((project) => <li key={project.id} className="min-w-0"><Link to={projectEntryPath(project.id)}><ProjectTile projectId={project.id} size={28} /><span className="truncate text-sm font-medium" title={project.name}>{project.name}</span>{project.attentionCount ? <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-warning" title="Wacht op jou"><span className="sr-only">wacht op jou</span></span> : null}</Link></li>)}</ul> : <p className="text-muted-foreground">{networkLines.length ? "Alle projecten in deze weergave zijn onderweg." : selectedView ? "Geen projecten passen in deze weergave." : "Nog geen projecten."}</p>}
+        </section>
+      </div>
 
-      {commandCenterSections ? <Card><CardHeader className="pb-3"><CardTitle className="flex items-center gap-2"><Bot size={18} />Nu in je portfolio</CardTitle><CardDescription>Actief werk, automatische recovery en betekenisvolle recente opleveringen. Menselijke aandacht staat bewust alleen hierboven.</CardDescription></CardHeader><CardContent className="grid gap-5 md:grid-cols-3">{operationalLanes.map((lane) => <details key={lane.key} className="min-w-0 rounded-lg border p-3"><summary className="flex cursor-pointer items-center justify-between gap-2 text-sm font-semibold"><span className="min-w-0 break-words">{lane.label}</span><Badge variant="secondary" className="shrink-0">{lane.items.length}</Badge></summary><div className="mt-3 space-y-1.5">{lane.items.map((item) => <Link key={item.id} to={item.route} className="block min-w-0 rounded-md border px-2.5 py-2 text-sm transition hover:border-primary/40 hover:bg-muted/30"><p className="break-words font-medium">{item.title}</p><p className="mt-0.5 break-words text-xs text-muted-foreground">{item.summary}</p></Link>)}</div></details>)}{!operationalLanes.length ? <p className="text-sm text-muted-foreground md:col-span-3">Geen actieve uitvoering, recovery of nieuw resultaat in deze weergave.</p> : null}</CardContent></Card> : null}
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-2">
+        <section aria-labelledby="delivered-title" className="min-w-0">
+          <SectionHead id="delivered-title" title="Laatst opgeleverd" />
+          {delivered.length ? <ul className="divide-y border-t">{delivered.map((item) => { const slug = getProjectIdFromPath(item.route) ?? item.id; return <li key={item.id}><Link to={item.route} className="pb-row flex items-center gap-3 py-2.5"><ProjectTile projectId={slug} size={32} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{item.title}</span><span className="block truncate text-sm text-muted-foreground">{item.summary || (visibleControlPlane?.projects.find((project) => project.id === slug)?.name ?? slug)}</span></span><time dateTime={item.updatedAt} className="pb-num shrink-0 text-sm text-muted-foreground">{shortDate(item.updatedAt)}</time></Link></li>; })}</ul> : <p className="text-muted-foreground">Nog niets opgeleverd in deze weergave.</p>}
+        </section>
+        <section aria-labelledby="projects-title" className="min-w-0">
+          <SectionHead id="projects-title" title="Vastgezet en recent gewijzigd" aside={<Link to="/projects" className="text-sm text-muted-foreground hover:text-foreground">Alle projecten</Link>} />
+          {recentProjects.length ? <ul className="divide-y border-t">{recentProjects.map((project) => { const pinned = Boolean(visibleControlPlane?.pinnedProjectIds.includes(project.id)); return <li key={project.id} className="pb-row flex items-center gap-2"><Link to={projectEntryPath(project.id)} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3"><ProjectTile projectId={project.id} size={32} /><span className="min-w-0 flex-1 truncate font-medium">{project.name}</span><time dateTime={lastActivity(project)} title="Laatste wijziging aan dit project" className="pb-num shrink-0 text-sm text-muted-foreground">{shortDate(lastActivity(project))}</time></Link><Button size="icon" variant="ghost" aria-label={`${pinned ? "Maak los" : "Zet vast"} ${project.name}`} aria-pressed={pinned} onClick={() => void toggleProjectPin(project.id)} disabled={pinUpdating === project.id}><Star size={15} className={pinned ? "fill-current" : "text-muted-foreground"} /></Button></li>; })}</ul> : <p className="text-muted-foreground">{selectedView ? "Geen projecten passen in deze weergave." : "Nog geen projecten."}</p>}
+        </section>
+      </div>
 
-      <Card><CardHeader><CardTitle className="flex items-center gap-2"><FolderKanban size={18} />Vastgezette en recente projecten</CardTitle><CardDescription>Open een project voor volledige status; Home blijft compact en portfolio-breed.</CardDescription></CardHeader><CardContent className="grid gap-2 md:grid-cols-2">{recentProjects.map((project) => { const pinned = Boolean(visibleControlPlane?.pinnedProjectIds.includes(project.id)); return <div key={project.id} className="flex items-center gap-1 rounded-lg border p-1 transition hover:border-primary/40 hover:bg-muted/30"><Link to={projectEntryPath(project.id)} className="flex min-w-0 flex-1 items-center justify-between gap-3 p-2"><div className="min-w-0"><p className="truncate font-semibold">{project.name}</p><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Clock size={12} />{new Date(project.lastSync).toLocaleString("nl-BE")}</p></div><ArrowRight size={14} /></Link><Button size="icon" variant="ghost" aria-label={`${pinned ? "Maak los" : "Zet vast"} ${project.name}`} onClick={() => void toggleProjectPin(project.id)} disabled={pinUpdating === project.id}><Star size={15} className={pinned ? "fill-amber-400 text-amber-600" : ""} /></Button></div>; })}{selectedView && !recentProjects.length ? <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground md:col-span-2">Geen projecten passen in deze weergave.</p> : null}<div className="md:col-span-2"><Button asChild size="sm" variant="outline"><Link to="/projects">Alle projecten</Link></Button></div></CardContent></Card>
-
-      {signalProjects.length ? <details className="min-w-0 rounded-xl border bg-card"><summary className="cursor-pointer break-words p-4 text-sm font-medium">Technische signalen ({signalProjects.length}) — automatisch opgevolgd tenzij ProjectBrain jouw beslissing vraagt</summary><div className="grid gap-2 border-t p-4 md:grid-cols-2">{signalProjects.map((project) => { const signal = project.topSignal; const age = getFindingEvidenceAge(signal?.sourceCompletedAt); return <Link key={project.id} to={`/projects/${project.id}/findings${signal ? `?finding=${encodeURIComponent(signal.id)}` : ""}`} className="min-w-0 rounded-lg border p-3 transition hover:border-primary/40"><div className="flex items-start justify-between gap-2"><p className="min-w-0 break-words font-semibold">{project.name}</p><Badge variant="outline" className="shrink-0">{project.activeFindingCount}</Badge></div><p className="mt-1 break-words text-sm text-muted-foreground">{signal?.message ?? "Technisch signaal beschikbaar."}</p>{age.isOld ? <p className="mt-1 text-xs text-amber-700">Ouder bronbewijs · actuele toestand verifiëren</p> : signal ? <p className="mt-1 text-xs text-muted-foreground">Laatst gezien {formatFindingTimestamp(signal.lastSeenAt)}</p> : null}</Link>; })}</div></details> : null}
-
-      <details className="min-w-0 rounded-xl border bg-card"><summary className="cursor-pointer break-words p-4 text-sm font-medium">Meer portfolio-inzichten en opgeslagen weergaven</summary><div className="space-y-5 border-t p-4">{secondaryLanes.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">{secondaryLanes.map((lane) => <details key={lane.key} className="min-w-0 rounded-lg border p-3"><summary className="flex cursor-pointer items-center justify-between gap-2 text-sm font-semibold"><span className="min-w-0 break-words">{lane.label}</span><Badge variant="secondary" className="shrink-0">{lane.items.length}</Badge></summary><div className="mt-3 space-y-1.5">{lane.items.map((item) => <Link key={item.id} to={item.route} className="block min-w-0 rounded-md border px-2.5 py-2 text-sm"><p className="break-words font-medium">{item.title}</p><p className="mt-0.5 break-words text-xs text-muted-foreground">{item.summary}</p></Link>)}</div></details>)}</div> : null}<PortfolioSavedViews selectedViewId={selectedView?.id} views={savedViews} loading={viewsLoading} saving={viewsSaving} error={viewsError} onSave={saveView} onUpdate={updateView} onRemove={removeView} /><PortfolioPulseSummary /></div></details>
-
-      <Card className="border-dashed"><CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"><div><p className="flex items-center gap-2 font-semibold"><Settings2 size={17} />Platformbeheer</p><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Repository-onboarding, runnerlabels, raw Actions-details en technische diagnose blijven bereikbaar zonder Home te domineren.</p></div><Button asChild variant="outline"><Link to="/platform">Technische beheerweergave <ArrowRight size={14} /></Link></Button></CardContent></Card>
+      <section className="pb-section" aria-labelledby="more-title">
+        <SectionHead id="more-title" title="Meer" />
+        <div className="divide-y divide-border/70 border-y border-border/70">
+          {signalProjects.length ? <details className="pb-scope group"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-1 py-3 text-[15px]"><span>Technische signalen <span className="pb-num text-muted-foreground">({signalProjects.length})</span> </span><ChevronDown size={14} className="shrink-0 text-muted-foreground transition-transform group-open:rotate-180" /></summary><div className="grid gap-x-8 pb-4 md:grid-cols-2">{signalProjects.map((project) => { const signal = project.topSignal; const age = getFindingEvidenceAge(signal?.sourceCompletedAt); return <Link key={project.id} to={`/projects/${project.id}/findings${signal ? `?finding=${encodeURIComponent(signal.id)}` : ""}`} className="pb-row block min-w-0 border-b border-border/60 px-1 py-2.5"><span className="flex items-center justify-between gap-2"><span className="truncate text-[13px]">{project.name}</span><span className="pb-num text-xs text-muted-foreground">{project.activeFindingCount}</span></span><span className="mt-0.5 block truncate text-xs text-muted-foreground">{signal?.message ?? "Technisch signaal beschikbaar."}</span>{age.isOld ? <span className="mt-0.5 block text-xs text-muted-foreground">Ouder bronbewijs · actuele toestand verifiëren</span> : signal ? <span className="pb-num mt-0.5 block text-xs text-muted-foreground">Laatst gezien {formatFindingTimestamp(signal.lastSeenAt)}</span> : null}</Link>; })}</div></details> : null}
+          <details className="pb-scope group" onToggle={(event) => setMoreOpen(event.currentTarget.open)}><summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-1 py-3 text-[15px]">Uitvoering, inzichten en opgeslagen weergaven<ChevronDown size={14} className="shrink-0 text-muted-foreground transition-transform group-open:rotate-180" /></summary><div className="space-y-6 pb-5">{secondaryLanes.length ? <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">{secondaryLanes.map((lane) => <div key={lane.key} className="min-w-0"><p className="flex items-center justify-between border-b pb-2"><span className="pb-label">{lane.label}</span><span className="pb-num text-xs text-muted-foreground">{lane.items.length}</span></p><ul className="divide-y divide-border/60">{lane.items.map((item) => <li key={item.id}><Link to={item.route} className="pb-row block px-1 py-2"><span className="block truncate text-[13px]">{item.title}</span><span className="mt-0.5 block truncate text-xs text-muted-foreground">{item.summary}</span></Link></li>)}</ul></div>)}</div> : null}{moreOpen ? <PortfolioExecutionPulse /> : null}<PortfolioSavedViews selectedViewId={selectedView?.id} views={savedViews} loading={viewsLoading} saving={viewsSaving} error={viewsError} onSave={saveView} onUpdate={updateView} onRemove={removeView} />{moreOpen ? <PortfolioPulseSummary /> : null}</div></details>
+          <Link to="/platform" className="pb-row flex items-center justify-between gap-3 px-1 py-3 text-[15px]"><span className="flex items-center gap-2">Platformbeheer <span className="text-sm text-muted-foreground">onboarding, runners en diagnose</span></span><ChevronRight size={15} className="text-muted-foreground" /></Link>
+        </div>
+      </section>
     </> : null}
   </div>;
 };

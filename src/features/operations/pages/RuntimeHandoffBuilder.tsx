@@ -15,19 +15,19 @@ type RuntimeHandoffBuilderProps = {
 };
 
 const targetLabels: Record<RuntimeHandoffBundle["target"], string> = {
-  "context-pack": "Context Pack draft",
-  "codex-task": "Codex Task handoff",
-  "current-state": "Current State handoff",
+  "context-pack": "Concept van contextpakket",
+  "codex-task": "Overdracht van Codex-taak",
+  "current-state": "Overdracht van Huidige toestand",
 };
 
 const RuntimeHandoffBuilder = ({ projectId, compact = false }: RuntimeHandoffBuilderProps) => {
   const [target, setTarget] = useState<RuntimeHandoffBundle["target"]>("context-pack");
-  const [title, setTitle] = useState("Workspace runtime handoff");
+  const [title, setTitle] = useState("Overdracht van werkruimte");
   const [selectedBundleId, setSelectedBundleId] = useState<string | undefined>();
   const [previewMarkdown, setPreviewMarkdown] = useState<string | undefined>();
   const selectionRequest = useMemo(() => ({
     mode: target === "codex-task" ? "codex" as const : target === "current-state" ? "validation" as const : "workspace" as const,
-    intent: `${title}. Build a ${target} handoff from runtime truth, captures, pending reviews and operating history.`,
+    intent: `${title}. Bouw een ${target} overdracht op basis van vastgestelde projectkennis, vastleggingen, openstaande beoordelingen en logboekgeschiedenis.`,
     maxPacks: 3,
   }), [target, title]);
   const selectionState = useProjectContextPackSelectionData(projectId, selectionRequest);
@@ -56,39 +56,39 @@ const RuntimeHandoffBuilder = ({ projectId, compact = false }: RuntimeHandoffBui
     if (!bundle) return;
     setSelectedBundleId(bundle.id);
     setPreviewMarkdown(bundle.markdown);
-    showSuccess(`${targetLabels[target]} created from local runtime state`);
+    showSuccess(`${targetLabels[target]} gemaakt vanuit lokale toestand`);
   };
 
   const copyLatest = async () => {
     if (!latestBundle) {
-      showSuccess("Create a handoff bundle first");
+      showSuccess("Maak eerst een overdrachtsbundel");
       return;
     }
     setPreviewMarkdown(latestBundle.markdown);
     try {
       await navigator.clipboard?.writeText(latestBundle.markdown);
-      showSuccess("Handoff markdown copied");
+      showSuccess("Markdown van overdracht gekopieerd");
     } catch {
-      showSuccess("Handoff markdown prepared below");
+      showSuccess("Markdown van overdracht hieronder voorbereid");
     }
   };
 
   const sendLatestToReview = () => {
     if (!latestBundle) {
-      showSuccess("Create a handoff bundle first");
+      showSuccess("Maak eerst een overdrachtsbundel");
       return;
     }
     addReviewItem({
       type: "documentation update",
       title: `Review ${latestBundle.title}`,
-      description: `Handoff bundle ${latestBundle.id} should be reviewed before it becomes approved context or documentation.`,
+      description: `Overdrachtsbundel ${latestBundle.id} moet worden beoordeeld voordat het goedgekeurde context of documentatie wordt.`,
       source: `handoff:${latestBundle.target}`,
       priority: latestBundle.qualityScore < 70 ? "important" : "normal",
       confidence: latestBundle.qualityScore,
       evidenceStrength: latestBundle.sourceTruthItemIds.length ? "strong" : "medium",
-      suggestedAction: "Review bundle completeness, then include approved sections in a Context Pack or Codex Task.",
+      suggestedAction: "Controleer of de bundel compleet is en neem goedgekeurde delen op in een contextpakket of Codex-taak.",
     });
-    showSuccess("Handoff bundle sent to Review Queue");
+    showSuccess("Overdrachtsbundel naar Beoordelingen gestuurd");
   };
 
   return (
@@ -98,21 +98,21 @@ const RuntimeHandoffBuilder = ({ projectId, compact = false }: RuntimeHandoffBui
           <div>
             <CardTitle className="flex items-center gap-2">
               <PackagePlus size={18} />
-              Runtime Handoff Builder
+              Overdrachtsbouwer
             </CardTitle>
             <CardDescription>
-              Builds a context-ready handoff from accepted truth, pending reviews, captures and operating history.
+              Bouwt een overdracht met context uit vastgestelde projectkennis, openstaande beoordelingen, vastleggingen en logboekgeschiedenis.
             </CardDescription>
           </div>
-          <Badge variant="outline">{handoffBundles.length} bundle(s)</Badge>
+          <Badge variant="outline">{handoffBundles.length} {handoffBundles.length === 1 ? "bundel" : "bundels"}</Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 text-sm">
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Accepted truth</p><p className="text-2xl font-semibold">{truthItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Pending reviews</p><p className="text-2xl font-semibold">{pendingReviews.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Captures</p><p className="text-2xl font-semibold">{captureItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Quality base</p><p className="text-2xl font-semibold">{truthItems.length ? "Ready" : "Draft"}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Vastgestelde projectkennis</p><p className="text-2xl font-semibold">{truthItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Openstaande beoordelingen</p><p className="text-2xl font-semibold">{pendingReviews.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Vastleggingen</p><p className="text-2xl font-semibold">{captureItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Kwaliteitsbasis</p><p className="text-2xl font-semibold">{truthItems.length ? "Klaar" : "Draft"}</p></div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_220px]">
@@ -120,7 +120,7 @@ const RuntimeHandoffBuilder = ({ projectId, compact = false }: RuntimeHandoffBui
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             className="h-10 rounded-md border bg-background px-3 text-sm"
-            placeholder="Handoff title"
+            placeholder="Titel van overdracht"
           />
           <select
             value={target}
@@ -131,13 +131,13 @@ const RuntimeHandoffBuilder = ({ projectId, compact = false }: RuntimeHandoffBui
           </select>
         </div>
 
-        <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+        <div className="pb-tile p-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-medium">Automatic context attached</p>
-            <Badge variant="outline">{selectionState.isLoading ? "scoring" : `${autoSelection?.candidates.length ?? 0} candidate(s)`}</Badge>
+            <p className="font-medium">Automatische context gekoppeld</p>
+            <Badge variant="outline">{selectionState.isLoading ? "scoring" : `${autoSelection?.candidates.length ?? 0} ${(autoSelection?.candidates.length ?? 0) === 1 ? "candidate" : "candidates"}`}</Badge>
           </div>
           <p className="mt-1 text-muted-foreground">
-            Primary pack: <span className="font-medium text-foreground">{autoSelection?.primaryContextPackId ?? "none"}</span>
+            Primair pakket: <span className="font-medium text-foreground">{autoSelection?.primaryContextPackId ?? "none"}</span>
           </p>
           {autoSelection?.decisionSummary ? <p className="mt-1 text-muted-foreground">{autoSelection.decisionSummary}</p> : null}
         </div>
@@ -145,14 +145,14 @@ const RuntimeHandoffBuilder = ({ projectId, compact = false }: RuntimeHandoffBui
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={createBundle}>
             <FileText size={14} className="mr-2" />
-            Create handoff bundle
+            Overdrachtsbundel maken
           </Button>
           <Button size="sm" variant="outline" onClick={copyLatest}>
             <ClipboardCopy size={14} className="mr-2" />
-            Copy latest markdown
+            Laatste markdown kopiëren
           </Button>
           <Button size="sm" variant="outline" onClick={sendLatestToReview}>
-            Send latest to Review Queue
+            Laatste naar Beoordelingen sturen
           </Button>
         </div>
 
@@ -172,25 +172,25 @@ const RuntimeHandoffBuilder = ({ projectId, compact = false }: RuntimeHandoffBui
                   <p className="font-semibold">{bundle.title}</p>
                   <div className="flex flex-wrap gap-1">
                     <Badge>{bundle.target}</Badge>
-                    <Badge variant="outline">{bundle.qualityScore}% quality</Badge>
+                    <Badge variant="outline">{bundle.qualityScore}% kwaliteit</Badge>
                     {bundle.contextSelection?.primaryContextPackId ? <Badge variant="secondary">{bundle.contextSelection.primaryContextPackId}</Badge> : null}
                   </div>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Truth: {bundle.sourceTruthItemIds.length} · Reviews: {bundle.sourceReviewItemIds.length} · Captures: {bundle.sourceCaptureItemIds.length}
+                  Projectkennis: {bundle.sourceTruthItemIds.length} · Beoordelingen: {bundle.sourceReviewItemIds.length} · Vastleggingen: {bundle.sourceCaptureItemIds.length}
                 </p>
               </button>
             ))}
           </div>
         ) : (
           <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-            No handoff bundles yet. Accept review items into local truth, then create a context or Codex handoff.
+            Nog geen overdrachtsbundels. Accepteer beoordelingsitems als lokale projectkennis en maak daarna een context- of Codex-overdracht.
           </div>
         )}
 
         {previewMarkdown && !compact ? (
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">Handoff markdown preview</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Markdown-voorbeeld van overdracht</p>
             <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">{previewMarkdown}</pre>
           </div>
         ) : null}

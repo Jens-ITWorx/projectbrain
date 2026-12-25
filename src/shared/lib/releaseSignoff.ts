@@ -31,46 +31,46 @@ export type ReleaseSignoffCaptureDraft = {
 export const releaseSignoffRequirements: ReleaseSignoffRequirement[] = [
   {
     id: "validation",
-    label: "Validation green",
-    detail: "Typecheck, lint, build, audit:all and backend validation have a captured record.",
+    label: "Controle groen",
+    detail: "Typecheck, lint, build, audit:all en backendcontrole hebben een vastgelegd record.",
     acceptedKinds: ["validation", "release_gate"],
     acceptedSources: [/validation/i, /audit/i],
     required: true,
   },
   {
     id: "tower-runtime",
-    label: "Tower runtime healthy",
-    detail: "Tower deploy, health/readiness or runtime smoke proof is captured.",
+    label: "Tower-runtime gezond",
+    detail: "Bewijs van Tower-deploy, gezondheid/gereedheid of runtime-smoketest is vastgelegd.",
     acceptedKinds: ["tower_smoke", "deployment", "release_gate"],
     acceptedSources: [/tower/i, /runtime/i, /readiness/i],
     required: true,
   },
   {
     id: "browser-proof",
-    label: "Browser proof",
-    detail: "Release operator browser smoke or manual browser audit passed against the deployed URL.",
+    label: "Browserbewijs",
+    detail: "De browsersmoketest van de releaseoperator of een handmatige browseraudit is geslaagd op de gedeployde URL.",
     acceptedKinds: ["browser_audit"],
     acceptedSources: [/release-operator-smoke/i, /browser/i, /rc76/i],
     required: true,
   },
   {
     id: "backup",
-    label: "Backup captured",
-    detail: "A backup record exists for the release state.",
+    label: "Back-up vastgelegd",
+    detail: "Er bestaat een back-uprecord voor de releasetoestand.",
     acceptedKinds: ["backup"],
     required: true,
   },
   {
     id: "restore-dry-run",
-    label: "Restore dry-run",
-    detail: "A restore dry-run record exists and was verified outside live data.",
+    label: "Testherstel",
+    detail: "Er bestaat een record van een testherstel dat buiten de live gegevens is gecontroleerd.",
     acceptedKinds: ["restore_dry_run"],
     required: true,
   },
   {
     id: "operator-signoff",
-    label: "Operator signoff",
-    detail: "A human operator note or release gate record confirms the RC decision.",
+    label: "Goedkeuring door operator",
+    detail: "Een notitie van een menselijke operator of een releasepoortrecord bevestigt de RC-beslissing.",
     acceptedKinds: ["operator_note", "release_gate"],
     required: true,
   },
@@ -116,10 +116,10 @@ export const buildReleaseSignoff = <TRecord extends ReleaseSignoffRecord>(record
     smokeProofCount,
     operatorProofCount,
     isReady: missingRequired.length === 0,
-    verdict: missingRequired.length === 0 ? "Ready for RC tag review" : "Hold RC tag",
+    verdict: missingRequired.length === 0 ? "Klaar voor RC-tagbeoordeling" : "RC-tag aanhouden",
     summary:
       missingRequired.length === 0
-        ? "All required release proof categories are represented by verified release evidence records."
+        ? "Alle vereiste releasebewijscategorieën worden vertegenwoordigd door gecontroleerde releasebewijsrecords."
         : `${missingRequired.length} required release proof categor${missingRequired.length === 1 ? "y is" : "ies are"} still missing.`,
   };
 };
@@ -127,44 +127,44 @@ export const buildReleaseSignoff = <TRecord extends ReleaseSignoffRecord>(record
 const releaseSignoffCaptureConfig: Record<string, Pick<ReleaseEvidenceCapturePayload, "kind" | "title" | "summary" | "command" | "outputText">> = {
   validation: {
     kind: "validation",
-    title: "Release validation proof captured",
-    summary: "Operator confirmed the release validation set completed for the current release candidate.",
+    title: "Controlebewijs voor de release vastgelegd",
+    summary: "De operator heeft bevestigd dat de releasecontroleset is afgerond voor de huidige releasekandidaat.",
     command: "pnpm exec tsc --noEmit && pnpm run lint && pnpm run build && pnpm run audit:all && pnpm run validate:backend",
-    outputText: "Paste or retain the validation output that proves the command set passed.",
+    outputText: "Plak of bewaar de controleuitvoer die bewijst dat de commandoset geslaagd is.",
   },
   "tower-runtime": {
     kind: "tower_smoke",
-    title: "Tower runtime proof captured",
-    summary: "Operator confirmed Tower deploy, health and readiness checks passed for the current release candidate.",
+    title: "Tower-runtimebewijs vastgelegd",
+    summary: "De operator heeft bevestigd dat Tower-deploy, gezondheids- en gereedheidscontroles zijn geslaagd voor de huidige releasekandidaat.",
     command: "curl -fsS http://[tower-host]:[external-port]/api/health && curl -fsS http://[tower-host]:[external-port]/api/system/readiness",
-    outputText: "Paste or retain the Tower health/readiness output.",
+    outputText: "Plak of bewaar de gezondheids-/gereedheidsuitvoer van Tower.",
   },
   "browser-proof": {
     kind: "browser_audit",
-    title: "Browser release proof captured",
-    summary: "Operator confirmed the deployed browser flow was checked for release readiness.",
+    title: "Browserbewijs voor de release vastgelegd",
+    summary: "De operator heeft bevestigd dat de gedeployde browserflow is gecontroleerd op releasegereedheid.",
     command: "PROJECTBRAIN_SMOKE_URL=http://[tower-host]:[external-port] pnpm run smoke:release-operator",
-    outputText: "Paste or retain the browser smoke PASS output.",
+    outputText: "Plak of bewaar de PASS-uitvoer van de browsersmoketest.",
   },
   backup: {
     kind: "backup",
-    title: "Release backup proof captured",
-    summary: "Operator confirmed a timestamped appdata backup exists outside the live application data path.",
+    title: "Back-upbewijs voor de release vastgelegd",
+    summary: "De operator heeft bevestigd dat er een appdata-back-up met tijdstempel bestaat buiten het live applicatiegegevenspad.",
     command: "ls -lh /mnt/pool/appdata/projectbrain-backups | tail -5",
-    outputText: "Paste or retain the backup archive listing.",
+    outputText: "Plak of bewaar de lijst van het back-uparchief.",
   },
   "restore-dry-run": {
     kind: "restore_dry_run",
-    title: "Restore dry-run proof captured",
-    summary: "Operator confirmed a backup archive was extracted and inspected away from live data.",
+    title: "Testherstelbewijs vastgelegd",
+    summary: "De operator heeft bevestigd dat een back-uparchief is uitgepakt en weg van live gegevens is gecontroleerd.",
     command: "find /mnt/pool/appdata/projectbrain-restore-dry-run -maxdepth 2 -type d | sort | head -20",
-    outputText: "Paste or retain the restore dry-run inspection output.",
+    outputText: "Plak of bewaar de uitvoer van de inspectie van het testherstel.",
   },
   "operator-signoff": {
     kind: "operator_note",
-    title: "Operator RC signoff captured",
-    summary: "Operator confirmed the required release proof was reviewed before RC tagging.",
-    outputText: "Record the human signoff note, tag candidate and residual risks.",
+    title: "RC-goedkeuring door operator vastgelegd",
+    summary: "De operator heeft bevestigd dat het vereiste releasebewijs is beoordeeld voor het taggen van de RC.",
+    outputText: "Leg de menselijke goedkeuringsnotitie, de tagkandidaat en de resterende risico's vast.",
   },
 };
 
@@ -182,8 +182,8 @@ export const buildReleaseSignoffCapturePayload = (
   const residualRisk = draft.residualRisk?.trim();
   const verifiedBy = draft.verifiedBy?.trim() || "operator";
   const summaryAdditions = [
-    operatorNote ? `Operator note: ${operatorNote}` : undefined,
-    residualRisk ? `Residual risk: ${residualRisk}` : undefined,
+    operatorNote ? `Notitie van operator: ${operatorNote}` : undefined,
+    residualRisk ? `Resterend risico: ${residualRisk}` : undefined,
   ].filter(Boolean);
 
   return {

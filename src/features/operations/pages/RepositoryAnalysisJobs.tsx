@@ -1,3 +1,4 @@
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Ban, CheckCircle2, Loader2, Play, RefreshCw, ServerCog } from "lucide-react";
 import { useParams } from "react-router-dom";
@@ -41,7 +42,7 @@ const RepositoryAnalysisJobs = () => {
       setJobs(response.data.items);
       setSelectedJobId((current) => current ?? response.data.items[0]?.id);
     } catch (error) {
-      showError(error instanceof Error ? error.message : "Analysejobs konden niet worden geladen.");
+      showError(getUserFacingError(error, "Analysejobs konden niet worden geladen."));
     } finally {
       setLoading(false);
     }
@@ -67,7 +68,7 @@ const RepositoryAnalysisJobs = () => {
       await refresh();
       showSuccess(response.data.deduplicated ? "Dezelfde analysejob was al actief." : "Repositoryanalyse staat veilig in de serverwachtrij.");
     } catch (error) {
-      showError(error instanceof Error ? error.message : "Analyse kon niet worden gestart.");
+      showError(getUserFacingError(error, "Analyse kon niet worden gestart."));
     } finally {
       setStarting(false);
     }
@@ -81,7 +82,7 @@ const RepositoryAnalysisJobs = () => {
       setResults((current) => append ? [...current, ...response.data.items] : response.data.items);
       setNextCursor(response.data.nextCursor);
     } catch (error) {
-      showError(error instanceof Error ? error.message : "Resultaten konden niet worden geladen.");
+      showError(getUserFacingError(error, "Resultaten konden niet worden geladen."));
     }
   };
 
@@ -92,7 +93,7 @@ const RepositoryAnalysisJobs = () => {
       await refresh();
       showSuccess("Annulering is naar de worker gestuurd.");
     } catch (error) {
-      showError(error instanceof Error ? error.message : "Analyse kon niet worden geannuleerd.");
+      showError(getUserFacingError(error, "Analyse kon niet worden geannuleerd."));
     }
   };
 
@@ -136,8 +137,8 @@ const RepositoryAnalysisJobs = () => {
               </div>
               {selected.errorCode ? <div className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><AlertTriangle size={18} className="shrink-0 text-destructive" />{selected.errorCode}</div> : null}
               <div className="space-y-2">
-                {results.map((result, index) => <div key={`${result.repository}-${index}`} className="rounded-lg border p-3">
-                  <div className="flex items-center justify-between gap-2"><strong className="text-sm">{result.repository}</strong>{result.status === "succeeded" ? <CheckCircle2 size={17} className="text-emerald-600" /> : <AlertTriangle size={17} className="text-amber-600" />}</div>
+                {results.map((result, index) => <div key={`${result.repository}-${index}`} className="pb-tile p-3">
+                  <div className="flex items-center justify-between gap-2"><strong className="text-sm">{result.repository}</strong>{result.status === "succeeded" ? <CheckCircle2 size={17} className="text-info" /> : <AlertTriangle size={17} className="text-warning" />}</div>
                   <p className="mt-1 text-xs text-muted-foreground">{result.summary ?? result.errorCode ?? result.status}</p>
                   {result.detail?.findings?.length ? <ul className="mt-2 space-y-1 text-xs">{result.detail.findings.map((finding) => <li key={finding.code}>• {finding.message}</li>)}</ul> : null}
                 </div>)}

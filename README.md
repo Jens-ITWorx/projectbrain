@@ -171,4 +171,4 @@ Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md). Contrib
 
 ## License
 
-No open-source license has been selected yet. The source is visible, but that does not grant rights to reuse, modify or redistribute it. See [docs/LICENSING.md](docs/LICENSING.md).
+ProjectBrain is released under the [MIT License](LICENSE). See [docs/LICENSING.md](docs/LICENSING.md) for third-party terms.

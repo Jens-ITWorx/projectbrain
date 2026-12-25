@@ -21,28 +21,28 @@ export type GuidedWorkSession = {
 const checklistForStep = (step: ProjectOperatingStep): GuidedWorkSessionChecklistItem[] => [
   {
     id: "open-route",
-    label: "Open the recommended route",
-    detail: `Go to ${step.route} and keep the project context intact.`,
+    label: "Open de aanbevolen route",
+    detail: `Ga naar ${step.route} en houd de projectcontext intact.`,
   },
   {
     id: "complete-work",
-    label: "Complete the actual work item",
+    label: "Voltooi het eigenlijke werkitem",
     detail: step.description,
   },
   {
     id: "capture-proof",
-    label: "Capture proof before moving on",
+    label: "Leg bewijs vast voordat je verdergaat",
     detail: step.proof,
   },
   {
     id: "record-outcome",
-    label: "Record the outcome in ProjectBrain",
-    detail: "Use review, handoff, execution feedback, history or runtime evidence so the next session can resume without guesswork.",
+    label: "Leg het resultaat vast in ProjectBrain",
+    detail: "Gebruik beoordeling, overdracht, uitvoeringsresultaat, geschiedenis of runtimebewijs zodat de volgende sessie zonder gissen kan hervatten.",
   },
   {
     id: "decide-next-step",
-    label: "Re-check the next optimal step",
-    detail: "Return to Workspace or Build Loop and confirm the next recommendation changed or is now ready.",
+    label: "Controleer de volgende optimale stap opnieuw",
+    detail: "Ga terug naar de werkruimte of Uitvoeringscyclus en bevestig dat de volgende aanbeveling veranderd of nu klaar is.",
   },
 ];
 
@@ -82,7 +82,7 @@ export const formatGuidedWorkSessionMarkdown = (project: Project, evidence: stri
     session.proof,
     "",
     `## Evidence note`,
-    evidence.trim() || "No evidence note captured yet.",
+    evidence.trim() || "Nog geen bewijsnotitie vastgelegd.",
     "",
     `## Validation commands`,
     ...session.validationCommands.map((command) => `- ${command}`),

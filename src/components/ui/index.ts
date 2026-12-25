@@ -28,3 +28,4 @@ export * from "./StatusBadge";
 export * from "./ConfidenceBadge";
 export * from "./EvidenceList";
 export * from "./EmptyState";
+export * from "./InfoHint";

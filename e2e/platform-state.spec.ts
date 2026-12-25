@@ -95,8 +95,8 @@ test("reimporting an unchanged roadmap preserves work and toggling Auto preserve
   expect(imports).toBe(0);
   await openAutoAdvancedLimits(page);
   await page.getByLabel("Werkitems per run").fill("12");
-  await page.getByRole("switch", { name: "Auto", exact: true }).click();
-  await expect(page.getByRole("switch", { name: "Auto", exact: true })).toBeChecked();
+  await page.getByRole("switch", { name: "Auto Mode", exact: true }).click();
+  await expect(page.getByRole("switch", { name: "Auto Mode", exact: true })).toBeChecked();
   await expect(page.getByLabel("Werkitems per run")).toHaveValue("12");
   await expect(page.getByRole("button", { name: "Beleid opslaan" })).toBeEnabled();
 });

@@ -62,5 +62,9 @@ export const projectRoutePath = (projectId: string, key: ProjectRouteKey) =>
 
 export const projectEntryPath = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`;
 
+/** Older expert modules that only hold local sample data and are switched off against a real backend. */
+const labSegments = new Set(["ai-actions", "browser-bridge", "checks", "review-board", "builds", "build-journal", "regression-memory", "regressions", "snapshots", "tasks", "bugs", "decisions"]);
+export const isLabRoute = (path: string) => labSegments.has(path.split(/[?#]/)[0].split("/")[3] ?? "");
+
 export const projectRoutePattern = (key: ProjectRouteKey) =>
   `/projects/:projectId/${projectRouteRegistry[key].segment}`;

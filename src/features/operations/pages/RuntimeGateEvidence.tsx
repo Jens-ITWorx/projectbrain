@@ -92,23 +92,23 @@ const RuntimeGateEvidence = ({ projectId, compact = false }: RuntimeGateEvidence
     if (record.status === "pass") {
       runtime.completeDeliveryGate("p2-database-smoke");
       runtime.addTodo({
-        title: "Review P2 smoke evidence",
-        description: "P2 smoke output was captured as pass evidence. Review it before extending database parity or claiming durable project proof.",
+        title: "Beoordeel P2-smokebewijs",
+        description: "De P2-smokeuitvoer is vastgelegd als bewijs van slagen. Beoordeel die voordat je de database uitbreidt of blijvend projectbewijs claimt.",
         priority: "important",
         source: "gate",
         linkedEntityIds: [record.id, "p2-database-smoke"],
       });
-      showSuccess("P2 evidence saved and database gate marked complete locally");
+      showSuccess("P2-bewijs opgeslagen en databasepoort lokaal als voltooid gemarkeerd");
       return;
     }
     runtime.addTodo({
-      title: "Complete missing P2 smoke evidence",
-      description: record.missingSignals.length ? `Missing signals: ${record.missingSignals.join(", ")}.` : "P2 evidence needs a clearer smoke result.",
+      title: "Vul ontbrekend P2-smokebewijs aan",
+      description: record.missingSignals.length ? `Ontbrekende signalen: ${record.missingSignals.join(", ")}.` : "P2-bewijs heeft een duidelijker smokeresultaat nodig.",
       priority: record.status === "fail" ? "critical" : "important",
       source: "gate",
       linkedEntityIds: [record.id, "p2-database-smoke"],
     });
-    showSuccess("P2 evidence saved and follow-up todo created");
+    showSuccess("P2-bewijs opgeslagen en vervolgtaak gemaakt");
   };
 
   const exportMarkdown = () => {
@@ -133,31 +133,31 @@ const RuntimeGateEvidence = ({ projectId, compact = false }: RuntimeGateEvidence
       ...(records.length ? records.map((record) => `- ${record.pastedAt}: ${record.status.toUpperCase()} (${record.score}%)`) : ["- None"]),
     ].join("\n");
     setMarkdownPreview(markdown);
-    navigator.clipboard?.writeText(markdown).then(() => showSuccess("P2 evidence markdown copied")).catch(() => showSuccess("P2 evidence markdown prepared; clipboard unavailable"));
+    navigator.clipboard?.writeText(markdown).then(() => showSuccess("Markdown van P2-bewijs gekopieerd")).catch(() => showSuccess("Markdown van P2-bewijs voorbereid; klembord niet beschikbaar"));
   };
 
   const resetEvidence = () => {
     setRecords([]);
     setMarkdownPreview("");
-    showSuccess("P2 evidence history reset");
+    showSuccess("P2-bewijsgeschiedenis gereset");
   };
 
   return (
-    <Card className="border-l-4 border-l-green-600">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <FileCheck2 size={18} />
-              P2 Smoke Evidence Recorder
+              Vastlegging van P2-smokebewijs
             </CardTitle>
             <CardDescription>
-              Paste smoke:p2 or curl output here to turn database runtime evidence into a traceable local gate result.
+              Plak hier smoke:p2- of curl-uitvoer om databasebewijs om te zetten in een herleidbaar lokaal poortresultaat.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant={latest?.status === "pass" ? "default" : latest ? "secondary" : "outline"}>{latest ? latest.status : "no evidence"}</Badge>
-            <Badge variant="outline">{passRecords.length} pass</Badge>
+            <Badge variant={latest?.status === "pass" ? "default" : latest ? "secondary" : "outline"}>{latest ? latest.status : "geen bewijs"}</Badge>
+            <Badge variant="outline">{passRecords.length} geslaagd</Badge>
           </div>
         </div>
       </CardHeader>
@@ -167,57 +167,57 @@ const RuntimeGateEvidence = ({ projectId, compact = false }: RuntimeGateEvidence
             <Textarea
               value={rawOutput}
               onChange={(event) => setRawOutput(event.target.value)}
-              placeholder="Paste pnpm --filter projectbrain-api run smoke:p2 output or curl results here..."
+              placeholder="Plak hier de uitvoer van pnpm --filter projectbrain-api run smoke:p2 of curl-resultaten..."
               rows={compact ? 5 : 8}
             />
             {analyzedPreview ? (
-              <div className="rounded-md border bg-muted/20 p-3 text-sm">
+              <div className="pb-tile p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={analyzedPreview.status === "pass" ? "default" : analyzedPreview.status === "partial" ? "secondary" : "destructive"}>{analyzedPreview.status}</Badge>
-                  <Badge variant="outline">{analyzedPreview.score}% evidence score</Badge>
+                  <Badge variant="outline">{analyzedPreview.score}% bewijsscore</Badge>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">Matched: {analyzedPreview.matchedSignals.join(", ") || "none"}</p>
-                <p className="text-xs text-muted-foreground">Missing: {analyzedPreview.missingSignals.join(", ") || "none"}</p>
+                <p className="mt-2 text-xs text-muted-foreground">Gevonden: {analyzedPreview.matchedSignals.join(", ") || "none"}</p>
+                <p className="text-xs text-muted-foreground">Ontbreekt: {analyzedPreview.missingSignals.join(", ") || "none"}</p>
               </div>
             ) : null}
           </div>
 
           {!compact ? (
-            <div className="space-y-3 rounded-md border bg-muted/20 p-3">
+            <div className="pb-tile space-y-3 p-3">
               <div>
-                <p className="text-sm font-medium">Evidence controls</p>
-                <p className="text-xs text-muted-foreground">Save smoke output, mark the P2 gate when evidence is strong and export audit markdown.</p>
+                <p className="text-sm font-medium">Bewijsbesturing</p>
+                <p className="text-xs text-muted-foreground">Sla de smokeuitvoer op, markeer de P2-poort als het bewijs sterk is en exporteer de audit als markdown.</p>
               </div>
               <Button size="sm" className="w-full justify-start" onClick={saveEvidence} disabled={!rawOutput.trim()}>
                 <UploadCloud size={14} className="mr-2" />
-                Save evidence
+                Bewijs opslaan
               </Button>
               <Button size="sm" variant="outline" className="w-full justify-start" onClick={exportMarkdown}>
                 <ClipboardCopy size={14} className="mr-2" />
-                Export evidence
+                Bewijs exporteren
               </Button>
               <ConfirmActionButton
-                title="Reset P2 evidence history?"
-                description="This clears the local P2 evidence history for this project. Export runtime state first if you need a copy."
-                confirmLabel="Reset evidence history"
-                cancelLabel="Keep evidence"
+                title="P2-bewijsgeschiedenis resetten?"
+                description="Hiermee wis je de lokale P2-bewijsgeschiedenis van dit project. Exporteer eerst de toestand als je een kopie nodig hebt."
+                confirmLabel="Bewijsgeschiedenis resetten"
+                cancelLabel="Bewijs behouden"
                 onConfirm={resetEvidence}
                 buttonProps={{ size: "sm", variant: "outline", className: "w-full justify-start" }}
               >
                 <RefreshCcw size={14} className="mr-2" />
-                Reset evidence history
+                Bewijsgeschiedenis resetten
               </ConfirmActionButton>
-              <div className="rounded-md border bg-background p-3 text-xs text-muted-foreground">
-                <div className="mb-2 flex items-center gap-2 font-medium text-foreground"><ShieldCheck size={14} /> What counts as strong evidence?</div>
-                Health, projects, workspace, DNA, missing-project error and smoke success signals should all be present before extending database parity.
+              <div className="pb-tile p-3 text-xs text-muted-foreground">
+                <div className="mb-2 flex items-center gap-2 font-medium text-foreground"><ShieldCheck size={14} /> Wat telt als sterk bewijs?</div>
+                Health, projecten, werkruimte, DNA, de fout voor een ontbrekend project en het slagen van de smoketest moeten allemaal aanwezig zijn voordat je de database uitbreidt.
               </div>
             </div>
           ) : null}
         </div>
 
         {records.length ? (
-          <div className="rounded-md border p-3">
-            <p className="text-sm font-medium">Evidence history</p>
+          <div className="pb-tile p-3">
+            <p className="text-sm font-medium">Bewijsgeschiedenis</p>
             <div className="mt-2 space-y-2">
               {records.slice(0, 4).map((record) => (
                 <div key={record.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-muted/30 p-2 text-xs">
@@ -230,8 +230,8 @@ const RuntimeGateEvidence = ({ projectId, compact = false }: RuntimeGateEvidence
         ) : null}
 
         {markdownPreview ? (
-          <div className="rounded-md border bg-muted/20 p-3">
-            <p className="flex items-center gap-2 text-sm font-medium"><FileText size={14} /> Evidence markdown preview</p>
+          <div className="pb-tile p-3">
+            <p className="flex items-center gap-2 text-sm font-medium"><FileText size={14} /> Markdown-voorbeeld van bewijs</p>
             <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-background p-3 text-xs">{markdownPreview}</pre>
           </div>
         ) : null}

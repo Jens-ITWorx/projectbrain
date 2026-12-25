@@ -47,7 +47,11 @@ cd /app/backend
 # Logs are opened in append mode so the rotation loop below can truncate them
 # safely; without rotation they grew without bound in the container layer.
 : > "${API_LOG}"
-echo "[ProjectBrain] Starting API inside single-container runtime..."
+# The analysis worker runs inside the API process by default: one Node heap and
+# one Prisma engine instead of two. "separate" restores the supervised second
+# process (own heap limit and OOM score) if analyses need that isolation.
+export PROJECTBRAIN_ANALYSIS_WORKER_MODE="${PROJECTBRAIN_ANALYSIS_WORKER_MODE:-embedded}"
+echo "[ProjectBrain] Starting API inside single-container runtime (analysis worker: ${PROJECTBRAIN_ANALYSIS_WORKER_MODE})..."
 NODE_OPTIONS="--max-old-space-size=${PROJECTBRAIN_API_HEAP_MB:-512}" sh scripts/docker-entrypoint.sh >> "${API_LOG}" 2>&1 &
 API_PID="$!"
 ANALYSIS_WORKER_SUPERVISOR_PID=""
@@ -107,8 +111,10 @@ run_analysis_worker() (
     sleep 5
   done
 )
-run_analysis_worker &
-ANALYSIS_WORKER_SUPERVISOR_PID="$!"
+if [ "${PROJECTBRAIN_ANALYSIS_WORKER_MODE}" = "separate" ]; then
+  run_analysis_worker &
+  ANALYSIS_WORKER_SUPERVISOR_PID="$!"
+fi
 
 rotate_logs() (
   max_bytes=$(( ${PROJECTBRAIN_LOG_MAX_MB:-20} * 1024 * 1024 ))

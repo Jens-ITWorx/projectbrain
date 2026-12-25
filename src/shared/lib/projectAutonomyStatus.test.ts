@@ -57,12 +57,28 @@ describe("project Auto status resolver", () => {
 
   it("makes stalled execution visible without pretending it needs a human product decision", () => {
     const result = resolveProjectListOperatingState("demo", base(), auto({ stalled: true }));
-    expect(result).toMatchObject({ humanAttention: false, working: true, route: "/projects/demo/overview", autoBadge: "Auto · stilgevallen" });
+    expect(result).toMatchObject({ humanAttention: false, working: false, waiting: true, route: "/projects/demo/overview", autoBadge: "Auto · stilgevallen" });
   });
 
   it("distinguishes active leases, retry cooldowns and queued work", () => {
     expect(resolveProjectListOperatingState("demo", base(), auto({ activeWorkKind: "implement" })).autoBadge).toBe("Auto · bezig");
     expect(resolveProjectListOperatingState("demo", base(), auto({ status: "blocked", blockerKind: "retryable", retryAt: "2026-09-06T02:00:00.000Z" })).autoBadge).toBe("Auto · herstelt");
     expect(resolveProjectListOperatingState("demo", base(), auto()).autoBadge).toBe("Auto · in wachtrij");
+  });
+
+  it("claims ongoing work only for a live lease", () => {
+    expect(resolveProjectListOperatingState("demo", base(), auto({ activeWorkKind: "implement" }))).toMatchObject({ working: true, waiting: false });
+    for (const state of [auto(), auto({ lifecycle: "recovering" }), auto({ stalled: true }), undefined]) {
+      expect(resolveProjectListOperatingState("demo", base("active"), state).working).toBe(false);
+    }
+    expect(resolveProjectListOperatingState("demo", base(), auto({ lifecycle: "failed" }))).toMatchObject({ tone: "blocked", humanAttention: false, working: false });
+  });
+
+  it("gives the same answer as the Netkaart", () => {
+    const line = (tone: "you" | "stuck" | "moving" | "holding" | "waiting", status: string) => ({ projectId: "demo", name: "Demo", work: "Export", station: 3, status, tone, route: "/x" });
+    expect(resolveProjectListOperatingState("demo", base(), undefined, line("waiting", "wacht op merge"))).toMatchObject({ label: "Wacht op merge", waiting: true, working: false });
+    expect(resolveProjectListOperatingState("demo", base(), undefined, line("moving", "wordt gebouwd"))).toMatchObject({ working: true, waiting: false });
+    expect(resolveProjectListOperatingState("demo", base(), undefined, line("stuck", "mislukt"))).toMatchObject({ tone: "blocked", humanAttention: false });
+    expect(resolveProjectListOperatingState("demo", base(), undefined, line("you", "wacht op jou"))).toMatchObject({ humanAttention: true, route: "/projects/demo/attention" });
   });
 });

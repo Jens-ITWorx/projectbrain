@@ -39,37 +39,37 @@ const RuntimeExecutionQueue = ({ projectId, compact = false }: RuntimeExecutionQ
       id: `gate-${gate.id}`,
       label: gate.title,
       description: gate.nextAction,
-      kind: "Blocked gate",
+      kind: "Geblokkeerde poort",
       priority: "critical" as const,
       action: () => runtime.createTodosFromDeliveryGaps(),
-      actionLabel: "Create gate todo",
+      actionLabel: "Taak voor poort maken",
     })),
     ...openTodos.slice(0, 6).map((todo) => ({
       id: todo.id,
       label: todo.title,
       description: todo.description,
-      kind: `Todo · ${todo.source}`,
+      kind: `Taak · ${todo.source}`,
       priority: todo.priority,
       action: () => runtime.toggleTodo(todo.id, true),
-      actionLabel: "Mark done",
+      actionLabel: "Markeren als klaar",
     })),
     ...pendingReviews.slice(0, 4).map((review) => ({
       id: review.id,
       label: review.title,
       description: review.suggestedAction || review.description,
-      kind: `Review · ${review.type}`,
+      kind: `Beoordeling · ${review.type}`,
       priority: review.priority,
-      action: () => runtime.decideReviewItem(review.id, "accepted", "Accepted from Runtime Execution Queue."),
-      actionLabel: "Accept",
+      action: () => runtime.decideReviewItem(review.id, "accepted", "Geaccepteerd vanuit de uitvoeringswachtrij."),
+      actionLabel: "Accepteren",
     })),
     ...acceptedTruthWithoutHandoff.slice(0, 3).map((truth) => ({
       id: truth.id,
       label: truth.title,
-      description: "Accepted truth exists but is not yet included in a handoff bundle.",
-      kind: `Truth · ${truth.kind}`,
+      description: "Er is vastgestelde projectkennis die nog niet in een overdrachtsbundel zit.",
+      kind: `Projectkennis · ${truth.kind}`,
       priority: "important" as const,
-      action: () => runtime.createHandoffBundle("codex-task", `Codex handoff for ${truth.title}`),
-      actionLabel: "Create handoff",
+      action: () => runtime.createHandoffBundle("codex-task", `Codex-overdracht voor ${truth.title}`),
+      actionLabel: "Overdracht maken",
     })),
   ].slice(0, 10);
 
@@ -77,18 +77,18 @@ const RuntimeExecutionQueue = ({ projectId, compact = false }: RuntimeExecutionQ
     const createdGateTodos = runtime.createTodosFromDeliveryGaps().length;
     const createdTraceTodos = runtime.createTodosFromTraceGaps().length;
     const createdReviewTodos = runtime.createTodosFromPendingReviews().length;
-    if (runtime.truthItems.length) runtime.createHandoffBundle("codex-task", "Execution queue Codex handoff");
-    showSuccess(`Execution burst prepared: ${createdGateTodos + createdTraceTodos + createdReviewTodos} todo(s) and latest handoff refreshed.`);
+    if (runtime.truthItems.length) runtime.createHandoffBundle("codex-task", "Codex-overdracht van uitvoeringswachtrij");
+    showSuccess(`Uitvoeringsreeks voorbereid: ${createdGateTodos + createdTraceTodos + createdReviewTodos} taak/taken en laatste overdracht vernieuwd.`);
   };
 
   const markTopTodoDone = () => {
     const top = openTodos[0];
     if (!top) {
-      showSuccess("No open todo to mark done.");
+      showSuccess("Geen open taak om als klaar te markeren.");
       return;
     }
     runtime.toggleTodo(top.id, true);
-    showSuccess(`Marked done: ${top.title}`);
+    showSuccess(`Gemarkeerd als klaar: ${top.title}`);
   };
 
   const copyMarkdown = async () => {
@@ -112,29 +112,29 @@ const RuntimeExecutionQueue = ({ projectId, compact = false }: RuntimeExecutionQ
     setMarkdownPreview(markdown);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Runtime execution queue copied");
+      showSuccess("Uitvoeringswachtrij gekopieerd");
     } catch {
-      showSuccess("Runtime execution queue prepared; clipboard unavailable");
+      showSuccess("Uitvoeringswachtrij voorbereid; klembord niet beschikbaar");
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-violet-500">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <Route size={18} />
-              Runtime Execution Queue
+              Uitvoeringswachtrij
             </CardTitle>
             <CardDescription>
-              Prioritized execution control for todos, blocked gates, trace gaps, pending reviews and accepted truth awaiting handoff.
+              Geprioriteerde sturing van taken, geblokkeerde poorten, traceerbaarheidshiaten, openstaande beoordelingen en vastgestelde projectkennis die op overdracht wacht.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant={blockedGates.length ? "destructive" : "secondary"}>{blockedGates.length} blocked</Badge>
-            <Badge>{openTodos.length} open todos</Badge>
-            <Badge variant="outline">{traceGaps.length} trace gaps</Badge>
+            <Badge variant={blockedGates.length ? "destructive" : "secondary"}>{blockedGates.length} geblokkeerd</Badge>
+            <Badge>{openTodos.length} open taken</Badge>
+            <Badge variant="outline">{traceGaps.length} traceerbaarheidshiaten</Badge>
           </div>
         </div>
       </CardHeader>
@@ -142,7 +142,7 @@ const RuntimeExecutionQueue = ({ projectId, compact = false }: RuntimeExecutionQ
         <div className={`grid gap-3 ${compact ? "grid-cols-1" : "grid-cols-1 xl:grid-cols-[1fr_320px]"}`}>
           <div className="space-y-2">
             {nextItems.length ? nextItems.map((item) => (
-              <div key={item.id} className="rounded-md border bg-background p-3 text-sm">
+              <div key={item.id} className="pb-tile p-3 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -158,40 +158,40 @@ const RuntimeExecutionQueue = ({ projectId, compact = false }: RuntimeExecutionQ
               </div>
             )) : (
               <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                No execution items are currently blocking the local runtime loop. Create captures, reviews or delivery gate todos to continue.
+                Geen items blokkeren nu de lokale uitvoeringscyclus. Maak vastleggingen, beoordelingen of taken voor opleveringspoorten om verder te gaan.
               </div>
             )}
           </div>
 
           {!compact ? (
-            <div className="space-y-3 rounded-md border bg-muted/20 p-3">
+            <div className="pb-tile space-y-3 p-3">
               <div>
-                <p className="text-sm font-medium">Execution controls</p>
-                <p className="text-xs text-muted-foreground">Use these to turn gaps into work, complete the top item and export the queue for handoff.</p>
+                <p className="text-sm font-medium">Uitvoeringsbesturing</p>
+                <p className="text-xs text-muted-foreground">Gebruik deze om hiaten om te zetten in werk, het bovenste item af te ronden en de wachtrij te exporteren voor overdracht.</p>
               </div>
               <Button size="sm" className="w-full justify-start" onClick={runExecutionBurst}>
                 <PlayCircle size={14} className="mr-2" />
-                Prepare execution burst
+                Uitvoeringsreeks voorbereiden
               </Button>
               <Button size="sm" variant="outline" className="w-full justify-start" onClick={markTopTodoDone}>
                 <CheckCircle2 size={14} className="mr-2" />
-                Mark top todo done
+                Bovenste taak als klaar markeren
               </Button>
               <Button size="sm" variant="outline" className="w-full justify-start" onClick={copyMarkdown}>
                 <ClipboardCopy size={14} className="mr-2" />
-                Export execution queue
+                Uitvoeringswachtrij exporteren
               </Button>
-              <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => runtime.createHandoffBundle("codex-task", "Execution queue handoff")}>
+              <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => runtime.createHandoffBundle("codex-task", "Overdracht van uitvoeringswachtrij")}>
                 <Sparkles size={14} className="mr-2" />
-                Create execution handoff
+                Uitvoeringsoverdracht maken
               </Button>
             </div>
           ) : null}
         </div>
 
         {markdownPreview ? (
-          <div className="rounded-md border bg-muted/20 p-3">
-            <p className="text-sm font-medium">Execution queue markdown preview</p>
+          <div className="pb-tile p-3">
+            <p className="text-sm font-medium">Markdown-voorbeeld van uitvoeringswachtrij</p>
             <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-background p-3 text-xs">{markdownPreview}</pre>
           </div>
         ) : null}

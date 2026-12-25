@@ -356,7 +356,7 @@ export const getProjectBuildLoopNextAction = (project: Project): ProjectNextActi
   const action = getRecommendedBuildLoopAction(project);
   return {
     id: "open-build-loop",
-    label: action.label === "Open Build Loop" ? "Buildloop voortzetten" : action.label,
+    label: action.label,
     description: action.description,
     route: action.route,
     priority: action.blocking || action.priority === "high" || action.priority === "blocking" ? "primary" : "secondary",

@@ -3,6 +3,7 @@ import {
   Activity,
   BookOpen,
   Bot,
+  Brain,
   CheckCircle2,
   ClipboardCheck,
   Compass,
@@ -11,7 +12,7 @@ import {
   FileText,
   GitBranch,
   History,
-  LayoutDashboard,
+  House,
   LayoutGrid,
   Library,
   Network,
@@ -47,7 +48,7 @@ export type NavigationGroup = {
 const projectBase = (projectId: string | undefined) => (projectId ? `/projects/${projectId}` : "/projects");
 
 const primaryProjectIcons: Record<ProjectRouteKey, NavigationItem["icon"]> = {
-  overview: LayoutDashboard,
+  overview: House,
   workspace: Bot,
   attention: ClipboardCheck,
   results: CheckCircle2,
@@ -66,7 +67,7 @@ export const isNavigationPathActive = (pathname: string, itemPath: string) =>
 export const getPrimaryPathNavigationItems = (projectId: string | undefined): NavigationItem[] => {
   if (!projectId) {
     return [
-      ...(projectBrainClientMode === "real" ? [{ icon: LayoutDashboard, label: "Home", shortLabel: "Home", path: "/portfolio", description: "Zie wat jouw aandacht nodig heeft, waar ProjectBrain aan werkt en wat recent klaar is.", workflow: "Home" as const }] : []),
+      ...(projectBrainClientMode === "real" ? [{ icon: House, label: "Home", shortLabel: "Home", path: "/portfolio", description: "Zie wat jouw aandacht nodig heeft, waar ProjectBrain aan werkt en wat recent klaar is.", workflow: "Home" as const }] : []),
       { icon: LayoutGrid, label: "Projecten", shortLabel: "Projecten", path: "/projects", description: "Open of doorzoek je projecten.", workflow: "Home" as const },
       { icon: Compass, label: "Nieuw project", shortLabel: "Nieuw", path: "/start", description: "Start een project vanuit een idee, bron of bestaande repository.", workflow: "Home" as const },
     ];
@@ -126,10 +127,11 @@ export const getNavigationGroups = (projectId: string | undefined): NavigationGr
     },
     {
       id: "project-knowledge",
-      label: "Technische details · projectkennis",
+      label: "Kennis",
       description: "Onderliggende bronnen en kennis die ProjectBrain normaal automatisch beheert.",
       level: "advanced",
       items: [
+        { icon: Brain, label: "Projectkennis", shortLabel: "Kennis", path: `${base}/knowledge`, description: "Wat ProjectBrain over dit project weet, met bron, versheid en tegenstrijdigheden.", searchTerms: "Knowledge Vault kennisbank conflict", workflow: "Knowledge" },
         { icon: Library, label: "Extra bronnen", shortLabel: "Bronnen", path: `${base}/source-library`, description: "Aanvullende documenten, tekst en ander materiaal naast de gekoppelde repository.", searchTerms: "Source Library sources bronmateriaal", workflow: "Intake" },
         { icon: BookOpen, label: "Documentatie", path: `${base}/documentation`, description: "Bekijk de documentatie die ProjectBrain gebruikt en bijwerkt.", workflow: "Knowledge" },
         { icon: Dna, label: "Project-DNA", shortLabel: "DNA", path: `${base}/dna`, description: "Doelen, grenzen, principes en identiteit van het project.", workflow: "Knowledge" },
@@ -139,7 +141,7 @@ export const getNavigationGroups = (projectId: string | undefined): NavigationGr
     },
     {
       id: "technical-delivery",
-      label: "Technische details · uitvoering",
+      label: "Techniek",
       description: "Repository-, analyse- en orchestratiedetails voor expertgebruik en diagnose.",
       level: "advanced",
       items: [
@@ -147,14 +149,14 @@ export const getNavigationGroups = (projectId: string | undefined): NavigationGr
         { icon: FileCode2, label: "Repository", shortLabel: "Repo", path: projectBrainClientMode === "real" ? `${base}/develop` : `${base}/repo-builder`, description: "Bekijk bestanden, branches, tests en pull requests.", workflow: "Delivery" },
         { icon: ScanSearch, label: "Repositoryanalyses", shortLabel: "Analyses", path: `${base}/analysis-jobs`, description: "Bekijk technische analysejobs en hun resultaten.", workflow: "System" },
         { icon: ShieldAlert, label: "Bevindingen", path: `${base}/findings`, description: "Technische problemen en onderzoeksbewijs uit repositoryanalyses.", workflow: "Delivery" },
-        { icon: Workflow, label: "Uitvoeringscyclus", shortLabel: "Cyclus", path: `${base}/build-loop`, description: "Expertweergave van de interne ProjectBrain-buildloop.", searchTerms: "Build Loop", workflow: "Delivery" },
+        { icon: Workflow, label: "Uitvoeringscyclus", shortLabel: "Cyclus", path: `${base}/build-loop`, description: "Expertweergave van de interne ProjectBrain-buildloop.", searchTerms: "Uitvoeringscyclus", workflow: "Delivery" },
         { icon: Terminal, label: "Uitvoeringsprofielen", shortLabel: "Profielen", path: `${base}/skills`, description: "Technische bouw-, test- en documentatieprofielen.", searchTerms: "skills Codex", workflow: "Delivery" },
         { icon: GitBranch, label: "Overdrachten", path: `${base}/handoffs`, description: "Interne overdrachten en begrensde uitvoeringspakketten.", workflow: "Delivery" },
       ],
     },
     {
       id: "technical-system",
-      label: "Technische details · systeem",
+      label: "Systeem",
       description: "Operationele gezondheid, releasebewijs en audits.",
       level: "advanced",
       items: [
@@ -190,13 +192,29 @@ export const getNavigationItemForPath = (pathname: string, projectId: string | u
 export const getPrimaryMobileNavigation = (projectId: string | undefined) => {
   if (!projectId) {
     return [
-      ...(projectBrainClientMode === "real" ? [{ icon: LayoutDashboard, label: "Home", path: "/portfolio", description: "Home", workflow: "Home" as const }] : []),
+      ...(projectBrainClientMode === "real" ? [{ icon: House, label: "Home", path: "/portfolio", description: "Home", workflow: "Home" as const }] : []),
       { icon: LayoutGrid, label: "Projecten", path: "/projects", description: "Projecten", workflow: "Home" as const },
       { icon: Compass, label: "Nieuw", path: "/start", description: "Nieuw project", workflow: "Home" as const },
       { icon: Settings, label: "Instellingen", path: "/settings", description: "Instellingen", workflow: "System" as const },
     ];
   }
   return getPrimaryPathNavigationItems(projectId).map((item) => ({ ...item, label: item.shortLabel ?? item.label }));
+};
+
+/** Project pages that are reachable by link but have no place in the menu. */
+const unlistedProjectPages: Record<string, string> = {
+  relationships: "Relaties", "source-library-technical": "Bronnen", brainstorm: "Brainstorm", capture: "Vastleggen", "review-queue": "Beoordelingen", "ai-actions": "AI-acties", blueprint: "Blauwdruk", develop: "Ontwikkelen", "operating-log": "Logboek", "context-packs": "Contextpakketten", execution: "Uitvoering", "execution-feedback": "Uitvoeringsresultaat", "session-packs": "Sessiepakketten", "browser-bridge": "Browserkoppeling", insights: "Inzichten", checks: "Controles", "review-board": "Controles", memory: "Geheugenregels", "memory-rules": "Geheugenregels", prompts: "Promptbouwer", builds: "Bouwlogboek", "build-journal": "Bouwlogboek", "regression-memory": "Regressies", regressions: "Regressies", snapshots: "Momentopnamen", tasks: "Taken", bugs: "Bugs", decisions: "Beslissingen",
+};
+
+/** Pages without a menu entry stay findable through search. */
+export const getUnlistedNavigationItems = (projectId: string | undefined): NavigationItem[] => {
+  if (!projectId) return [];
+  const labels = new Set<string>();
+  return Object.entries(unlistedProjectPages).flatMap(([segment, label]) => {
+    if (labels.has(label) || segment === "source-library-technical") return [];
+    labels.add(label);
+    return [{ icon: FileText, label, path: `${projectBase(projectId)}/${segment}`, description: "Technische pagina van dit project.", searchTerms: segment, workflow: "System" as const }];
+  });
 };
 
 export const getNavigationBreadcrumbs = (pathname: string, projectId: string | undefined, projectName?: string) => {
@@ -211,10 +229,13 @@ export const getNavigationBreadcrumbs = (pathname: string, projectId: string | u
   ];
 
   const matchedItem = getNavigationItemForPath(pathname, projectId);
+  const unlistedPage = projectId ? unlistedProjectPages[normalizedPathname.split("/")[3] ?? ""] : undefined;
+  // A single opdracht is its own page; Jouw aandacht is only one of the ways to reach it.
+  const isRequest = projectId !== undefined && normalizedPathname.startsWith(`/projects/${projectId}/initiatives/`);
   const breadcrumbs = [
     { label: "Projecten", path: "/projects" },
     projectId ? { label: projectName ?? "Project", path: projectRoutePath(projectId, "overview") } : undefined,
-    matchedItem ? { label: matchedItem.label, path: matchedItem.path } : undefined,
+    isRequest ? { label: "Opdracht", path: normalizedPathname } : matchedItem && matchedItem.path !== "/projects" ? { label: matchedItem.label, path: matchedItem.path } : unlistedPage ? { label: unlistedPage, path: normalizedPathname } : undefined,
   ].filter(Boolean) as Array<{ label: string; path: string }>;
 
   return breadcrumbs.filter((crumb, index) => breadcrumbs.findIndex((candidate) => candidate.path === crumb.path) === index);

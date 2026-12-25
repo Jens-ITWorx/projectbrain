@@ -12,22 +12,22 @@ type ActionGroupProps = {
 };
 
 export const ActionGroup = ({ primary, secondary, danger, note, className }: ActionGroupProps) => (
-  <div className={cn("space-y-3 rounded-lg border bg-background/80 p-3", className)}>
+  <div className={cn("pb-tile space-y-3 p-3", className)}>
     {primary ? (
-      <div className="flex flex-wrap gap-2" aria-label="Primary actions">
+      <div className="flex flex-wrap gap-2" aria-label="Primaire acties">
         {primary}
       </div>
     ) : null}
 
     {secondary ? (
-      <div className="flex flex-wrap gap-2 border-t pt-3" aria-label="Secondary actions">
+      <div className="flex flex-wrap gap-2 border-t pt-3" aria-label="Secundaire acties">
         {secondary}
       </div>
     ) : null}
 
     {danger ? (
-      <div className="flex flex-wrap items-center gap-2 border-t border-destructive/20 pt-3" aria-label="Archive and risk actions">
-        <span className="text-xs font-medium text-destructive">Risk actions</span>
+      <div className="flex flex-wrap items-center gap-2 border-t border-destructive/20 pt-3" aria-label="Archief- en risicoacties">
+        <span className="text-xs font-medium text-destructive">Risicoacties</span>
         {danger}
       </div>
     ) : null}

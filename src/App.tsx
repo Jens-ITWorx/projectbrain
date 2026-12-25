@@ -7,6 +7,7 @@ import { AppRoutes } from "./app/routes";
 import { RuntimeErrorBoundary } from "@/shared/components/RuntimeErrorBoundary";
 import { AuthProvider, useAuth } from "@/shared/contexts/AuthContext";
 import { Login } from "@/features/auth/pages/Login";
+import { ExperienceProvider } from "@/shared/contexts/ExperienceContext";
 
 const AuthenticatedApp = () => {
   const { user, loading } = useAuth();
@@ -19,6 +20,7 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <ExperienceProvider>
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -30,6 +32,7 @@ const App = () => (
         </BrowserRouter>
       </RuntimeErrorBoundary>
     </TooltipProvider>
+    </ExperienceProvider>
   </QueryClientProvider>
 );
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -101,7 +102,7 @@ const blueprintToMarkdown = (projectName: string, blueprint: RepoBlueprint) => [
     "Acceptance checks:",
     ...slice.acceptanceChecks.map((check) => `- [ ] ${check}`),
     "",
-    "Validation commands:",
+    "Controlecommando's:",
     ...slice.validationCommands.map((command) => `- ${command}`),
     "",
     "Rollback notes:",
@@ -281,7 +282,7 @@ const workPlanToMarkdown = (projectName: string, plan: RepoWorkPlan) => [
     "Acceptance checks:",
     ...item.acceptanceChecks.map((check) => `- [ ] ${check}`),
     "",
-    "Validation commands:",
+    "Controlecommando's:",
     ...item.validationCommands.map((command) => `- ${command}`),
     "",
   ]),
@@ -302,7 +303,7 @@ const modeLabel: Record<RepoBuilderMode, string> = {
   foundation: "Repositorybasis",
   "design-expansion": "Uitbreiden vanuit ontwerp",
   "feature-expansion": "Feature-uitbreiding",
-  "validation-hardening": "Validatie versterken",
+  "validation-hardening": "Controle versterken",
 };
 
 const modeExample: Record<RepoBuilderMode, string> = {
@@ -399,10 +400,10 @@ const RepoBuilder = () => {
   const blueprintReadinessChecks = [
     { label: "Projectbrief aanwezig", passed: Boolean(project.firstRun), route: `/projects/${project.id}/workspace` },
     { label: "Bronmateriaal bewaard", passed: sourceCount > 0, route: `/projects/${project.id}/source-library` },
-    { label: "Reviewinvoer goedgekeurd", passed: acceptedReviewItems.length > 0, route: `/projects/${project.id}/review-queue` },
+    { label: "Beoordelingsinvoer goedgekeurd", passed: acceptedReviewItems.length > 0, route: `/projects/${project.id}/review-queue` },
     { label: "Ontwerpdocumentatie aanwezig", passed: designDocs.length > 0, route: `/projects/${project.id}/documentation` },
     { label: "Repositoryplan opgesteld", passed: Boolean(selectedBlueprint || selectedBrief), route: `/projects/${project.id}/repo-builder` },
-    { label: "Deliverypakket gereed", passed: Boolean(selectedDeliveryPackage), route: `/projects/${project.id}/repo-builder` },
+    { label: "Leveringspakket gereed", passed: Boolean(selectedDeliveryPackage), route: `/projects/${project.id}/repo-builder` },
     { label: "Werkplan geordend", passed: Boolean(selectedWorkPlan), route: `/projects/${project.id}/repo-builder` },
     { label: "Repositorystatus vernieuwd", passed: Boolean(selectedRepoStateSnapshot), route: `/projects/${project.id}/repo-builder` },
   ];
@@ -411,10 +412,10 @@ const RepoBuilder = () => {
     { id: "repository-intake", label: "Intake", state: activeRepositoryIntakes.length ? "ready" : "next" },
     { id: "foundation-blueprint", label: "Basis", state: activeBlueprints.length ? "ready" : "next" },
     { id: "expansion-briefs", label: "Uitbreiding", state: activeExpansionBriefs.length ? "ready" : "next" },
-    { id: "delivery-package", label: "Deliverypakket", state: activeDeliveryPackages.length ? "ready" : "next" },
+    { id: "delivery-package", label: "Leveringspakket", state: activeDeliveryPackages.length ? "ready" : "next" },
     { id: "work-plan", label: "Werkplan", state: activeWorkPlans.length ? "ready" : "next" },
     { id: "repo-state-snapshot", label: "Repositorystatus", state: activeRepoStateSnapshots.length ? "ready" : "next" },
-    { id: "active-codex-handoff", label: "Handoff", state: activeCodexHandoffs.length ? "ready" : "next" },
+    { id: "active-codex-handoff", label: "Overdracht", state: activeCodexHandoffs.length ? "ready" : "next" },
   ];
   const artifactChain = [
     {
@@ -436,7 +437,7 @@ const RepoBuilder = () => {
       route: "expansion-briefs",
     },
     {
-      label: "4. Deliverypakket",
+      label: "4. Leveringspakket",
       owner: "Uitvoeringsgrens",
       truth: selectedDeliveryPackage ? "pakket geselecteerd" : "nog niet verpakt",
       route: "delivery-package",
@@ -454,7 +455,7 @@ const RepoBuilder = () => {
       route: "repo-state-snapshot",
     },
     {
-      label: "7. Handoff",
+      label: "7. Overdracht",
       owner: "Codex-invoer",
       truth: activeCodexHandoffs.length ? "klaar voor uitvoering" : "nog niet gemaakt",
       route: "active-codex-handoff",
@@ -467,9 +468,9 @@ const RepoBuilder = () => {
       : !selectedBrief
         ? "Baken de eerstvolgende uitbreiding af vanuit de goedgekeurde ontwerpdocumentatie."
         : !selectedDeliveryPackage
-          ? "Bundel de geselecteerde uitbreiding tot een concreet, uitvoerbaar deliverypakket."
+          ? "Bundel de geselecteerde uitbreiding tot een concreet, uitvoerbaar leveringspakket."
           : !selectedWorkPlan
-            ? "Orden de deliverypakketten tot een klein en uitvoerbaar repositorywerkplan."
+            ? "Orden de leveringspakketten tot een klein en uitvoerbaar repositorywerkplan."
             : !selectedRepoStateSnapshot
               ? "Vernieuw de repositorystatus voordat je de uitvoering overdraagt."
               : !activeCodexHandoffs.length
@@ -483,7 +484,7 @@ const RepoBuilder = () => {
       : !selectedBrief
         ? "Uitbreiding afbakenen"
         : !selectedDeliveryPackage
-          ? "Deliverypakket"
+          ? "Leveringspakket"
           : !selectedWorkPlan
             ? "Werkplan"
             : !selectedRepoStateSnapshot
@@ -518,7 +519,7 @@ const RepoBuilder = () => {
     : selectedWorkPlan
       ? { source: `Werkplan: ${selectedWorkPlan.title}`, text: workPlanToMarkdown(project.name, selectedWorkPlan) }
       : selectedDeliveryPackage
-        ? { source: `Deliverypakket: ${selectedDeliveryPackage.title}`, text: deliveryPackageToMarkdown(project.name, selectedDeliveryPackage) }
+        ? { source: `Leveringspakket: ${selectedDeliveryPackage.title}`, text: deliveryPackageToMarkdown(project.name, selectedDeliveryPackage) }
         : selectedBrief
           ? { source: `Uitbreidingsbrief: ${selectedBrief.title}`, text: expansionBriefToMarkdown(project.name, selectedBrief) }
           : selectedBlueprint
@@ -658,9 +659,9 @@ const RepoBuilder = () => {
     const deliveryPackage = createRepoDeliveryPackageFromGap(project.id, intakeId, gapId);
     if (deliveryPackage) {
       setSelectedDeliveryPackageId(deliveryPackage.id);
-      setPreviewArtifact(deliveryPackageToMarkdown(project.name, deliveryPackage), `Deliverypakket vanuit hiaat: ${deliveryPackage.title}`);
+      setPreviewArtifact(deliveryPackageToMarkdown(project.name, deliveryPackage), `Leveringspakket vanuit hiaat: ${deliveryPackage.title}`);
       setOpenRepoSectionIds((current) => current.includes("delivery-package") ? current : [...current, "delivery-package"]);
-      showSuccess("Deliverypakket vanuit repositoryhiaat gemaakt");
+      showSuccess("Leveringspakket vanuit repositoryhiaat gemaakt");
     }
   };
 
@@ -670,7 +671,7 @@ const RepoBuilder = () => {
     if (handoff) {
       setPreviewArtifact(handoff.promptText, `Codex-handoff: ${sourceType}`);
       setOpenRepoSectionIds((current) => current.includes("active-codex-handoff") ? current : [...current, "active-codex-handoff"]);
-      showSuccess("Codex-handoff gegenereerd");
+      showSuccess("Codex-overdracht gegenereerd");
     }
   };
 
@@ -702,19 +703,19 @@ const RepoBuilder = () => {
     if (deliveryPackage) {
       setSelectedDeliveryPackageId(deliveryPackage.id);
       const markdown = deliveryPackageToMarkdown(project.name, deliveryPackage);
-      setPreviewArtifact(markdown, `Deliverypakket: ${deliveryPackage.title}`);
+      setPreviewArtifact(markdown, `Leveringspakket: ${deliveryPackage.title}`);
       setOpenRepoSectionIds((current) => current.includes("delivery-package") ? current : [...current, "delivery-package"]);
-      showSuccess("Deliverypakket gegenereerd");
+      showSuccess("Leveringspakket gegenereerd");
     }
   };
 
-  const copyDeliveryPackage = () => selectedDeliveryPackage && copyText(deliveryPackageToMarkdown(project.name, selectedDeliveryPackage), "Deliverypakket gekopieerd", `Deliverypakket: ${selectedDeliveryPackage.title}`);
+  const copyDeliveryPackage = () => selectedDeliveryPackage && copyText(deliveryPackageToMarkdown(project.name, selectedDeliveryPackage), "Leveringspakket gekopieerd", `Leveringspakket: ${selectedDeliveryPackage.title}`);
   const downloadDeliveryPackage = () => {
     if (!selectedDeliveryPackage) return;
     const markdown = deliveryPackageToMarkdown(project.name, selectedDeliveryPackage);
-    setPreviewArtifact(markdown, `Gedownload deliverypakket: ${selectedDeliveryPackage.title}`);
+    setPreviewArtifact(markdown, `Gedownload leveringspakket: ${selectedDeliveryPackage.title}`);
     downloadText(`${project.id}-repo-delivery-package.md`, markdown);
-    showSuccess("Deliverypakket gedownload");
+    showSuccess("Leveringspakket gedownload");
   };
 
   const archiveBlueprint = () => {
@@ -737,7 +738,7 @@ const RepoBuilder = () => {
     if (!requireRepoArtifactPersistence()) return;
     archiveRepoDeliveryPackage(project.id, selectedDeliveryPackage.id);
     setSelectedDeliveryPackageId("");
-    showSuccess("Deliverypakket gearchiveerd");
+    showSuccess("Leveringspakket gearchiveerd");
   };
 
   const generateWorkPlan = () => {
@@ -808,13 +809,13 @@ const RepoBuilder = () => {
         subtitle="Koppel de echte repository, leg de huidige structuur vast en bouw gecontroleerd door tot een uitvoerbare Codex-handoff."
         actions={
           <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/build-loop`)}>
-            <Workflow size={14} className="mr-2" />Naar de buildloop
+            <Workflow size={14} className="mr-2" />Naar de uitvoeringscyclus
           </Button>
         }
       />
 
       {!canPersistRepoArtifacts ? (
-        <Card className="border-amber-500/40 bg-amber-500/5">
+        <Card className="border-warning/30 bg-warning/10">
           <CardContent className="p-4 text-sm">
             <p className="font-medium">Repositoryplanning is in de live-omgeving alleen-lezen</p>
             <p className="mt-1 text-muted-foreground">Repositories koppelen blijft beschikbaar. Nieuwe intakes, plannen, pakketten en handoffs worden pas opgeslagen zodra duurzame backendopslag beschikbaar is.</p>
@@ -822,7 +823,7 @@ const RepoBuilder = () => {
         </Card>
       ) : null}
 
-      <Card className="overflow-hidden border-primary/30 bg-gradient-to-br from-primary/10 via-background to-background">
+      <Card className="overflow-hidden">
         <CardContent className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:p-6">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
@@ -831,12 +832,12 @@ const RepoBuilder = () => {
               <Badge variant="outline">{readinessScore}% voorbereid</Badge>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Aanbevolen volgende stap</p>
+              <p className="text-xs font-semibold text-primary">Aanbevolen volgende stap</p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{recommendedActionLabel}</h2>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{repoBuilderNextAction}</p>
             </div>
             <p className="text-xs text-muted-foreground">
-              Volgorde: intake → basis → uitbreiding → deliverypakket → werkplan → repositorystatus → handoff.
+              Volgorde: intake → basis → uitbreiding → leveringspakket → werkplan → repositorystatus → overdracht.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row lg:flex-col lg:items-stretch">
@@ -845,7 +846,7 @@ const RepoBuilder = () => {
             </Button>
             {selectedDeliveryPackage ? (
               <Button className="w-full sm:w-auto" size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/handoffs`)}>
-                Handoffs bekijken
+                Overdrachten bekijken
               </Button>
             ) : null}
           </div>
@@ -856,7 +857,7 @@ const RepoBuilder = () => {
 
       <div className="rounded-2xl border bg-background/95 p-2 shadow-sm backdrop-blur md:sticky md:top-3 md:z-20">
         <div className="mb-2 flex items-center justify-between gap-3 px-1 md:hidden">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Repositorystappen</p>
+          <p className="text-xs font-semibold text-muted-foreground">Repositorystappen</p>
           <Badge variant="outline">tik om te openen</Badge>
         </div>
         <div className="flex snap-x gap-2 overflow-x-auto">
@@ -877,7 +878,7 @@ const RepoBuilder = () => {
         </div>
       </div>
 
-      <Card className="border-dashed bg-muted/20">
+      <Card className="border-dashed bg-transparent shadow-none">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold">Technische context en dekking</p>
@@ -928,13 +929,13 @@ const RepoBuilder = () => {
         actionLabel="Projectstap volgen"
         onOpen={(route) => navigate(route)}
       />
-      <Card className="border-l-4 border-l-violet-500 bg-violet-50/40">
+      <Card className="">
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <CardTitle>{moduleExplanation.title}</CardTitle>
               <CardDescription className="mt-1 max-w-3xl">
-                Gebruik dit wanneer: {moduleExplanation.useWhen} Uitvoer: {moduleExplanation.outputs} Volgende stap: {moduleExplanation.nextStep}
+                Gebruik dit wanneer {moduleExplanation.useWhen} Uitvoer: {moduleExplanation.outputs} Volgende stap: {moduleExplanation.nextStep}
               </CardDescription>
             </div>
             <Button variant="outline" onClick={() => navigate(`/projects/${project.id}/build-loop`)}>
@@ -947,12 +948,12 @@ const RepoBuilder = () => {
             ["Repository-intake", activeRepositoryIntakes.length ? "ready" : "next", "Repository-informatie importeren"],
             ["Repositorybasis", activeBlueprints.length ? "ready" : "next", "Basis genereren"],
             ["Uitbreidingsbrief", activeExpansionBriefs.length ? "ready" : "next", "Doelgebied afbakenen"],
-            ["Deliverypakket", activeDeliveryPackages.length ? "ready" : "next", "Deliverypakket maken"],
+            ["Leveringspakket", activeDeliveryPackages.length ? "ready" : "next", "Leveringspakket maken"],
             ["Werkplan", activeWorkPlans.length ? "ready" : "next", "Pakketten ordenen"],
             ["Repositorystatus", activeRepoStateSnapshots.length ? "ready" : "next", "Status vernieuwen"],
-            ["Handoff", activeCodexHandoffs.length ? "ready" : "next", "Codex-handoff maken"],
+            ["Handoff", activeCodexHandoffs.length ? "ready" : "next", "Codex-overdracht maken"],
           ].map(([label, state, helper]) => (
-            <div key={label} className="rounded-lg border bg-background p-3 text-sm">
+            <div key={label} className="pb-tile p-3 text-sm">
               <Badge variant={state === "ready" ? "secondary" : "outline"}>{state === "ready" ? "klaar" : "volgende"}</Badge>
               <p className="mt-2 font-semibold">{label}</p>
               <p className="mt-1 text-xs text-muted-foreground">{helper}</p>
@@ -961,53 +962,53 @@ const RepoBuilder = () => {
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-primary bg-primary/5">
+      <Card className="">
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2"><TerminalSquare size={18} /> Skillset</CardTitle>
+              <CardTitle className="flex items-center gap-2"><TerminalSquare size={18} /> Profielenset</CardTitle>
               <CardDescription>
                 Actieve Codex-skills sturen de repositorybasis, uitbreidingsbrieven, deliveryprompts, werkplannen en gevonden hiaten.
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills`)}>Skills configureren</Button>
-              <Button size="sm" variant="outline" onClick={() => copyText(skillBlock, "Skillblok gekopieerd", "Actief Codex-skillblok")}>Skillblok kopiëren</Button>
+              <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills`)}>Profielen configureren</Button>
+              <Button size="sm" variant="outline" onClick={() => copyText(skillBlock, "Profielblok gekopieerd", "Actief Codex-profielblok")}>Profielblok kopiëren</Button>
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid gap-3 md:grid-cols-4">
-            <div className="rounded-lg border bg-background p-3 text-sm"><p className="text-xs text-muted-foreground">Actieve skills</p><p className="text-2xl font-semibold">{activeSkills.length}</p></div>
-            <div className="rounded-lg border bg-background p-3 text-sm"><p className="text-xs text-muted-foreground">Categorieën</p><p className="text-2xl font-semibold">{skillCoverage.categories.length}</p></div>
-            <div className="rounded-lg border bg-background p-3 text-sm"><p className="text-xs text-muted-foreground">Commando's</p><p className="text-2xl font-semibold">{skillCoverage.validationCommands.length}</p></div>
-            <div className="rounded-lg border bg-background p-3 text-sm"><p className="text-xs text-muted-foreground">QA/QC</p><p className="font-semibold">{skillCoverage.hasQaSkill ? "gedekt" : "ontbreekt"}</p></div>
+            <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Actieve profielen</p><p className="text-2xl font-semibold">{activeSkills.length}</p></div>
+            <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Categorieën</p><p className="text-2xl font-semibold">{skillCoverage.categories.length}</p></div>
+            <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Commando's</p><p className="text-2xl font-semibold">{skillCoverage.validationCommands.length}</p></div>
+            <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">QA/QC</p><p className="font-semibold">{skillCoverage.hasQaSkill ? "gedekt" : "ontbreekt"}</p></div>
           </div>
           <div className="flex flex-wrap gap-2">
             {activeSkills.slice(0, 8).map((skill) => <Badge key={skill.id} variant="secondary">{skill.name}</Badge>)}
             {activeSkills.length > 8 ? <Badge variant="outline">+{activeSkills.length - 8}</Badge> : null}
           </div>
-          <div className="rounded-lg border bg-background p-3 text-sm">
-            <p className="font-semibold">Ontbrekende skilldekking</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-semibold">Ontbrekende profieldekking</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
               Vul ontbrekende dekking gericht aan voordat je de repository laat aanpassen.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills?targetArea=repo-builder`)}>
-                Repositoryskills configureren
+                Repositoryprofielen configureren
               </Button>
               {!skillCoverage.hasQaSkill ? (
                 <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills?category=quality`)}>
-                  QA/QC-skill toevoegen
+                  QA/QC-profiel toevoegen
                 </Button>
               ) : null}
               {!skillCoverage.validationCommands.length ? (
                 <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills?needs=validation`)}>
-                  Validatiecommando's toevoegen
+                  Controlecommando's toevoegen
                 </Button>
               ) : null}
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills?recommended=repo-builder`)}>
-                Aanbevolen skills bekijken
+                Aanbevolen profielen bekijken
               </Button>
             </div>
           </div>
@@ -1023,7 +1024,7 @@ const RepoBuilder = () => {
         open={isRepoSectionOpen("repository-intake")}
         onToggle={() => toggleRepoSection("repository-intake")}
       >
-      <Card className="border-l-4 border-l-amber-500 bg-amber-50/40 dark:bg-amber-950/10">
+      <Card className="bg-warning/10 ">
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
@@ -1065,7 +1066,7 @@ const RepoBuilder = () => {
             <CardContent className="space-y-3">
               <div className="grid gap-3 lg:grid-cols-3">
                 {repositoryScannerKit.map((item) => (
-                  <div key={item.id} className="rounded-lg border bg-muted/20 p-3 text-sm">
+                  <div key={item.id} className="pb-tile p-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{item.platform}</Badge>
                       <Badge variant="outline">alleen-lezen</Badge>
@@ -1077,7 +1078,7 @@ const RepoBuilder = () => {
                   </div>
                 ))}
               </div>
-              <div className="rounded-lg border bg-amber-50/60 p-3 text-xs text-muted-foreground dark:bg-amber-950/10">
+              <div className="pb-tile bg-warning/10 p-3 text-xs text-muted-foreground ">
                 Afbakening: ProjectBrain leest je bestandssysteem niet rechtstreeks. Jij verzamelt de informatie en plakt die hier; tot controle blijft ze gemarkeerd als geïmporteerde informatie.
               </div>
             </CardContent>
@@ -1136,7 +1137,7 @@ const RepoBuilder = () => {
             note="Primaire acties maken of vernieuwen repositorykennis. Kopiëren en downloaden leveren controleerbare uitvoer; archiveren staat apart omdat het de geselecteerde informatie verbergt."
           />
           {!intakeRawInput.trim() || !selectedRepositoryIntake ? (
-            <div className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">
+            <div className="pb-tile p-3 text-sm text-muted-foreground">
               {!intakeRawInput.trim()
                 ? "Plak een bestandsboom, package-manifest of repositorysamenvatting om de analyse te starten. Een eerder bewaarde intake blijft bruikbaar voor status en planning."
                 : "Bewaar de geanalyseerde intake voordat je ze kopieert, downloadt of archiveert."}
@@ -1147,12 +1148,12 @@ const RepoBuilder = () => {
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
               <div className="space-y-3">
                 <div className="grid gap-3 md:grid-cols-4">
-                  <div className="rounded-lg border bg-background p-3 text-sm"><p className="text-xs text-muted-foreground">Geïmporteerde regels</p><p className="text-2xl font-semibold">{selectedRepositoryIntake.parsedEntries.length}</p></div>
-                  <div className="rounded-lg border bg-background p-3 text-sm"><p className="text-xs text-muted-foreground">Repositoryhiaten</p><p className="text-2xl font-semibold">{selectedRepositoryIntake.gaps.length}</p></div>
-                  <div className="rounded-lg border bg-background p-3 text-sm"><p className="text-xs text-muted-foreground">Gekoppelde skills</p><p className="text-2xl font-semibold">{selectedRepositoryIntake.linkedSkillIds.length}</p></div>
-                  <div className="rounded-lg border bg-background p-3 text-sm"><p className="text-xs text-muted-foreground">Zekerheid</p><p className="text-2xl font-semibold">{selectedRepositoryIntake.confidence}%</p></div>
+                  <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Geïmporteerde regels</p><p className="text-2xl font-semibold">{selectedRepositoryIntake.parsedEntries.length}</p></div>
+                  <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Repositoryhiaten</p><p className="text-2xl font-semibold">{selectedRepositoryIntake.gaps.length}</p></div>
+                  <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Gekoppelde profielen</p><p className="text-2xl font-semibold">{selectedRepositoryIntake.linkedSkillIds.length}</p></div>
+                  <div className="pb-tile p-3 text-sm"><p className="text-xs text-muted-foreground">Zekerheid</p><p className="text-2xl font-semibold">{selectedRepositoryIntake.confidence}%</p></div>
                 </div>
-                <div className="rounded-lg border bg-background p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="font-semibold">Kwaliteit van de scannerinformatie</p>
@@ -1167,7 +1168,7 @@ const RepoBuilder = () => {
                   </div>
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
                     {scannerReadiness.checks.map((check) => (
-                      <div key={check.id} className="rounded-md border bg-muted/20 p-2">
+                      <div key={check.id} className="pb-tile p-2">
                         <div className="flex items-center justify-between gap-2">
                           <p className="font-medium">{check.label}</p>
                           <Badge variant={check.passed ? "secondary" : "outline"}>{check.passed ? "in orde" : "meer informatie nodig"}</Badge>
@@ -1177,7 +1178,7 @@ const RepoBuilder = () => {
                     ))}
                   </div>
                 </div>
-                <div className="rounded-lg border bg-background p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-semibold">Herkende stack en configuratie</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {[...selectedRepositoryIntake.detectedStack, ...selectedRepositoryIntake.detectedPackageManagers, ...selectedRepositoryIntake.detectedFrameworks].slice(0, 18).map((item) => <Badge key={item} variant="secondary">{item}</Badge>)}
@@ -1187,13 +1188,13 @@ const RepoBuilder = () => {
                     {selectedRepositoryIntake.detectedCiSetup.length ? <Badge variant="outline">CI-informatie</Badge> : null}
                   </div>
                 </div>
-                <div className="rounded-lg border bg-background p-3 text-sm">
-                  <p className="font-semibold">Gekoppelde Codex-skills</p>
+                <div className="pb-tile p-3 text-sm">
+                  <p className="font-semibold">Gekoppelde Codex-profielen</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {selectedRepositoryIntake.linkedSkillIds.length ? getSkillNames(selectedRepositoryIntake.linkedSkillIds).map((name) => <Badge key={name}>{name}</Badge>) : <Badge variant="outline">Nog geen passende skill</Badge>}
                   </div>
                 </div>
-                <div className="rounded-lg border bg-background p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-semibold">Vervolgstappen uit de analyse</p>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
                     {recommendRepoBuilderActionsFromIntake(selectedRepositoryIntake).map((action) => <li key={action}>{action}</li>)}
@@ -1201,13 +1202,13 @@ const RepoBuilder = () => {
                 </div>
               </div>
               <div className="space-y-3">
-                <div className="rounded-lg border bg-background p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-semibold">Betrouwbaarheidsgrens</p>
                   <p className="mt-1 text-muted-foreground">Geïmporteerde repository-informatie is geen bewijs van het live-bestandssysteem. Ze helpt bij de planning, maar telt pas na controle als actuele waarheid.</p>
                 </div>
                 <div className="space-y-2">
                   {selectedRepositoryIntake.gaps.slice(0, 5).map((gap) => (
-                    <div key={gap.id} className="rounded-lg border bg-background p-3 text-sm">
+                    <div key={gap.id} className="pb-tile p-3 text-sm">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="font-semibold">{gap.title}</p>
@@ -1217,9 +1218,9 @@ const RepoBuilder = () => {
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Button size="sm" variant="outline" disabled={!gap.canCreateExpansionBrief} onClick={() => createExpansionFromGap(selectedRepositoryIntake.id, gap.id)}>Uitbreidingsbrief maken</Button>
-                        <Button size="sm" variant="outline" disabled={!gap.canCreateDeliveryPackage} onClick={() => createDeliveryFromGap(selectedRepositoryIntake.id, gap.id)}>Deliverypakket maken</Button>
-                        <Button size="sm" variant="outline" onClick={() => createHandoffFromSource("repo-gap", gap.id)}>Codex-handoff maken</Button>
-                        <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills?gapId=${gap.id}`)}>Bijbehorende skills instellen</Button>
+                        <Button size="sm" variant="outline" disabled={!gap.canCreateDeliveryPackage} onClick={() => createDeliveryFromGap(selectedRepositoryIntake.id, gap.id)}>Leveringspakket maken</Button>
+                        <Button size="sm" variant="outline" onClick={() => createHandoffFromSource("repo-gap", gap.id)}>Codex-overdracht maken</Button>
+                        <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/skills?gapId=${gap.id}`)}>Bijbehorende profielen instellen</Button>
                       </div>
                     </div>
                   ))}
@@ -1228,7 +1229,7 @@ const RepoBuilder = () => {
             </div>
           ) : (
             <div className="rounded-xl border border-dashed bg-background p-6 text-sm text-muted-foreground">
-              Begin bij een bestaande repository hier: plak controleerbare informatie, bewaar de intake en vernieuw daarna de repositorystatus vóór je uitbreidingen of deliverypakketten maakt.
+              Begin bij een bestaande repository hier: plak controleerbare informatie, bewaar de intake en vernieuw daarna de repositorystatus vóór je uitbreidingen of leveringspakketten maakt.
             </div>
           )}
         </CardContent>
@@ -1236,13 +1237,13 @@ const RepoBuilder = () => {
       </RepoBuilderWorkflowSection>
 
       <div className={showRepoContext ? "space-y-6" : "hidden"}>
-      <Card className="border-l-4 border-l-violet-500 bg-violet-50/40 dark:bg-violet-950/10">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><TerminalSquare size={18} /> Controle van handoffs</CardTitle>
           <CardDescription>Controleer de impact van een gegenereerde handoff vóór de uitvoering. Dit is een ProjectBrain-simulatie, geen live git-diff.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge variant="outline">{activeCodexHandoffs.length} handoffs</Badge>
+          <Badge variant="outline">{activeCodexHandoffs.length} overdrachten</Badge>
           <Badge variant="outline">{activeHandoffReviews.length} impactcontroles</Badge>
           <Badge variant={activeHandoffReviews.some((review) => review.riskSummary.highestRisk === "high") ? "destructive" : "secondary"}>
             {activeHandoffReviews.filter((review) => review.riskSummary.highestRisk === "high").length} controles met hoog risico
@@ -1252,15 +1253,15 @@ const RepoBuilder = () => {
             {activeExecutionFeedback.filter((feedback) => feedback.evidenceStatus === "accepted").length} bewijsitems aanvaard
           </Badge>
           <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/handoffs`)}>
-            Handoffcontroles openen
+            Overdrachtscontroles openen
           </Button>
           <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/execution-feedback`)}>
-            Uitvoeringsfeedback openen
+            Uitvoeringsresultaat openen
           </Button>
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-primary bg-primary/5">
+      <Card className="">
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
@@ -1288,8 +1289,8 @@ const RepoBuilder = () => {
             {[
               { title: "1. Repositorybasis", body: "Maak de repositorystructuur, AGENTS.md, README, validatiescripts, omgevingssjabloon en statusdocumentatie.", active: mode === "foundation" },
               { title: "2. Uitbreiden vanuit ontwerp", body: "Gebruik architectuur, featurespecificaties, API-contracten en de huidige staat om de volgende wijziging af te bakenen.", active: mode === "design-expansion" },
-              { title: "3. Deliverypakket", body: "Vertaal de gekozen basis of uitbreiding naar een bestandsmanifest, validatieplan en Codex-klare prompt.", active: Boolean(selectedDeliveryPackage) },
-              { title: "4. Werkplan", body: "Orden deliverypakketten tot een kleine roadmap die Codex zonder contextverlies kan uitvoeren.", active: Boolean(selectedWorkPlan) },
+              { title: "3. Leveringspakket", body: "Vertaal de gekozen basis of uitbreiding naar een bestandsmanifest, validatieplan en Codex-klare prompt.", active: Boolean(selectedDeliveryPackage) },
+              { title: "4. Werkplan", body: "Orden leveringspakketten tot een kleine roadmap die Codex zonder contextverlies kan uitvoeren.", active: Boolean(selectedWorkPlan) },
             ].map((step) => (
               <div key={step.title} className={`rounded-xl border p-4 ${step.active ? "border-primary bg-primary/5" : "bg-background"}`}>
                 <p className="font-semibold">{step.title}</p>
@@ -1313,9 +1314,9 @@ const RepoBuilder = () => {
                 <button key={item} type="button" onClick={() => setMode(item)} className={`rounded-xl border p-3 text-left text-sm transition hover:border-primary/50 ${mode === item ? "border-primary bg-primary/5" : "bg-background"}`}>
                   <p className="font-semibold">{modeLabel[item]}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {item === "foundation" ? "Eerste repositoryopzet" : item === "design-expansion" ? "Vanuit ontwerpdocumentatie" : item === "feature-expansion" ? "Afgebakend featuregebied" : "QA- en validatielaag"}
+                    {item === "foundation" ? "Eerste repositoryopzet" : item === "design-expansion" ? "Vanuit ontwerpdocumentatie" : item === "feature-expansion" ? "Afgebakend functiegebied" : "QA- en validatielaag"}
                   </p>
-                  <p className="mt-3 rounded-md border bg-muted/20 p-2 text-xs leading-5 text-muted-foreground">
+                  <p className="pb-tile mt-3 p-2 text-xs leading-5 text-muted-foreground">
                     {modeExample[item]}
                   </p>
                 </button>
@@ -1347,12 +1348,12 @@ const RepoBuilder = () => {
                         <p className="font-semibold">{doc.title}</p>
                         <Badge variant={selected ? "secondary" : "outline"}>{selected ? "geselecteerd" : doc.status}</Badge>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{doc.kind} | {doc.approvalState}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{valueLabel(doc.kind)} | {valueLabel(doc.approvalState)}</p>
                     </button>
                   );
                 }) : (
                   <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground md:col-span-2">
-                    Nog geen ontwerpdocumentatie. Maak of keur eerst architectuurdocumentatie, featurespecificaties of een rapport van de huidige staat goed.
+                    Nog geen ontwerpdocumentatie. Maak of keur eerst architectuurdocumentatie, functiespecificaties of een rapport van de huidige toestand goed.
                   </div>
                 )}
               </div>
@@ -1374,11 +1375,11 @@ const RepoBuilder = () => {
             <CardDescription>De afspraken die de repositoryflow controleerbaar houden.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="rounded-lg border bg-muted/20 p-3">De repositorybasis bepaalt het contract; uitbreidingsbrieven wijzigen dat contract in kleine, afgebakende stappen.</div>
-            <div className="rounded-lg border bg-muted/20 p-3">Ontwerpdocumentatie vormt de brug tussen productintentie en implementatie op bestandsniveau.</div>
-            <div className="rounded-lg border bg-muted/20 p-3">Open reviewitems blijven zichtbaar als context, maar alleen goedgekeurde invoer mag de uitvoering sturen.</div>
-            <div className="rounded-lg border bg-muted/20 p-3">Elke Codex-handoff bevat gewijzigde bestanden, validatiecommando's, risico's en rollbacknotities.</div>
-            <div className="rounded-lg border bg-muted/20 p-3">Het deliverypakket is de uiteindelijke overdrachtsgrens voor één controleerbare repositorypass.</div>
+            <div className="pb-tile p-3">De repositorybasis bepaalt het contract; uitbreidingsbrieven wijzigen dat contract in kleine, afgebakende stappen.</div>
+            <div className="pb-tile p-3">Ontwerpdocumentatie vormt de brug tussen productintentie en implementatie op bestandsniveau.</div>
+            <div className="pb-tile p-3">Open reviewitems blijven zichtbaar als context, maar alleen goedgekeurde invoer mag de uitvoering sturen.</div>
+            <div className="pb-tile p-3">Elke Codex-handoff bevat gewijzigde bestanden, validatiecommando's, risico's en rollbacknotities.</div>
+            <div className="pb-tile p-3">Het leveringspakket is de uiteindelijke overdrachtsgrens voor één controleerbare repositorypass.</div>
           </CardContent>
         </Card>
       </div>
@@ -1402,7 +1403,7 @@ const RepoBuilder = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-semibold">{selectedBlueprint.title}</p>
-                    <p className="text-sm text-muted-foreground">{selectedBlueprint.artifacts.length} artifacts | {selectedBlueprint.implementationSlices.length} slices | {selectedBlueprint.status}</p>
+                    <p className="text-sm text-muted-foreground">{selectedBlueprint.artifacts.length} artefacten | {selectedBlueprint.implementationSlices.length} delen | {valueLabel(selectedBlueprint.status)}</p>
                   </div>
                   <ActionGroup
                     className="w-full lg:w-auto"
@@ -1432,7 +1433,7 @@ const RepoBuilder = () => {
                 </div>
                 <div className="space-y-2">
                   {selectedBlueprint.artifacts.slice(0, 7).map((artifact) => (
-                    <div key={artifact.id} className="rounded-lg border bg-background p-3 text-sm">
+                    <div key={artifact.id} className="pb-tile p-3 text-sm">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="font-mono font-semibold">{artifact.path}</p>
@@ -1466,7 +1467,7 @@ const RepoBuilder = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-semibold">{selectedBrief.title}</p>
-                    <p className="text-sm text-muted-foreground">{modeLabel[selectedBrief.expansionType]} | {selectedBrief.repositoryChanges.length} repo changes | {selectedBrief.status}</p>
+                    <p className="text-sm text-muted-foreground">{modeLabel[selectedBrief.expansionType]} | {selectedBrief.repositoryChanges.length} repositorywijzigingen | {valueLabel(selectedBrief.status)}</p>
                   </div>
                   <ActionGroup
                     className="w-full lg:w-auto"
@@ -1483,7 +1484,7 @@ const RepoBuilder = () => {
                     danger={
                       <ConfirmActionButton
                         title="Deze uitbreidingsbrief archiveren?"
-                        description="De brief verdwijnt uit de actieve lijst. Bestaande deliverypakketten, handoffs en geschiedenis blijven beschikbaar."
+                        description="De brief verdwijnt uit de actieve lijst. Bestaande leveringspakketten, handoffs en geschiedenis blijven beschikbaar."
                         confirmLabel="Brief archiveren"
                         cancelLabel="Brief behouden"
                         onConfirm={archiveExpansion}
@@ -1496,7 +1497,7 @@ const RepoBuilder = () => {
                 </div>
                 <div className="space-y-2">
                   {selectedBrief.repositoryChanges.map((change) => (
-                    <div key={change.id} className="rounded-lg border bg-background p-3 text-sm">
+                    <div key={change.id} className="pb-tile p-3 text-sm">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="font-mono font-semibold">{change.path}</p>
@@ -1515,29 +1516,29 @@ const RepoBuilder = () => {
 
       <Card id="delivery-package" className={isRepoSectionOpen("delivery-package") ? undefined : "hidden"}>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><PackageCheck size={18} /> Repository-deliverypakket</CardTitle>
+          <CardTitle className="flex items-center gap-2"><PackageCheck size={18} /> Repository-leveringspakket</CardTitle>
           <CardDescription>De laatste brug van repositoryplanning naar één uitvoerbare Codex-pass.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!selectedDeliveryPackage ? (
             <div className="rounded-xl border border-dashed p-8 text-center">
               <PackageCheck size={34} className="mx-auto text-muted-foreground" />
-              <h2 className="mt-3 font-semibold">Nog geen deliverypakket</h2>
+              <h2 className="mt-3 font-semibold">Nog geen leveringspakket</h2>
               <p className="mt-1 text-sm text-muted-foreground">Maak dit nadat de repositorybasis of uitbreidingsbrief klaar is. Het wordt de concrete uitvoeringsgrens.</p>
-              <Button className="mt-4" onClick={() => generateDeliveryPackage()}><Sparkles size={14} className="mr-2" />Deliverypakket genereren</Button>
+              <Button className="mt-4" onClick={() => generateDeliveryPackage()}><Sparkles size={14} className="mr-2" />Leveringspakket genereren</Button>
             </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-semibold">{selectedDeliveryPackage.title}</p>
-                  <p className="text-sm text-muted-foreground">{selectedDeliveryPackage.packageType} | {selectedDeliveryPackage.fileManifest.length} files | {selectedDeliveryPackage.status}</p>
+                  <p className="text-sm text-muted-foreground">{selectedDeliveryPackage.packageType} | {selectedDeliveryPackage.fileManifest.length} bestanden | {valueLabel(selectedDeliveryPackage.status)}</p>
                 </div>
                 <ActionGroup
                   className="w-full lg:w-auto"
                   primary={
-                    <Button size="sm" variant="outline" onClick={() => createHandoffFromSource("delivery-package", selectedDeliveryPackage.id)} aria-label={`Codex-handoff maken vanuit ${selectedDeliveryPackage.title}`}>
-                      <TerminalSquare size={14} className="mr-2" />Codex-handoff maken
+                    <Button size="sm" variant="outline" onClick={() => createHandoffFromSource("delivery-package", selectedDeliveryPackage.id)} aria-label={`Codex-overdracht maken vanuit ${selectedDeliveryPackage.title}`}>
+                      <TerminalSquare size={14} className="mr-2" />Codex-overdracht maken
                     </Button>
                   }
                   secondary={
@@ -1552,7 +1553,7 @@ const RepoBuilder = () => {
                   }
                   danger={
                     <ConfirmActionButton
-                      title="Dit deliverypakket archiveren?"
+                      title="Dit leveringspakket archiveren?"
                       description="Het pakket verdwijnt uit de actieve lijst. Bestaande handoffs, sessiepakketten en geschiedenis blijven beschikbaar."
                       confirmLabel="Pakket archiveren"
                       cancelLabel="Pakket behouden"
@@ -1566,7 +1567,7 @@ const RepoBuilder = () => {
               </div>
               <div className="grid gap-2 md:grid-cols-2">
                 {selectedDeliveryPackage.fileManifest.slice(0, 8).map((file) => (
-                  <div key={file.id} className="rounded-lg border bg-background p-3 text-sm">
+                  <div key={file.id} className="pb-tile p-3 text-sm">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="font-mono font-semibold">{file.path}</p>
@@ -1577,8 +1578,8 @@ const RepoBuilder = () => {
                   </div>
                 ))}
               </div>
-              <div className="rounded-lg border bg-muted/20 p-3 text-sm">
-                <p className="font-semibold">Validatieplan</p>
+              <div className="pb-tile p-3 text-sm">
+                <p className="font-semibold">Controleplan</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
                   {selectedDeliveryPackage.validationCommands.slice(0, 5).map((command) => <li key={command}><code>{command}</code></li>)}
                 </ul>
@@ -1591,14 +1592,14 @@ const RepoBuilder = () => {
       <Card id="work-plan" className={isRepoSectionOpen("work-plan") ? undefined : "hidden"}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><ListChecks size={18} /> Repositorywerkplan</CardTitle>
-          <CardDescription>Orden deliverypakketten en uitbreidingen tot de eerstvolgende uitvoerbare repositorypassen.</CardDescription>
+          <CardDescription>Orden leveringspakketten en uitbreidingen tot de eerstvolgende uitvoerbare repositorypassen.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!selectedWorkPlan ? (
             <div className="rounded-xl border border-dashed p-8 text-center">
               <ListChecks size={34} className="mx-auto text-muted-foreground" />
               <h2 className="mt-3 font-semibold">Nog geen repositorywerkplan</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Maak dit zodra er een basis, uitbreidingsbrief of deliverypakket is. Het bepaalt de volgorde voor de volgende repositorypassen.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Maak dit zodra er een basis, uitbreidingsbrief of leveringspakket is. Het bepaalt de volgorde voor de volgende repositorypassen.</p>
               <Button className="mt-4" onClick={generateWorkPlan}><Sparkles size={14} className="mr-2" />Werkplan genereren</Button>
             </div>
           ) : (
@@ -1606,13 +1607,13 @@ const RepoBuilder = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-semibold">{selectedWorkPlan.title}</p>
-                  <p className="text-sm text-muted-foreground">{selectedWorkPlan.scope} | {selectedWorkPlan.roadmapItems.length} roadmap items | {selectedWorkPlan.status}</p>
+                  <p className="text-sm text-muted-foreground">{selectedWorkPlan.scope} | {selectedWorkPlan.roadmapItems.length} roadmapitems | {valueLabel(selectedWorkPlan.status)}</p>
                 </div>
                 <ActionGroup
                   className="w-full lg:w-auto"
                   primary={
-                    <Button size="sm" variant="outline" onClick={() => createHandoffFromSource("work-plan", selectedWorkPlan.id)} aria-label={`Handoff maken vanuit ${selectedWorkPlan.title}`}>
-                      <TerminalSquare size={14} className="mr-2" />Handoff vanuit werkplan maken
+                    <Button size="sm" variant="outline" onClick={() => createHandoffFromSource("work-plan", selectedWorkPlan.id)} aria-label={`Overdracht maken vanuit ${selectedWorkPlan.title}`}>
+                      <TerminalSquare size={14} className="mr-2" />Overdracht maken vanuit werkplan
                     </Button>
                   }
                   secondary={
@@ -1628,7 +1629,7 @@ const RepoBuilder = () => {
                   danger={
                     <ConfirmActionButton
                       title="Dit repositorywerkplan archiveren?"
-                      description="Het werkplan verdwijnt uit de actieve lijst. Bestaande deliverypakketten, handoffs en geschiedenis blijven beschikbaar."
+                      description="Het werkplan verdwijnt uit de actieve lijst. Bestaande leveringspakketten, handoffs en geschiedenis blijven beschikbaar."
                       confirmLabel="Werkplan archiveren"
                       cancelLabel="Werkplan behouden"
                       onConfirm={archiveWorkPlan}
@@ -1641,7 +1642,7 @@ const RepoBuilder = () => {
               </div>
               <div className="grid gap-3 lg:grid-cols-2">
                 {selectedWorkPlan.roadmapItems.slice(0, 8).map((item) => (
-                  <div key={item.id} className="rounded-lg border bg-background p-3 text-sm">
+                  <div key={item.id} className="pb-tile p-3 text-sm">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="font-semibold">{item.title}</p>
@@ -1658,9 +1659,9 @@ const RepoBuilder = () => {
                   </div>
                 ))}
               </div>
-              <div className="rounded-lg border bg-muted/20 p-3 text-sm">
-                <p className="font-semibold">Aanbevolen volgende handoff</p>
-                <p className="mt-1 text-muted-foreground">{selectedWorkPlan.recommendedNextPackageId ?? "Maak eerst een deliverypakket gereed voordat je de volgende repositorypass uitvoert."}</p>
+              <div className="pb-tile p-3 text-sm">
+                <p className="font-semibold">Aanbevolen volgende overdracht</p>
+                <p className="mt-1 text-muted-foreground">{selectedWorkPlan.recommendedNextPackageId ?? "Maak eerst een leveringspakket gereed voordat je de volgende repositorypass uitvoert."}</p>
               </div>
             </>
           )}
@@ -1694,8 +1695,8 @@ const RepoBuilder = () => {
                       <Button size="sm" variant="outline" onClick={generateStateSnapshot} aria-label="Repositorystatus vernieuwen">
                         <RefreshCw size={14} className="mr-2" />Vernieuwen
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => createHandoffFromSource("repo-state-snapshot", selectedRepoStateSnapshot.id)} aria-label={`Handoff maken vanuit ${selectedRepoStateSnapshot.title}`}>
-                        <TerminalSquare size={14} className="mr-2" />Handoff vanuit status maken
+                      <Button size="sm" variant="outline" onClick={() => createHandoffFromSource("repo-state-snapshot", selectedRepoStateSnapshot.id)} aria-label={`Overdracht maken vanuit ${selectedRepoStateSnapshot.title}`}>
+                        <TerminalSquare size={14} className="mr-2" />Overdracht maken vanuit status
                       </Button>
                     </>
                   }
@@ -1723,24 +1724,24 @@ const RepoBuilder = () => {
                   }
                 />
               </div>
-              <div className="rounded-lg border bg-amber-50/60 p-3 text-sm dark:bg-amber-950/10">
+              <div className="pb-tile bg-warning/10 p-3 text-sm ">
                 <p className="font-semibold">Betrouwbaarheidsgrens</p>
                 <p className="mt-1 text-muted-foreground">
-                  Geïmporteerde informatie en gegenereerde statusbeelden zijn geen live-bestandssysteem. Gebruik dit als planningskaart totdat een mens of runtimecontrole de repository heeft geverifieerd.
+                  Geïmporteerde informatie en gegenereerde statusbeelden zijn geen live-bestandssysteem. Gebruik dit als planningskaart totdat een mens of een controle van het systeem de repository heeft geverifieerd.
                 </p>
               </div>
               <div className="grid gap-3 lg:grid-cols-3">
-                <div className="rounded-lg border bg-background p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-semibold">Bekende mappen</p>
                   <p className="mt-1 text-2xl font-semibold">{selectedRepoStateSnapshot.knownDirectories.length}</p>
-                  <p className="text-xs text-muted-foreground">Afgeleid uit de repositorybasis, deliverypakketten en werkplannen.</p>
+                  <p className="text-xs text-muted-foreground">Afgeleid uit de repositorybasis, leveringspakketten en werkplannen.</p>
                 </div>
-                <div className="rounded-lg border bg-background p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-semibold">Geplande bestanden</p>
                   <p className="mt-1 text-2xl font-semibold">{selectedRepoStateSnapshot.plannedFiles.length}</p>
                   <p className="text-xs text-muted-foreground">Doelkaart voor de opbouw, geen bewijs van de schijfstatus.</p>
                 </div>
-                <div className="rounded-lg border bg-background p-3 text-sm">
+                <div className="pb-tile p-3 text-sm">
                   <p className="font-semibold">Open hiaten</p>
                   <p className="mt-1 text-2xl font-semibold">{selectedRepoStateSnapshot.gaps.length}</p>
                   <p className="text-xs text-muted-foreground">Ontbrekende grenzen voor planning of validatie.</p>
@@ -1748,7 +1749,7 @@ const RepoBuilder = () => {
               </div>
               <div className="space-y-2">
                 {selectedRepoStateSnapshot.gaps.slice(0, 5).map((gap) => (
-                  <div key={gap.id} className="rounded-lg border bg-background p-3 text-sm">
+                  <div key={gap.id} className="pb-tile p-3 text-sm">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="font-semibold">{gap.title}</p>
@@ -1767,23 +1768,23 @@ const RepoBuilder = () => {
       <div className={isRepoSectionOpen("active-codex-handoff") ? "grid gap-4 lg:grid-cols-2" : "hidden"}>
         <Card id="active-codex-handoff">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><FileCode2 size={18} /> Actieve Codex-handoff</CardTitle>
+            <CardTitle className="flex items-center gap-2"><FileCode2 size={18} /> Actieve Codex-overdracht</CardTitle>
             <CardDescription>Kopieer de geselecteerde repositoryplanning rechtstreeks naar een bouwsessie.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={!selectedBlueprint} onClick={() => selectedBlueprint && copyText(selectedBlueprint.codexHandoff, "Handoff van repositorybasis gekopieerd", `Handoff van repositorybasis: ${selectedBlueprint.title}`)}><TerminalSquare size={14} className="mr-2" />Basishandoff kopiëren</Button>
-              <Button size="sm" variant="outline" disabled={!selectedBrief} onClick={() => selectedBrief && copyText(selectedBrief.codexHandoff, "Uitbreidingshandoff gekopieerd", `Uitbreidingshandoff: ${selectedBrief.title}`)}><TerminalSquare size={14} className="mr-2" />Uitbreidingshandoff kopiëren</Button>
-              <Button size="sm" variant="outline" disabled={!selectedDeliveryPackage} onClick={() => selectedDeliveryPackage && copyText(selectedDeliveryPackage.codexPrompt, "Prompt van deliverypakket gekopieerd", `Prompt van deliverypakket: ${selectedDeliveryPackage.title}`)}><PackageCheck size={14} className="mr-2" />Pakketprompt kopiëren</Button>
-              <Button size="sm" variant="outline" disabled={!selectedDeliveryPackage} onClick={() => selectedDeliveryPackage && createHandoffFromSource("delivery-package", selectedDeliveryPackage.id)}><TerminalSquare size={14} className="mr-2" />Codex-handoff maken</Button>
+              <Button size="sm" variant="outline" disabled={!selectedBlueprint} onClick={() => selectedBlueprint && copyText(selectedBlueprint.codexHandoff, "Handoff van repositorybasis gekopieerd", `Handoff van repositorybasis: ${selectedBlueprint.title}`)}><TerminalSquare size={14} className="mr-2" />Basisoverdracht kopiëren</Button>
+              <Button size="sm" variant="outline" disabled={!selectedBrief} onClick={() => selectedBrief && copyText(selectedBrief.codexHandoff, "Uitbreidingsoverdracht gekopieerd", `Uitbreidingshandoff: ${selectedBrief.title}`)}><TerminalSquare size={14} className="mr-2" />Uitbreidingsoverdracht kopiëren</Button>
+              <Button size="sm" variant="outline" disabled={!selectedDeliveryPackage} onClick={() => selectedDeliveryPackage && copyText(selectedDeliveryPackage.codexPrompt, "Prompt van leveringspakket gekopieerd", `Prompt van leveringspakket: ${selectedDeliveryPackage.title}`)}><PackageCheck size={14} className="mr-2" />Pakketprompt kopiëren</Button>
+              <Button size="sm" variant="outline" disabled={!selectedDeliveryPackage} onClick={() => selectedDeliveryPackage && createHandoffFromSource("delivery-package", selectedDeliveryPackage.id)}><TerminalSquare size={14} className="mr-2" />Codex-overdracht maken</Button>
               <Button size="sm" variant="outline" disabled={!selectedWorkPlan} onClick={() => selectedWorkPlan && copyText(selectedWorkPlan.codexBatchPlan.join("\n"), "Repositorywerkplan gekopieerd", `Werkplanbatch: ${selectedWorkPlan.title}`)}><ListChecks size={14} className="mr-2" />Werkplan kopiëren</Button>
             </div>
             {!selectedBlueprint && !selectedBrief && !selectedDeliveryPackage && !selectedWorkPlan ? (
-              <div className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">
-                Maak eerst een repositorybasis, uitbreidingsbrief, deliverypakket of werkplan. Daarna verschijnt hier de kopieerbare invoer voor de volgende Codex-sessie.
+              <div className="pb-tile p-3 text-sm text-muted-foreground">
+                Maak eerst een repositorybasis, uitbreidingsbrief, leveringspakket of werkplan. Daarna verschijnt hier de kopieerbare invoer voor de volgende Codex-sessie.
               </div>
             ) : null}
-            <Textarea readOnly value={selectedDeliveryPackage?.codexPrompt ?? (selectedWorkPlan ? selectedWorkPlan.codexBatchPlan.join("\n") : undefined) ?? selectedBrief?.codexHandoff ?? selectedBlueprint?.codexHandoff ?? "Maak eerst een repositorybasis, uitbreidingsbrief, deliverypakket of werkplan."} className="min-h-64 font-mono text-xs" />
+            <Textarea readOnly value={selectedDeliveryPackage?.codexPrompt ?? (selectedWorkPlan ? selectedWorkPlan.codexBatchPlan.join("\n") : undefined) ?? selectedBrief?.codexHandoff ?? selectedBlueprint?.codexHandoff ?? "Maak eerst een repositorybasis, uitbreidingsbrief, leveringspakket of werkplan."} className="min-h-64 font-mono text-xs" />
           </CardContent>
         </Card>
 
@@ -1804,7 +1805,7 @@ const RepoBuilder = () => {
             </div>
           </CardHeader>
           <CardContent>
-            <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
+            <pre className="pb-tile max-h-80 overflow-auto whitespace-pre-wrap p-3 text-xs text-muted-foreground">
               {preview || selectedArtifactPreview.text}
             </pre>
           </CardContent>
@@ -1817,15 +1818,15 @@ const RepoBuilder = () => {
           <CardDescription>Deze repositoryplanning gebruikt informatie uit de rest van ProjectBrain.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2 text-sm">
-          <Badge variant="outline">{acceptedReviewItems.length} aanvaarde reviewitems</Badge>
+          <Badge variant="outline">{acceptedReviewItems.length} aanvaarde beoordelingsitems</Badge>
           <Badge variant="outline">{designDocs.length} ontwerpdocumenten</Badge>
           <Badge variant="outline">{sourceCount} bewaarde bronnen</Badge>
           <Badge variant="outline">{contextPackCount} contextpakketten</Badge>
           <Badge variant="outline">{activeBlueprints.length} basisplannen</Badge>
           <Badge variant="outline">{activeExpansionBriefs.length} uitbreidingsbrieven</Badge>
-          <Badge variant="outline">{activeDeliveryPackages.length} deliverypakketten</Badge>
+          <Badge variant="outline">{activeDeliveryPackages.length} leveringspakketten</Badge>
           <Badge variant="outline">{activeWorkPlans.length} werkplannen</Badge>
-          <Badge variant="outline">{activeCodexHandoffs.length} Codex handoffs</Badge>
+          <Badge variant="outline">{activeCodexHandoffs.length} Codex-overdrachten</Badge>
           <Badge variant="outline">{activeHandoffReviews.length} impactcontroles</Badge>
           <Link to={`/projects/${project.id}/history`} className="text-sm font-medium text-primary hover:underline">Geschiedenis openen</Link>
         </CardContent>

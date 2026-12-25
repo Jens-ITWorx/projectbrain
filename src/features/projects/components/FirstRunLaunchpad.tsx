@@ -26,13 +26,13 @@ type FirstRunLaunchpadProps = {
 
 const getActionTone = (status: string) => {
   if (status === "recommended") return "border-primary bg-primary/5";
-  if (status === "ready") return "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/20";
+  if (status === "ready") return "border-info/30 bg-info/10 ";
   if (status === "done") return "border-muted bg-muted/40 text-muted-foreground";
   return "border-border bg-background";
 };
 
 const getLaneTone = (status: string) => {
-  if (status === "done") return "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/20";
+  if (status === "done") return "border-info/30 bg-info/10 ";
   if (status === "active") return "border-primary/50 bg-primary/5";
   if (status === "blocked") return "border-destructive/40 bg-destructive/5";
   return "border-border bg-background/70";
@@ -69,7 +69,7 @@ export const FirstRunLaunchpad = ({ project, contextPackCount }: FirstRunLaunchp
   };
 
   return (
-    <Card className="overflow-hidden border-primary/30 bg-gradient-to-br from-primary/8 via-background to-background shadow-sm">
+    <Card className="overflow-hidden">
       <CardHeader className="space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
@@ -77,14 +77,14 @@ export const FirstRunLaunchpad = ({ project, contextPackCount }: FirstRunLaunchp
               <Badge className="gap-1" variant="secondary"><Sparkles size={13} /> Eerste configuratie voltooid</Badge>
               <Badge variant="outline">{firstRun.archetypeLabel}</Badge>
               <Badge variant="outline">{firstRun.documentationDepth}</Badge>
-              {firstRun.sprints?.length ? <Badge className="gap-1" variant="secondary"><PlayCircle size={13} /> {firstRun.sprints.length} sprint(s)</Badge> : null}
+              {firstRun.sprints?.length ? <Badge className="gap-1" variant="secondary"><PlayCircle size={13} /> {firstRun.sprints.length} {firstRun.sprints.length === 1 ? "sprint" : "sprints"}</Badge> : null}
             </div>
             <CardTitle className="text-2xl">Je projectgeheugen is klaar voor de eerste stap</CardTitle>
             <CardDescription className="max-w-3xl text-sm leading-6">
               De configuratie maakte project-DNA, contextpakketten, reviewitems en een eerste focus. Werk hieronder verder zonder de controle vóór acceptatie over te slaan.
             </CardDescription>
           </div>
-          <div className="min-w-64 rounded-xl border bg-background/80 p-3">
+          <div className="pb-tile min-w-64 p-3">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium">Startgereedheid</span>
               <span className="text-muted-foreground">{progress}%</span>
@@ -92,7 +92,7 @@ export const FirstRunLaunchpad = ({ project, contextPackCount }: FirstRunLaunchp
             <Progress value={progress} className="mt-3 h-2" />
             <p className="mt-2 text-xs text-muted-foreground">
               {generatedDocumentationCount
-                ? `${generatedDocumentationCount} startconcept(en) gemaakt. Review is nu de volgende stap.`
+                ? `${generatedDocumentationCount} ${generatedDocumentationCount === 1 ? "startconcept" : "startconcepten"} gemaakt. Review is nu de volgende stap.`
                 : "De startartefacten zijn klaar. Voer de startsprint uit om het eerste reviewpakket te maken."}
             </p>
           </div>
@@ -100,22 +100,22 @@ export const FirstRunLaunchpad = ({ project, contextPackCount }: FirstRunLaunchp
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="grid gap-3 md:grid-cols-4">
-          <div className="rounded-xl border bg-background/70 p-3">
+          <div className="pb-tile p-3">
             <div className="flex items-center gap-2 text-sm font-semibold"><BookOpen size={15} /> Documenten gepland</div>
             <p className="mt-1 text-2xl font-semibold">{firstRun.recommendedDocs.length}</p>
             <p className="text-xs text-muted-foreground">Eerste kandidaten</p>
           </div>
-          <div className="rounded-xl border bg-background/70 p-3">
-            <div className="flex items-center gap-2 text-sm font-semibold"><ClipboardCheck size={15} /> Reviewvoorstellen</div>
+          <div className="pb-tile p-3">
+            <div className="flex items-center gap-2 text-sm font-semibold"><ClipboardCheck size={15} /> Beoordelingsvoorstellen</div>
             <p className="mt-1 text-2xl font-semibold">{reviewCount}</p>
             <p className="text-xs text-muted-foreground">Wachten op jouw goedkeuring</p>
           </div>
-          <div className="rounded-xl border bg-background/70 p-3">
+          <div className="pb-tile p-3">
             <div className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={15} /> Contextpakketten</div>
             <p className="mt-1 text-2xl font-semibold">{contextPackCount}</p>
             <p className="text-xs text-muted-foreground">Beschikbaar voor prompts en overdrachten</p>
           </div>
-          <div className="rounded-xl border bg-background/70 p-3">
+          <div className="pb-tile p-3">
             <div className="flex items-center gap-2 text-sm font-semibold"><FolderTree size={15} /> Repositorymappen</div>
             <p className="mt-1 text-2xl font-semibold">{firstRun.repoFolders.length}</p>
             <p className="text-xs text-muted-foreground">Aanbevolen exportstructuur</p>
@@ -184,7 +184,7 @@ export const FirstRunLaunchpad = ({ project, contextPackCount }: FirstRunLaunchp
                   Markeren als voorbereid
                 </Button>
               ) : (
-                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={13} /> Voorbereid</div>
+                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-info "><CheckCircle2 size={13} /> Voorbereid</div>
               )}
             </div>
           ))}
@@ -195,7 +195,7 @@ export const FirstRunLaunchpad = ({ project, contextPackCount }: FirstRunLaunchp
             <p className="text-sm font-semibold">Geschiedenis van startsprints</p>
             <div className="mt-3 grid gap-2">
               {firstRun.sprints.slice(-3).reverse().map((sprint) => (
-                <div key={sprint.id} className="rounded-xl border bg-background p-3 text-sm">
+                <div key={sprint.id} className="pb-tile p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold">{sprint.title}</p>
                     <span className="text-xs text-muted-foreground">{new Date(sprint.createdAt).toLocaleString("nl-BE")}</span>
@@ -208,7 +208,7 @@ export const FirstRunLaunchpad = ({ project, contextPackCount }: FirstRunLaunchp
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button className="gap-2" onClick={() => navigate(`/projects/${project.id}/blueprint`)}><BookOpen size={14} /> Ontwerpmotor openen</Button>
+          <Button className="gap-2" onClick={() => navigate(`/projects/${project.id}/blueprint`)}><BookOpen size={14} /> Blauwdruk openen</Button>
           <Button variant="outline" className="gap-2" onClick={() => navigate(`/projects/${project.id}/review-queue`)}><CheckCircle2 size={14} /> Startitems beoordelen</Button>
           <Button variant="outline" className="gap-2" onClick={() => navigate(`/projects/${project.id}/context-packs`)}><Sparkles size={14} /> Contextpakketten bekijken</Button>
           <Button variant="outline" className="gap-2" onClick={createImplementationTask}><FileText size={14} /> {firstImplementationTaskReady ? "Eerste taak beoordelen" : "Eerste implementatietaak maken"}</Button>

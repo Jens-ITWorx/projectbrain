@@ -1,5 +1,6 @@
 "use client";
 
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import { useCallback, useEffect, useState } from "react";
 import { Activity, ArrowRight, Loader2, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -24,7 +25,7 @@ export const PortfolioPulseSummary = () => {
       setPulse((await realClient.portfolio.getPulse(selectedWindow)).data);
       setError(undefined);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "De portfolio-pulse kon niet worden geladen.");
+      setError(getUserFacingError(cause, "De portfolio-pulse kon niet worden geladen."));
     } finally {
       setLoading(false);
     }
@@ -51,14 +52,14 @@ export const PortfolioPulseSummary = () => {
       {loading && !pulse ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 size={14} className="animate-spin" />Pulse wordt samengesteld…</p> : null}
       {pulse ? <>
         <div className="grid gap-2 sm:grid-cols-4">
-          <div className="rounded-md border p-3"><p className="text-xl font-semibold">{pulse.significantCompletions.length}</p><p className="text-xs text-muted-foreground">belangrijke afrondingen</p></div>
-          <div className="rounded-md border p-3"><p className="text-xl font-semibold">{activeProjects.length}</p><p className="text-xs text-muted-foreground">projecten met actief werk</p></div>
-          <div className="rounded-md border p-3"><p className="text-xl font-semibold">{blockerProjects.length}</p><p className="text-xs text-muted-foreground">projecten met nieuw signaal</p></div>
-          <div className="rounded-md border p-3"><p className="text-xl font-semibold">{pulse.projects.length}</p><p className="text-xs text-muted-foreground">projecten in dit venster</p></div>
+          <div className="pb-tile p-3"><p className="text-xl font-semibold">{pulse.significantCompletions.length}</p><p className="text-xs text-muted-foreground">belangrijke afrondingen</p></div>
+          <div className="pb-tile p-3"><p className="text-xl font-semibold">{activeProjects.length}</p><p className="text-xs text-muted-foreground">projecten met actief werk</p></div>
+          <div className="pb-tile p-3"><p className="text-xl font-semibold">{blockerProjects.length}</p><p className="text-xs text-muted-foreground">projecten met nieuw signaal</p></div>
+          <div className="pb-tile p-3"><p className="text-xl font-semibold">{pulse.projects.length}</p><p className="text-xs text-muted-foreground">projecten in dit venster</p></div>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div><p className="text-sm font-semibold">Betekenisvol voltooid</p><div className="mt-2 space-y-1.5">{pulse.significantCompletions.slice(0, 4).map((item, index) => <div key={`${String(item.projectId)}:${String(item.at)}:${index}`} className="rounded-md border px-3 py-2"><p className="truncate text-sm font-medium">{String(item.title ?? "Resultaat")}</p><p className="text-xs text-muted-foreground">{String(item.projectName ?? "Project")} · {String(item.summary ?? "")}</p></div>)}{!pulse.significantCompletions.length ? <p className="text-xs text-muted-foreground">Geen betekenisvolle afronding in {windowLabel[window].toLocaleLowerCase()}.</p> : null}</div></div>
-          <div><p className="text-sm font-semibold">Nu relevant</p><div className="mt-2 space-y-1.5">{(blockerProjects.length ? blockerProjects : activeProjects).map((item) => <Link key={item.projectId} to={`/projects/${item.projectId}`} className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 hover:border-primary/40"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.projectName}</p><p className="truncate text-xs text-muted-foreground">{item.pulse.nextLikelyAction}</p></div><Badge variant={item.pulse.counts.blockers ? "outline" : "secondary"}>{item.pulse.counts.blockers ? `${item.pulse.counts.blockers} signaal` : "actief"}</Badge><ArrowRight size={13} /></Link>)}{!blockerProjects.length && !activeProjects.length ? <p className="text-xs text-muted-foreground">Geen nieuw blocker- of actief-werksignaal in dit venster.</p> : null}</div></div>
+          <div><p className="text-sm font-semibold">Nu relevant</p><div className="mt-2 space-y-1.5">{(blockerProjects.length ? blockerProjects : activeProjects).map((item) => <Link key={item.projectId} to={`/projects/${item.projectId}`} className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 hover:border-primary/40"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.projectName}</p><p className="truncate text-xs text-muted-foreground">{item.pulse.nextLikelyAction}</p></div><Badge variant={item.pulse.counts.blockers ? "outline" : "secondary"}>{item.pulse.counts.blockers ? `${item.pulse.counts.blockers} signaal` : "actief"}</Badge><ArrowRight size={13} /></Link>)}{!blockerProjects.length && !activeProjects.length ? <p className="text-xs text-muted-foreground">Geen nieuwe blokkade of actief werk in dit venster.</p> : null}</div></div>
         </div>
       </> : null}
     </CardContent>

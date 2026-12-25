@@ -58,9 +58,9 @@ describe("project navigation matching", () => {
       .toBe("Auto Mode-beheer");
   });
 
-  it("maps legacy initiative details back to the human attention intent", () => {
+  it("keeps a single opdracht under Jouw aandacht in the menu and names it in the breadcrumb", () => {
     expect(getNavigationBreadcrumbs("/projects/widefrog/initiatives/init-wide-reliability", "widefrog", "WideFrog").map((crumb) => crumb.label))
-      .toEqual(["Projecten", "WideFrog", "Jouw aandacht"]);
+      .toEqual(["Projecten", "WideFrog", "Opdracht"]);
   });
 
   it("maps technical history deep links back to Activity in normal breadcrumbs", () => {

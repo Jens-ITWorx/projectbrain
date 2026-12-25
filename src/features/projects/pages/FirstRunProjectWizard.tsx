@@ -1,9 +1,10 @@
 "use client";
 
+import { getUserFacingError } from "@/shared/lib/userFacingError";
 import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, FileCode2, FolderGit2, Loader2, Rocket, Settings2, Sparkles, Target } from "lucide-react";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, Textarea } from "@/components/ui";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label, PageHeader, Textarea } from "@/components/ui";
 import { Progress } from "@/components/ui/progress";
 import { ApiError } from "@/shared/api/httpClient";
 import { giteaApi } from "@/shared/api/giteaApi";
@@ -89,7 +90,7 @@ const FirstRunProjectWizard = () => {
         setRepositoryTransferMessage(error.message);
         setCreationError("Het project is opgeslagen, maar de gekozen code is nog aan een ander ProjectBrain-project gekoppeld.");
       } else {
-        setCreationError(error instanceof Error ? error.message : "Het project kon niet worden aangemaakt.");
+        setCreationError(getUserFacingError(error, "Het project kon niet worden aangemaakt."));
       }
     } finally { setIsCreating(false); }
   };
@@ -103,13 +104,10 @@ const FirstRunProjectWizard = () => {
   const activeValid = activeStep.id === "core" ? canContinueCore : activeStep.id === "outcome" ? canContinueOutcome : canCreate;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <section className="rounded-2xl border bg-background p-5 shadow-sm sm:p-7">
-        <Button variant="ghost" size="sm" className="gap-2 px-0" onClick={() => navigate("/start")}><ArrowLeft size={14} />Terug</Button>
-        <Badge className="mt-3 gap-2" variant="secondary"><Sparkles size={14} />Project voorbereiden</Badge>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Vertel ProjectBrain alleen wat echt nodig is</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Doel, doelgroep en eerste gewenste resultaat vormen de basis. Repositorystructuur, documentatieprofiel en uitvoeringsprofielen worden daarna automatisch afgeleid en blijven aanpasbaar onder technische details.</p>
-        {selectedRepository ? <div className="mt-5 flex items-start gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4"><FolderGit2 size={18} className="mt-0.5 text-primary" /><div><p className="font-semibold">Bestaande code gekoppeld aan de start</p><p className="mt-1 text-sm text-muted-foreground">{selectedRepository} wordt na aanmaken automatisch als primaire projectbron gesynchroniseerd.</p></div></div> : <div className="mt-5 flex items-start gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4"><FolderGit2 size={18} className="mt-0.5 text-primary" /><div><p className="font-semibold">Nieuwe Gitea-repository inbegrepen</p><p className="mt-1 text-sm text-muted-foreground">ProjectBrain maakt automatisch een private, geïnitialiseerde repository met een main-branch en koppelt die als primaire projectbron.</p></div></div>}
+    <div className="flex w-full flex-col gap-6">
+      <PageHeader title="Vertel ProjectBrain alleen wat echt nodig is" kicker="Doel, doelgroep en eerste gewenste resultaat vormen de basis. De rest wordt afgeleid en blijft aanpasbaar." actions={<Button variant="outline" onClick={() => navigate("/start")}><ArrowLeft size={14} />Terug</Button>} />
+      <section>
+        {selectedRepository ? <div className="pb-tile flex items-start gap-3 p-4"><FolderGit2 size={18} className="mt-0.5 text-primary" /><div><p className="font-semibold">Bestaande code gekoppeld aan de start</p><p className="mt-1 text-sm text-muted-foreground">{selectedRepository} wordt na aanmaken automatisch als primaire projectbron gesynchroniseerd.</p></div></div> : <div className="pb-tile flex items-start gap-3 p-4"><FolderGit2 size={18} className="mt-0.5 text-primary" /><div><p className="font-semibold">Nieuwe Gitea-repository inbegrepen</p><p className="mt-1 text-sm text-muted-foreground">ProjectBrain maakt automatisch een private, geïnitialiseerde repository met een main-branch en koppelt die als primaire projectbron.</p></div></div>}
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -117,7 +115,7 @@ const FirstRunProjectWizard = () => {
           <CardHeader><CardTitle className="text-base">Voortgang</CardTitle><CardDescription>Stap {stepIndex + 1} van {steps.length}</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             <Progress value={Math.round(((stepIndex + (activeValid ? 1 : 0)) / steps.length) * 100)} />
-            <div className="space-y-2">{steps.map((step, index) => { const Icon = step.icon; const active = index === stepIndex; const done = index < stepIndex; return <button key={step.id} type="button" onClick={() => setStepIndex(index)} className={`w-full rounded-lg border p-3 text-left ${active ? "border-primary bg-primary/5" : "bg-background"}`}><div className="flex gap-3"><span className={`rounded-full p-1.5 ${done ? "bg-emerald-100 text-emerald-800" : active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{done ? <CheckCircle2 size={14} /> : <Icon size={14} />}</span><span><span className="block text-sm font-semibold">{step.label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{step.description}</span></span></div></button>; })}</div>
+            <div className="space-y-2">{steps.map((step, index) => { const Icon = step.icon; const active = index === stepIndex; const done = index < stepIndex; return <button key={step.id} type="button" onClick={() => setStepIndex(index)} className={`w-full rounded-lg border p-3 text-left ${active ? "border-primary bg-primary/5" : "bg-background"}`}><div className="flex gap-3"><span className={`rounded-full p-1.5 ${done ? "bg-info/10 text-info" : active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{done ? <CheckCircle2 size={14} /> : <Icon size={14} />}</span><span><span className="block text-sm font-semibold">{step.label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{step.description}</span></span></div></button>; })}</div>
           </CardContent>
         </Card>
 
@@ -133,15 +131,15 @@ const FirstRunProjectWizard = () => {
             {activeStep.id === "outcome" ? <>
               <div className="grid gap-2"><Label htmlFor="primary-goal">Wat moet het project bereiken?</Label><Textarea id="primary-goal" value={draft.primaryGoal} onChange={(event) => patchDraft({ primaryGoal: event.target.value })} className="min-h-28" placeholder="Beschrijf de belangrijkste gewenste uitkomst." /></div>
               <div className="grid gap-2"><Label htmlFor="first-slice">Wat zou als eerste nuttig moeten werken? <span className="font-normal text-muted-foreground">Optioneel</span></Label><Textarea id="first-slice" value={draft.firstSlice} onChange={(event) => patchDraft({ firstSlice: event.target.value })} className="min-h-24" placeholder="Een kleine eerste oplevering is genoeg; ProjectBrain kan dit later verder opsplitsen." /></div>
-              <div className="rounded-xl border bg-muted/20 p-4"><p className="font-semibold">Daarna neemt ProjectBrain het over</p><p className="mt-1 text-sm leading-6 text-muted-foreground">Bij bestaande code worden repository, stack, tests en documentatie automatisch gesynchroniseerd. Zonder bestaande code maakt ProjectBrain eerst een veilige Gitea-repository en bouwt het daarop verder.</p></div>
+              <div className="pb-tile p-4"><p className="font-semibold">Daarna neemt ProjectBrain het over</p><p className="mt-1 text-sm leading-6 text-muted-foreground">Bij bestaande code worden repository, stack, tests en documentatie automatisch gesynchroniseerd. Zonder bestaande code maakt ProjectBrain eerst een veilige Gitea-repository en bouwt het daarop verder.</p></div>
             </> : null}
 
             {activeStep.id === "review" ? <>
               {creationError ? <Card className="border-destructive/40 bg-destructive/5"><CardContent className="p-4 text-sm"><p className="font-semibold text-destructive">Aanmaken nog niet volledig afgerond</p><p className="mt-1 text-muted-foreground">{creationError}</p></CardContent></Card> : null}
-              {repositoryTransferMessage && createdProjectId ? <Card className="border-amber-300 bg-amber-50/50"><CardHeader><CardTitle className="text-base">De repository is al gekoppeld</CardTitle><CardDescription>{repositoryTransferMessage}</CardDescription></CardHeader><CardContent className="space-y-3"><p className="text-sm text-muted-foreground">Verplaatsen verbreekt de koppeling bij het andere ProjectBrain-project. Dit is een echte projectbeslissing en wordt daarom niet automatisch uitgevoerd.</p><div className="flex flex-wrap gap-2"><Button onClick={() => void handleCreateProject(true)} disabled={isCreating}>{isCreating ? <Loader2 size={14} className="animate-spin" /> : null}Repository naar dit project verplaatsen</Button><Button variant="outline" onClick={continueWithoutRepository}>Doorgaan zonder repository</Button></div></CardContent></Card> : null}
+              {repositoryTransferMessage && createdProjectId ? <Card className="border-warning/30 bg-warning/10"><CardHeader><CardTitle className="text-base">De repository is al gekoppeld</CardTitle><CardDescription>{repositoryTransferMessage}</CardDescription></CardHeader><CardContent className="space-y-3"><p className="text-sm text-muted-foreground">Verplaatsen verbreekt de koppeling bij het andere ProjectBrain-project. Dit is een echte projectbeslissing en wordt daarom niet automatisch uitgevoerd.</p><div className="flex flex-wrap gap-2"><Button onClick={() => void handleCreateProject(true)} disabled={isCreating}>{isCreating ? <Loader2 size={14} className="animate-spin" /> : null}Repository naar dit project verplaatsen</Button><Button variant="outline" onClick={continueWithoutRepository}>Doorgaan zonder repository</Button></div></CardContent></Card> : null}
 
-              <div className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl border p-4"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Project</p><p className="mt-2 font-semibold">{draft.name || "Naam ontbreekt"}</p><p className="mt-1 text-sm text-muted-foreground">{draft.description || "Beschrijving ontbreekt"}</p></div><div className="rounded-xl border p-4"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Eerste doel</p><p className="mt-2 text-sm">{draft.primaryGoal || "Doel ontbreekt"}</p><p className="mt-2 text-xs text-muted-foreground">{draft.firstSlice || "ProjectBrain bepaalt de eerste kleine oplevering op basis van het doel."}</p></div></div>
-              <div className="rounded-xl border p-4"><p className="flex items-center gap-2 font-semibold"><FolderGit2 size={16} />Projectcode</p><p className="mt-1 text-sm text-muted-foreground">{selectedRepository ?? "Nieuwe private Gitea-repository"}</p><p className="mt-2 text-xs text-muted-foreground">{selectedRepository ? "Na het koppelen synchroniseert ProjectBrain repositorybronnen automatisch. Je hoeft geen apart bronmateriaal toe te voegen om verder te kunnen." : "De repository wordt geïnitialiseerd op main, direct als primaire bron gekoppeld en daarna automatisch in de portfolio-opvolging opgenomen."}</p></div>
+              <div className="grid gap-3 sm:grid-cols-2"><div className="pb-tile p-4"><p className="text-xs font-semibold text-muted-foreground">Project</p><p className="mt-2 font-semibold">{draft.name || "Naam ontbreekt"}</p><p className="mt-1 text-sm text-muted-foreground">{draft.description || "Beschrijving ontbreekt"}</p></div><div className="pb-tile p-4"><p className="text-xs font-semibold text-muted-foreground">Eerste doel</p><p className="mt-2 text-sm">{draft.primaryGoal || "Doel ontbreekt"}</p><p className="mt-2 text-xs text-muted-foreground">{draft.firstSlice || "ProjectBrain bepaalt de eerste kleine oplevering op basis van het doel."}</p></div></div>
+              <div className="pb-tile p-4"><p className="flex items-center gap-2 font-semibold"><FolderGit2 size={16} />Projectcode</p><p className="mt-1 text-sm text-muted-foreground">{selectedRepository ?? "Nieuwe private Gitea-repository"}</p><p className="mt-2 text-xs text-muted-foreground">{selectedRepository ? "Na het koppelen synchroniseert ProjectBrain repositorybronnen automatisch. Je hoeft geen apart bronmateriaal toe te voegen om verder te kunnen." : "De repository wordt geïnitialiseerd op main, direct als primaire bron gekoppeld en daarna automatisch in de portfolio-opvolging opgenomen."}</p></div>
 
               <details className="rounded-xl border bg-muted/10">
                 <summary className="flex cursor-pointer list-none items-center gap-2 p-4 text-sm font-medium"><Settings2 size={16} />Technische details</summary>
@@ -149,7 +147,7 @@ const FirstRunProjectWizard = () => {
                   <div className="grid gap-2"><Label htmlFor="preferred-stack">Voorkeurstechnologie</Label><Input id="preferred-stack" value={draft.preferredStack} onChange={(event) => patchDraft({ preferredStack: event.target.value })} placeholder="ProjectBrain kan dit ook uit de repository afleiden." /></div>
                   <div className="grid gap-2"><Label htmlFor="project-type">Projectprofiel</Label><select id="project-type" value={draft.projectType} onChange={(event) => patchDraft({ projectType: event.target.value as FirstRunWizardDraft["projectType"] })} className="h-10 rounded-md border bg-background px-3 text-sm">{projectTypeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
                   <div className="grid gap-2"><Label htmlFor="doc-depth">Documentatiediepte</Label><select id="doc-depth" value={draft.documentationDepth} onChange={(event) => patchDraft({ documentationDepth: event.target.value as FirstRunWizardDraft["documentationDepth"] })} className="h-10 rounded-md border bg-background px-3 text-sm">{documentationDepthOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
-                  <div className="rounded-lg border bg-background p-3"><p className="flex items-center gap-2 text-sm font-semibold"><FileCode2 size={15} />Automatisch profiel</p><p className="mt-1 text-xs text-muted-foreground">{recommendation.initialDocs.length} documenttypes · {recommendation.recommendedSkills.length} interne uitvoeringsprofielen. Deze worden niet als verplichte gebruikersstappen aangeboden.</p></div>
+                  <div className="pb-tile p-3"><p className="flex items-center gap-2 text-sm font-semibold"><FileCode2 size={15} />Automatisch profiel</p><p className="mt-1 text-xs text-muted-foreground">{recommendation.initialDocs.length} documenttypes · {recommendation.recommendedSkills.length} interne uitvoeringsprofielen. Deze worden niet als verplichte gebruikersstappen aangeboden.</p></div>
                 </div>
               </details>
             </> : null}

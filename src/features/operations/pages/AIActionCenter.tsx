@@ -13,7 +13,7 @@ import { showSuccess } from "@/utils/toast";
 import CurrentStatePanel from "./CurrentStatePanel";
 import CodexTaskPreview from "./CodexTaskPreview";
 
-const inputSources = ["Project DNA", "Constitution", "Feature Map", "Architecture", "Capture Items", "Context Pack", "Checks"];
+const inputSources = ["Project-DNA", "Constitution", "Functiekaart", "Architecture", "Capture Items", "Context Pack", "Checks"];
 const outputTargets = ["Review Queue", "Context Pack", "Documentation", "Roadmap"];
 const actionGroups = ["all", "feature growth", "quality", "documentation", "project memory", "handoff"] as const;
 
@@ -50,39 +50,39 @@ const makeOutputs = (label: string, target: string): GeneratedOutput[] => {
   if (outputKind === "current state report") {
     return [{
       id: `out-${Date.now()}-state`,
-      title: "Generated Current State draft",
+      title: "Gegenereerd concept van Huidige toestand",
       kind: outputKind,
-      destination: "Review Queue preview",
+      destination: "Voorbeeld voor Beoordelingen",
       confidence: 84,
-      summary: "Summarizes what exists, what works, uncertain areas, risks, and next actions.",
+      summary: "Vat samen wat er is, wat werkt, onzekere punten, risico's en vervolgacties.",
     }];
   }
   if (outputKind === "codex task preview") {
     return [{
       id: `out-${Date.now()}-codex`,
-      title: "Codex task draft from active context pack",
+      title: "Concept van Codex-taak uit het actieve contextpakket",
       kind: outputKind,
-      destination: "Codex Task Preview",
+      destination: "Voorbeeld van Codex-taak",
       confidence: 81,
-      summary: "Creates a constrained task with files, validation commands, and import instructions.",
+      summary: "Maakt een afgebakende taak met bestanden, controlecommando's en importinstructies.",
     }];
   }
   return [
     {
       id: `out-${Date.now()}-a`,
-      title: `${label}: primary ${outputKind}`,
+      title: `${label}: primair ${outputKind}`,
       kind: outputKind,
       destination: target,
       confidence: 86,
-      summary: "Ready for Review Queue preview. Reviewer must accept, edit, merge, reject, or convert.",
+      summary: "Klaar voor voorbeeld in Beoordelingen. De beoordelaar moet accepteren, bewerken, samenvoegen, afwijzen of omzetten.",
     },
     {
       id: `out-${Date.now()}-b`,
-      title: `${label}: secondary ${outputKind}`,
+      title: `${label}: secundair ${outputKind}`,
       kind: outputKind,
       destination: target,
       confidence: 74,
-      summary: "Lower-confidence suggestion with medium evidence strength.",
+      summary: "Suggestie met lagere zekerheid en middelmatig sterk bewijs.",
     },
   ];
 };
@@ -120,47 +120,47 @@ const AIActionCenter = () => {
       priority: output.confidence > 84 ? "important" as const : "normal" as const,
       confidence: output.confidence,
       evidenceStrength: output.confidence > 82 ? "strong" as const : "medium" as const,
-      suggestedAction: `Review ${output.kind} from ${label} before accepting it as project truth.`,
+      suggestedAction: `Beoordeel ${output.kind} from ${label} voordat je het als vastgestelde projectkennis accepteert.`,
     }));
     const createdIds = addAIActionRun({ action: label, source, target, outputKind }, reviewInputs);
-    showSuccess(`${label} generated ${createdIds.length} reviewable runtime item(s)`);
+    showSuccess(`${label} generated ${createdIds.length} te beoordelen ${createdIds.length === 1 ? "item" : "items"}`);
   };
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="AI Action Center"
-        subtitle="Structured AI operations. No chat-first mutation, no real AI calls."
+        title="AI-acties"
+        subtitle="Gestructureerde AI-acties. Geen wijzigingen via chat en geen echte AI-aanroepen."
         actions={
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/brainstorm?scope=research&mode=implementation&title=${encodeURIComponent("AI action strategy")}&prompt=${encodeURIComponent("Brainstorm the best next AI action, output target, review gate, and failure modes for this project.")}`)}>
-            <BrainCircuit size={14} className="mr-2" /> Brainstorm action
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/brainstorm?scope=research&mode=implementation&title=${encodeURIComponent("Strategie voor AI-acties")}&prompt=${encodeURIComponent("Bedenk de beste volgende AI-actie, het uitvoerdoel, de beoordelingspoort en de faalwijzen voor dit project.")}`)}>
+            <BrainCircuit size={14} className="mr-2" /> Actie brainstormen
           </Button>
         }
       />
 
-      <Card className="border-l-4 border-l-primary">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sparkles size={18} />
-            Action setup
+            Actie instellen
           </CardTitle>
-          <CardDescription>Every action prepares reviewable suggestions before Review Queue acceptance. These previews are local only and do not call an AI provider.</CardDescription>
+          <CardDescription>Elke actie bereidt suggesties voor die je kunt beoordelen voordat ze in Beoordelingen worden geaccepteerd. Deze voorbeelden zijn alleen lokaal en roepen geen AI-provider aan.</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           <label className="space-y-2 text-sm">
-            <span className="font-medium">Input source</span>
+            <span className="font-medium">Invoerbron</span>
             <select value={source} onChange={(event) => setSource(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
               {inputSources.map((item) => <option key={item}>{item}</option>)}
             </select>
           </label>
           <label className="space-y-2 text-sm">
-            <span className="font-medium">Output target</span>
+            <span className="font-medium">Uitvoerdoel</span>
             <select value={target} onChange={(event) => setTarget(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
               {outputTargets.map((item) => <option key={item}>{item}</option>)}
             </select>
           </label>
           <label className="space-y-2 text-sm">
-            <span className="font-medium">Action group</span>
+            <span className="font-medium">Actiegroep</span>
             <select value={actionGroup} onChange={(event) => setActionGroup(event.target.value as typeof actionGroup)} className="h-10 w-full rounded-md border bg-background px-3">
               {actionGroups.map((item) => <option key={item}>{item}</option>)}
             </select>
@@ -182,11 +182,11 @@ const AIActionCenter = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Output: {outputKindFor(item.label)} to {item.outputDestination}. {item.requiresContextPack ? "Requires active Context Pack." : "Can run from project model."}
+                Uitvoer: {outputKindFor(item.label)} naar {item.outputDestination}. {item.requiresContextPack ? "Vereist een actief contextpakket." : "Kan draaien vanuit het projectmodel."}
               </p>
               <Button size="sm" onClick={() => runAction(item.label)}>
                 <Play size={14} className="mr-2" />
-                Run preview action
+                Voorbeeldactie uitvoeren
               </Button>
             </CardContent>
           </Card>
@@ -196,25 +196,25 @@ const AIActionCenter = () => {
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Result preview</CardTitle>
-            <CardDescription>Generated output is local, reviewable preview state only. It does not update project truth or call an AI provider.</CardDescription>
+            <CardTitle>Voorbeeld van resultaat</CardTitle>
+            <CardDescription>Gegenereerde uitvoer is alleen een lokaal voorbeeld dat je kunt beoordelen. Het werkt de vastgestelde projectkennis niet bij en roept geen AI-provider aan.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {lastRun ? <Badge>Last preview run: {lastRun} from {source} to {target}</Badge> : <Badge variant="outline">No preview action run yet</Badge>}
+            {lastRun ? <Badge>Laatste voorbeelduitvoering: {lastRun} van {source} naar {target}</Badge> : <Badge variant="outline">Nog geen voorbeeldactie uitgevoerd</Badge>}
             {(generatedOutputs.length ? generatedOutputs : suggestions.map((item) => ({
               id: item.id,
               title: item.title,
               kind: item.type,
-              destination: "Review Queue preview",
+              destination: "Voorbeeld voor Beoordelingen",
               confidence: item.confidence,
-              summary: `${item.evidenceStrength} evidence - ${item.suggestedAction}`,
+              summary: `${item.evidenceStrength} bewijs - ${item.suggestedAction}`,
             }))).map((item) => (
-              <div key={item.id} className="rounded-md border p-3">
+              <div key={item.id} className="pb-tile p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="text-sm font-semibold">{item.title}</p>
                   <Badge variant="outline">{item.kind}</Badge>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">{item.confidence}% confidence - {item.destination}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{item.confidence}% zekerheid - {item.destination}</p>
                 <p className="mt-2 text-sm text-muted-foreground">{item.summary}</p>
               </div>
             ))}
@@ -225,17 +225,17 @@ const AIActionCenter = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <History size={18} />
-              Run history
+              Uitvoeringsgeschiedenis
             </CardTitle>
-            <CardDescription>Local preview log of action runs in this session.</CardDescription>
+            <CardDescription>Lokaal voorbeeldlogboek van uitgevoerde acties in deze sessie.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {aiActionRuns.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No preview runs yet.</p>
+              <p className="text-sm text-muted-foreground">Nog geen voorbeelduitvoeringen.</p>
             ) : aiActionRuns.slice(0, 6).map((run) => (
-              <div key={run.id} className="rounded-md border p-3 text-sm">
+              <div key={run.id} className="pb-tile p-3 text-sm">
                 <p className="font-medium">{run.action}</p>
-                <p className="text-muted-foreground">{run.outputIds.length} {run.outputKind} from {run.source} to {run.target}</p>
+                <p className="text-muted-foreground">{run.outputIds.length} {run.outputKind} van {run.source} naar {run.target}</p>
                 <p className="text-xs text-muted-foreground">{new Date(run.ranAt).toLocaleString()}</p>
               </div>
             ))}

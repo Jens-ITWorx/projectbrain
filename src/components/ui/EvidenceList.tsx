@@ -11,9 +11,9 @@ interface EvidenceListProps {
 export const EvidenceList = ({ items }: EvidenceListProps) => {
   const getIcon = (type: string) => {
     switch (type) {
-      case "Logic": return <FileCode size={14} className="text-blue-500" />;
-      case "UI": return <Layout size={14} className="text-purple-500" />;
-      case "Hook": return <Hash size={14} className="text-green-500" />;
+      case "Logic": return <FileCode size={14} className="text-info" />;
+      case "UI": return <Layout size={14} className="text-foreground" />;
+      case "Hook": return <Hash size={14} className="text-info" />;
       case "Config": return <Settings size={14} className="text-slate-500" />;
       default: return <FileCode size={14} />;
     }
@@ -21,7 +21,7 @@ export const EvidenceList = ({ items }: EvidenceListProps) => {
 
   return (
     <div className="space-y-2">
-      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Code Evidence</h4>
+      <h4 className="text-xs font-semibold text-muted-foreground mb-3">Codebewijs</h4>
       <div className="grid gap-2">
         {items.map((item, idx) => (
           <div key={idx} className="flex items-center justify-between p-2 rounded-md bg-muted/30 border border-border/50 text-xs">

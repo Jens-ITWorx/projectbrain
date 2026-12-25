@@ -1,4 +1,6 @@
-FROM node:24-alpine AS frontend-build
+# Pinned to Alpine 3.24: the production database is PostgreSQL 16 and Alpine 3.25
+# no longer ships postgresql16, so the floating node:24-alpine tag breaks the build.
+FROM node:24-alpine3.24 AS frontend-build
 
 WORKDIR /app
 ENV CI=true
@@ -36,7 +38,7 @@ COPY public public
 COPY src src
 RUN pnpm run build
 
-FROM node:24-alpine AS backend-base
+FROM node:24-alpine3.24 AS backend-base
 
 WORKDIR /app
 ENV CI=true
@@ -79,7 +81,7 @@ RUN ./node_modules/.bin/prisma generate --schema prisma/schema.prisma
 # process must create/chown the persistent PostgreSQL volume and then starts
 # PostgreSQL as the dedicated postgres user. Nginx drops worker privileges and
 # the Fastify service has no Docker socket or additional Linux capabilities.
-FROM node:24-alpine
+FROM node:24-alpine3.24
 
 WORKDIR /app
 ENV NODE_ENV=production

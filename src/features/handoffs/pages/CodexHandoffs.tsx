@@ -1,5 +1,7 @@
 "use client";
 
+import { labRoutesAvailable } from "@/shared/lib/labRoutes";
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Archive, ClipboardCopy, Download, FileArchive, FileCode2, GitBranch, MessageCircleWarning, MessageSquareText, PackageCheck, ShieldCheck, Sparkles, Table2, TerminalSquare, Workflow } from "lucide-react";
@@ -45,22 +47,22 @@ const downloadText = (filename: string, content: string) => {
 };
 
 const scoreClass = (score: number) =>
-  score >= 90 ? "border-emerald-400 bg-emerald-50/60" :
-  score >= 75 ? "border-blue-300 bg-blue-50/50" :
-  score >= 55 ? "border-amber-300 bg-amber-50/50" :
-  "border-red-300 bg-red-50/50";
+  score >= 90 ? "border-info/30 bg-info/10" :
+  score >= 75 ? "border-info/30 bg-info/10" :
+  score >= 55 ? "border-warning/30 bg-warning/10" :
+  "border-destructive/30 bg-destructive/10";
 
 const handoffStage = (handoff: CodexHandoff, hasReview: boolean, hasFeedback: boolean) => {
-  if (hasFeedback) return "feedback captured";
-  if (hasReview) return "ready to run";
-  if (handoff.qualityScore.score >= 75) return "review impact";
-  return "improve prompt";
+  if (hasFeedback) return "feedback vastgelegd";
+  if (hasReview) return "klaar om uit te voeren";
+  if (handoff.qualityScore.score >= 75) return "impact beoordelen";
+  return "prompt verbeteren";
 };
 
 const liveBundleTargetLabel: Record<RealHandoffBundle["target"], string> = {
-  "context-pack": "Context pack",
-  "codex-task": "Codex task",
-  "current-state": "Current state",
+  "context-pack": "Contextpakket",
+  "codex-task": "Codex-taak",
+  "current-state": "Huidige toestand",
 };
 
 const CodexHandoffs = () => {
@@ -93,34 +95,34 @@ const CodexHandoffs = () => {
   const selectedReviewApproved = selectedReview?.decision === "approved";
   const selectedQualityFactors = selected ? [
     {
-      label: "Source scope",
+      label: "Bronbereik",
       state: selected.sourceType && selected.source.id ? "ready" : "missing",
-      detail: selected.sourceType && selected.source.id ? `${selected.sourceType} source is linked.` : "Link a delivery package, work plan, repo snapshot or repository gap.",
+      detail: selected.sourceType && selected.source.id ? `${selected.sourceType} bron is gekoppeld.` : "Koppel een leveringspakket, werkplan, repositorymomentopname of repositoryhiaat.",
     },
     {
-      label: "Allowed files",
+      label: "Toegestane bestanden",
       state: selected.allowedFiles.length ? "ready" : "missing",
-      detail: selected.allowedFiles.length ? `${selected.allowedFiles.length} allowed file(s) constrain Codex.` : "Add allowed files so Codex has a clear edit boundary.",
+      detail: selected.allowedFiles.length ? `${selected.allowedFiles.length} toegestane bestand(en) begrenzen Codex.` : "Voeg toegestane bestanden toe zodat Codex een duidelijke bewerkingsgrens heeft.",
     },
     {
-      label: "Validation matrix",
+      label: "Controlematrix",
       state: selected.validationMatrix.length ? "ready" : "missing",
-      detail: selected.validationMatrix.length ? `${selected.validationMatrix.length} command(s) must be reported back.` : "Add exact validation commands before execution.",
+      detail: selected.validationMatrix.length ? `${selected.validationMatrix.length} commando('s) moeten worden teruggerapporteerd.` : "Voeg exacte controlecommando's toe vóór de uitvoering.",
     },
     {
-      label: "Rollback plan",
+      label: "Rollbackplan",
       state: selected.rollbackPlan.length ? "ready" : "missing",
-      detail: selected.rollbackPlan.length ? `${selected.rollbackPlan.length} rollback step(s) are included.` : "Add rollback notes for risky changes.",
+      detail: selected.rollbackPlan.length ? `${selected.rollbackPlan.length} rollbackstap(pen) zijn opgenomen.` : "Voeg rollbacknotities toe voor riskante wijzigingen.",
     },
     {
-      label: "Impact review",
-      state: selectedReviewApproved ? "ready" : selectedReview ? "needs review" : "missing",
-      detail: selectedReviewApproved ? "Impact review is approved." : selectedReview ? `Impact review decision is ${selectedReview.decision}.` : "Generate and approve impact review before running.",
+      label: "Impactbeoordeling",
+      state: selectedReviewApproved ? "ready" : selectedReview ? "beoordeling nodig" : "missing",
+      detail: selectedReviewApproved ? "Impactbeoordeling is goedgekeurd." : selectedReview ? `Beslissing over de impactbeoordeling is ${selectedReview.decision}.` : "Maak een impactbeoordeling en keur die goed vóór het uitvoeren.",
     },
     {
-      label: "Feedback path",
+      label: "Feedbackpad",
       state: selectedSessionPack ? "ready" : "missing",
-      detail: selectedSessionPack ? "Session pack includes feedback template and validation plan." : "Create a session pack before running Codex.",
+      detail: selectedSessionPack ? "Het sessiepakket bevat een feedbacksjabloon en controleplan." : "Maak een sessiepakket voordat je Codex uitvoert.",
     },
   ] : [];
 
@@ -128,7 +130,7 @@ const CodexHandoffs = () => {
     const handoff = generateCodexHandoff(project.id, { sourceType, sourceId });
     if (handoff) {
       setSelectedId(handoff.id);
-      showSuccess("Codex handoff generated");
+      showSuccess("Codex-overdracht gemaakt");
     }
   };
 
@@ -136,50 +138,50 @@ const CodexHandoffs = () => {
     if (!handoff) return;
     try {
       await navigator.clipboard?.writeText(handoff.promptText);
-      showSuccess("Codex prompt copied");
+      showSuccess("Codex-prompt gekopieerd");
     } catch {
-      showSuccess("Prompt prepared; clipboard unavailable");
+      showSuccess("Prompt voorbereid; klembord niet beschikbaar");
     }
   };
 
   const downloadHandoff = (handoff: CodexHandoff | undefined = selected) => {
     if (!handoff) return;
     downloadText(`${project.id}-${handoff.id}.md`, formatCodexHandoffMarkdown(handoff));
-    showSuccess("Codex handoff downloaded");
+    showSuccess("Codex-overdracht gedownload");
   };
 
   const createSessionPack = () => {
     if (!selected) return;
     const pack = generateCodexSessionPack(project.id, selected.id);
-    if (pack) showSuccess("Session pack created");
+    if (pack) showSuccess("Sessiepakket gemaakt");
   };
 
   const copySessionPack = async () => {
     const pack = selectedSessionPack ?? (selected ? generateCodexSessionPack(project.id, selected.id) : undefined);
     if (!pack) return;
     await navigator.clipboard?.writeText(formatCodexSessionPackMarkdown(pack));
-    showSuccess("Session pack copied");
+    showSuccess("Sessiepakket gekopieerd");
   };
 
   const downloadSessionPack = () => {
     const pack = selectedSessionPack ?? (selected ? generateCodexSessionPack(project.id, selected.id) : undefined);
     if (!pack) return;
     downloadText(`${project.id}-${pack.id}.md`, formatCodexSessionPackMarkdown(pack));
-    showSuccess("Session pack downloaded");
+    showSuccess("Sessiepakket gedownload");
   };
 
   const downloadSessionBundle = () => {
     const pack = selectedSessionPack ?? (selected ? generateCodexSessionPack(project.id, selected.id) : undefined);
     if (!pack) return;
     downloadCodexSessionPackBundle(pack);
-    showSuccess("Session pack files exported");
+    showSuccess("Bestanden van sessiepakket geëxporteerd");
   };
 
   const downloadSessionZip = () => {
     const pack = selectedSessionPack ?? (selected ? generateCodexSessionPack(project.id, selected.id) : undefined);
     if (!pack) return;
     downloadCodexSessionPackZip(pack);
-    showSuccess("Session pack ZIP downloaded");
+    showSuccess("Zip van sessiepakket gedownload");
   };
 
   const runViaBrowserBridge = () => {
@@ -187,7 +189,7 @@ const CodexHandoffs = () => {
     if (!pack) return;
     const session = createBrowserBridgeSession(project.id, pack.id, "chatgpt");
     if (session) {
-      showSuccess("Browser bridge prepared from handoff");
+      showSuccess("Browserkoppeling voorbereid vanuit overdracht");
       navigate(`/projects/${project.id}/browser-bridge`);
     }
   };
@@ -196,7 +198,7 @@ const CodexHandoffs = () => {
     if (!selected) return;
     archiveCodexHandoff(project.id, selected.id);
     setSelectedId("");
-    showSuccess("Codex handoff archived");
+    showSuccess("Codex-overdracht gearchiveerd");
   };
 
   const refreshImpactReview = () => {
@@ -204,26 +206,26 @@ const CodexHandoffs = () => {
     const review = generateHandoffReview(project.id, selected.id);
     if (review) {
       setReviewerNotes(review.reviewerNotes);
-      showSuccess("Impact review generated");
+      showSuccess("Impactbeoordeling gemaakt");
     }
   };
 
   const copyImpactReview = async () => {
     if (!selectedReview) return;
     await navigator.clipboard?.writeText(formatHandoffReviewMarkdown(selectedReview));
-    showSuccess("Impact review copied");
+    showSuccess("Impactbeoordeling gekopieerd");
   };
 
   const downloadImpactReview = () => {
     if (!selectedReview) return;
     downloadText(`${project.id}-${selectedReview.id}.md`, formatHandoffReviewMarkdown(selectedReview));
-    showSuccess("Impact review downloaded");
+    showSuccess("Impactbeoordeling gedownload");
   };
 
   const decideReview = (decision: HandoffReviewDecision) => {
     if (!selectedReview) return;
     updateHandoffReviewDecision(project.id, selectedReview.id, decision, reviewerNotes);
-    showSuccess(`Impact review marked ${decision}`);
+    showSuccess(`Impactbeoordeling gemarkeerd als ${decision}`);
   };
 
   const averageScore = handoffs.length ? Math.round(handoffs.reduce((sum, item) => sum + item.qualityScore.score, 0) / handoffs.length) : 0;
@@ -232,15 +234,15 @@ const CodexHandoffs = () => {
     if (!projectId) return;
     const response = await realClient.runtimeV7.createHandoffBundle(projectId, {
       target: "codex-task",
-      title: `Codex handoff for ${project.name}`,
+      title: `Codex-overdracht voor ${project.name}`,
       includeAcceptedTruth: true,
       includeProjectUpdates: true,
       includeOperatingLog: true,
       autoSelectContext: true,
-      selectionIntent: "Prepare the next Codex implementation handoff from accepted truth, project updates and operating log.",
+      selectionIntent: "Bereid de volgende Codex-overdracht voor de uitvoering voor op basis van vastgestelde projectkennis, projectupdates en het Logboek.",
     });
     await liveBundles.reload();
-    showSuccess(`Live backend handoff created: ${response.data.title}`);
+    showSuccess(`Live overdracht in de backend gemaakt: ${response.data.title}`);
   };
 
   const createLiveCodexTask = async (bundle: RealHandoffBundle) => {
@@ -253,42 +255,42 @@ const CodexHandoffs = () => {
     });
     await liveBundles.reload();
     await liveCodexTasks.reload();
-    showSuccess(`Live Codex task created: ${response.data.goal}`);
+    showSuccess(`Live Codex-taak gemaakt: ${response.data.goal}`);
   };
 
   const copyLiveHandoff = async (bundle: RealHandoffBundle) => {
     await navigator.clipboard?.writeText(bundle.markdown);
-    showSuccess("Live backend handoff copied");
+    showSuccess("Live overdracht uit de backend gekopieerd");
   };
 
   const downloadLiveHandoff = (bundle: RealHandoffBundle) => {
     downloadText(`${project.id}-${bundle.id}.md`, bundle.markdown);
-    showSuccess("Live backend handoff downloaded");
+    showSuccess("Live overdracht uit de backend gedownload");
   };
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Codex Handoffs"
-        subtitle="Controlled build instructions with allowed files, forbidden changes, validation matrix, rollback, skill instructions and required report format."
+        title="Overdrachten"
+        subtitle="Gecontroleerde buildinstructies met toegestane bestanden, verboden wijzigingen, controlematrix, rollback, profielinstructies en verplicht rapportformaat."
         actions={
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/execution-feedback`)}>
-              <MessageCircleWarning size={14} className="mr-2" />Execution feedback
+              <MessageCircleWarning size={14} className="mr-2" />Uitvoeringsresultaat
             </Button>
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/build-loop`)}>
-              <Workflow size={14} className="mr-2" />View in Build Loop
+              <Workflow size={14} className="mr-2" />Bekijken in Uitvoeringscyclus
             </Button>
             <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/repo-builder`)}>
-              <PackageCheck size={14} className="mr-2" />Open Repo Builder
+              <PackageCheck size={14} className="mr-2" />Repositorybouwer openen
             </Button>
             {selected ? (
               <Button size="sm" variant="outline" onClick={() => copyHandoff()}>
-                <ClipboardCopy size={14} className="mr-2" />Copy next Codex prompt
+                <ClipboardCopy size={14} className="mr-2" />Volgende Codex-prompt kopiëren
               </Button>
             ) : (
               <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/repo-builder`)}>
-                <TerminalSquare size={14} className="mr-2" />Prepare handoff source
+                <TerminalSquare size={14} className="mr-2" />Bron van overdracht voorbereiden
               </Button>
             )}
           </div>
@@ -302,97 +304,97 @@ const CodexHandoffs = () => {
         sessionPackCount={sessionPacks.length}
         feedbackCount={feedbackItems.length}
         reviewCount={(project.handoffReviews ?? []).filter((review) => !review.archived).length}
-        title="Prepare the next shippable Codex slice"
-        description="Create the handoff, review the expected impact, package it for Codex, then bring the result back through Execution Feedback and Review Queue."
+        title="Het volgende leverbare Codex-deel voorbereiden"
+        description="Maak de overdracht, beoordeel de verwachte impact, verpak die voor Codex en breng het resultaat daarna terug via Uitvoeringsresultaat en Beoordelingen."
       />
 
       <section className="grid gap-3 md:grid-cols-5">
-        <Card className="border-l-4 border-l-primary"><CardHeader className="pb-2"><CardDescription>Active handoffs</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{handoffs.length}</CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>Average quality</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{averageScore}%</CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>Warnings</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{handoffs.reduce((sum, item) => sum + item.warnings.length, 0)}</CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>Impact reviews</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{(project.handoffReviews ?? []).filter((review) => !review.archived).length}</CardContent></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>Feedback records</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{feedbackItems.length}</CardContent></Card>
+        <Card className=""><CardHeader className="pb-2"><CardDescription>Actieve overdrachten</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{handoffs.length}</CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>Gemiddelde kwaliteit</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{averageScore}%</CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>Waarschuwingen</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{handoffs.reduce((sum, item) => sum + item.warnings.length, 0)}</CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>Impactbeoordelingen</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{(project.handoffReviews ?? []).filter((review) => !review.archived).length}</CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>Feedbackitems</CardDescription></CardHeader><CardContent className="text-3xl font-semibold">{feedbackItems.length}</CardContent></Card>
       </section>
 
-      <Card className="border-l-4 border-l-emerald-500">
+      <Card className="">
         <CardHeader>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <CardTitle>Live backend handoff path</CardTitle>
+              <CardTitle>Pad voor live overdrachten uit de backend</CardTitle>
               <CardDescription>
-                Real-mode bridge for release proof: create persisted backend handoff bundles and Codex tasks from accepted truth, project updates and operating log.
+                Echte modus voor releasebewijs: maak opgeslagen overdrachtspakketten en Codex-taken in de backend vanuit vastgestelde projectkennis, projectupdates en het Logboek.
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live data" : "Local planning"}</Badge>
-              {isRealMode ? <Button size="sm" variant="outline" onClick={() => liveBundles.reload()}>Reload live bundles</Button> : null}
-              {isRealMode ? <Button size="sm" onClick={createLiveBackendHandoff}>Create live handoff</Button> : null}
+              <Badge variant={isRealMode ? "default" : "outline"}>{isRealMode ? "Live gegevens" : "Lokale planning"}</Badge>
+              {isRealMode ? <Button size="sm" variant="outline" onClick={() => liveBundles.reload()}>Live pakketten opnieuw laden</Button> : null}
+              {isRealMode ? <Button size="sm" onClick={createLiveBackendHandoff}>Live overdracht maken</Button> : null}
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {!isRealMode ? (
             <div className="rounded-lg border border-dashed bg-muted/20 p-4 text-muted-foreground">
-              Local planning mode keeps rich repo-builder handoffs in browser/project state. Switch `VITE_PROJECTBRAIN_CLIENT_MODE=real` to use persisted backend handoff bundles.
+              De lokale planningsmodus houdt uitgebreide overdrachten van de Repositorybouwer in de browser en projecttoestand. Schakel over naar VITE_PROJECTBRAIN_CLIENT_MODE=real om opgeslagen overdrachtspakketten uit de backend te gebruiken.
             </div>
           ) : liveBundles.isLoading ? (
-            <div className="rounded-lg border bg-muted/20 p-4 text-muted-foreground">Loading live backend handoffs...</div>
+            <div className="pb-tile p-4 text-muted-foreground">Live overdrachten uit de backend laden...</div>
           ) : liveBundles.error ? (
             <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-destructive">{liveBundles.error.message}</div>
           ) : (liveBundles.data ?? []).length ? (
             <div className="grid gap-3 lg:grid-cols-2">
               {(liveBundles.data ?? []).slice(0, 6).map((bundle) => (
-                <div key={bundle.id} className="rounded-lg border bg-background p-3">
+                <div key={bundle.id} className="pb-tile p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold">{bundle.title}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{liveBundleTargetLabel[bundle.target]} | {bundle.status} | {bundle.approvalState}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{liveBundleTargetLabel[bundle.target]} | {valueLabel(bundle.status)} | {valueLabel(bundle.approvalState)}</p>
                     </div>
                     <Badge>{bundle.qualityScore}%</Badge>
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                    <span>{bundle.sourceTruthItemIds.length} truth</span>
+                    <span>{bundle.sourceTruthItemIds.length} vastgestelde kennis</span>
                     <span>{bundle.sourceProjectUpdateIds.length} updates</span>
-                    <span>{bundle.sourceOperatingLogEntryIds.length} logs</span>
+                    <span>{bundle.sourceOperatingLogEntryIds.length} logboekitems</span>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => copyLiveHandoff(bundle)}><ClipboardCopy size={14} className="mr-2" />Copy</Button>
-                    <Button size="sm" variant="outline" onClick={() => downloadLiveHandoff(bundle)}><Download size={14} className="mr-2" />Download</Button>
-                    <Button size="sm" variant="outline" onClick={() => createLiveCodexTask(bundle)}><TerminalSquare size={14} className="mr-2" />Create Codex task</Button>
+                    <Button size="sm" variant="outline" onClick={() => copyLiveHandoff(bundle)}><ClipboardCopy size={14} className="mr-2" />Kopiëren</Button>
+                    <Button size="sm" variant="outline" onClick={() => downloadLiveHandoff(bundle)}><Download size={14} className="mr-2" />Downloaden</Button>
+                    <Button size="sm" variant="outline" onClick={() => createLiveCodexTask(bundle)}><TerminalSquare size={14} className="mr-2" />Codex-taak maken</Button>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
             <div className="rounded-lg border border-dashed p-4 text-muted-foreground">
-              No live backend handoff bundles yet. Create one after accepting review items or after generating project updates.
+              Nog geen live overdrachtspakketten in de backend. Maak er een nadat je beoordelingsitems hebt geaccepteerd of projectupdates hebt gemaakt.
             </div>
           )}
           {isRealMode ? (
             <div className="flex flex-wrap gap-2">
-              <Badge variant="outline">{liveBundles.data?.length ?? 0} live bundle(s)</Badge>
-              <Badge variant="outline">{liveCodexTasks.data?.length ?? 0} live Codex task(s)</Badge>
+              <Badge variant="outline">{liveBundles.data?.length ?? 0} live pakket(ten)</Badge>
+              <Badge variant="outline">{liveCodexTasks.data?.length ?? 0} live Codex-taken</Badge>
             </div>
           ) : null}
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-violet-500 bg-violet-50/40">
+      <Card className="">
         <CardHeader>
           <CardTitle>{moduleExplanation.title}</CardTitle>
           <CardDescription>
-            Use this when: {moduleExplanation.useWhen} Outputs: {moduleExplanation.outputs} Next step: {moduleExplanation.nextStep}
+            Gebruik dit wanneer {moduleExplanation.useWhen} Resultaat: {moduleExplanation.outputs} Volgende stap: {moduleExplanation.nextStep}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 md:grid-cols-4">
           {[
-            ["Create handoff", handoffs.length ? "ready" : "next"],
-            ["Review impact", (project.handoffReviews ?? []).some((review) => !review.archived) ? "ready" : "next"],
-            [sessionPacks.length ? "Session pack ready" : "Prepare session pack", sessionPacks.length ? "ready" : "next"],
-            ["Run in Codex", (project.handoffReviews ?? []).some((review) => !review.archived && review.decision === "approved") && sessionPacks.length ? "ready" : "blocked"],
-            ["Add feedback", feedbackItems.length ? "ready" : "next"],
+            ["Overdracht maken", handoffs.length ? "ready" : "next"],
+            ["Impact beoordelen", (project.handoffReviews ?? []).some((review) => !review.archived) ? "ready" : "next"],
+            [sessionPacks.length ? "Sessiepakket klaar" : "Sessiepakket voorbereiden", sessionPacks.length ? "ready" : "next"],
+            ["In Codex uitvoeren", (project.handoffReviews ?? []).some((review) => !review.archived && review.decision === "approved") && sessionPacks.length ? "ready" : "blocked"],
+            ["Feedback toevoegen", feedbackItems.length ? "ready" : "next"],
           ].map(([label, state]) => (
-            <div key={label} className="rounded-lg border bg-background p-3 text-sm">
+            <div key={label} className="pb-tile p-3 text-sm">
               <Badge variant={state === "ready" ? "secondary" : state === "blocked" ? "outline" : "default"}>{state}</Badge>
               <p className="mt-2 font-semibold">{label}</p>
             </div>
@@ -400,22 +402,22 @@ const CodexHandoffs = () => {
         </CardContent>
       </Card>
 
-      <Card className="border-dashed bg-muted/20">
+      <Card className="border-dashed bg-transparent shadow-none">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Handoff quality gate</CardTitle>
+          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Kwaliteitspoort van de overdracht</CardTitle>
           <CardDescription>
-            A handoff is ready for Codex only after source scope, impact review, validation commands, rollback and feedback capture are visible.
+            Een overdracht is pas klaar voor Codex wanneer bronbereik, impactbeoordeling, controlecommando's, rollback en feedbackopvang zichtbaar zijn.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 md:grid-cols-5">
           {[
-            ["1. Source", deliveryPackages.length || repoGaps.length || workPlans.length || snapshots.length ? "ready" : "needed"],
+            ["1. Bron", deliveryPackages.length || repoGaps.length || workPlans.length || snapshots.length ? "ready" : "needed"],
             ["2. Prompt", selected ? "ready" : "needed"],
-            ["3. Impact review", selectedReview ? selectedReview.decision : "next"],
-            ["4. Session pack", selectedSessionPack ? "ready" : "next"],
-            ["5. Feedback", selectedFeedback ? "captured" : "after run"],
+            ["3. Impactbeoordeling", selectedReview ? selectedReview.decision : "next"],
+            ["4. Sessiepakket", selectedSessionPack ? "ready" : "next"],
+            ["5. Feedback", selectedFeedback ? "captured" : "na de uitvoering"],
           ].map(([label, state]) => (
-            <div key={label} className="rounded-lg border bg-background p-3 text-sm">
+            <div key={label} className="pb-tile p-3 text-sm">
               <Badge variant={state === "ready" || state === "captured" || state === "approved" ? "secondary" : "outline"}>{state}</Badge>
               <p className="mt-2 font-semibold">{label}</p>
             </div>
@@ -423,23 +425,23 @@ const CodexHandoffs = () => {
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-emerald-500">
+      <Card className="">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Production handoff preflight</CardTitle>
+          <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Preflight van productieoverdracht</CardTitle>
           <CardDescription>
-            Before running Codex, confirm the selected handoff has a bounded task, approved or consciously-reviewed impact, runnable validation, rollback notes, a session pack and a feedback route.
+            Bevestig voordat je Codex uitvoert dat de gekozen overdracht een afgebakende taak heeft, een goedgekeurde of bewust beoordeelde impact, uitvoerbare controle, rollbacknotities, een sessiepakket en een feedbackroute.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 md:grid-cols-3 xl:grid-cols-6">
           {[
-            ["Prompt", selected ? "ready" : "missing", selected?.title ?? "Select or generate a handoff."],
-            ["Allowed files", selected?.allowedFiles.length ? "bounded" : "missing", selected ? `${selected.allowedFiles.length} file(s)` : "No selected handoff."],
-            ["Impact review", selectedReviewApproved ? "approved" : selectedReview ? "reviewed" : "missing", selectedReview ? selectedReview.decision : "Generate review before execution."],
-            ["Validation", selected?.validationMatrix.length ? "ready" : "missing", selected ? `${selected.validationMatrix.length} command(s)` : "No selected handoff."],
-            ["Session pack", selectedSessionPack ? "ready" : "needed", selectedSessionPack ? selectedSessionPack.title : "Create pack before running."],
-            ["Feedback route", selectedFeedback ? "captured" : "ready", selectedFeedback ? selectedFeedback.evidenceStatus : "Use Execution Feedback after the run."],
+            ["Prompt", selected ? "ready" : "missing", selected?.title ?? "Kies of genereer een overdracht."],
+            ["Toegestane bestanden", selected?.allowedFiles.length ? "bounded" : "missing", selected ? `${selected.allowedFiles.length} ${selected.allowedFiles.length === 1 ? "file" : "files"}` : "Geen overdracht gekozen."],
+            ["Impactbeoordeling", selectedReviewApproved ? "approved" : selectedReview ? "reviewed" : "missing", selectedReview ? selectedReview.decision : "Maak een beoordeling vóór de uitvoering."],
+            ["Validation", selected?.validationMatrix.length ? "ready" : "missing", selected ? `${selected.validationMatrix.length} ${selected.validationMatrix.length === 1 ? "commando" : "commando's"}` : "Geen overdracht gekozen."],
+            ["Session pack", selectedSessionPack ? "ready" : "needed", selectedSessionPack ? selectedSessionPack.title : "Maak een pakket vóór het uitvoeren."],
+            ["Feedbackroute", selectedFeedback ? "captured" : "ready", selectedFeedback ? selectedFeedback.evidenceStatus : "Gebruik Uitvoeringsresultaat na de uitvoering."],
           ].map(([label, state, detail]) => (
-            <div key={label} className="rounded-lg border bg-background p-3 text-sm">
+            <div key={label} className="pb-tile p-3 text-sm">
               <Badge variant={state === "ready" || state === "bounded" || state === "approved" || state === "captured" ? "secondary" : "outline"}>{state}</Badge>
               <p className="mt-2 font-semibold">{label}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
@@ -448,20 +450,20 @@ const CodexHandoffs = () => {
         </CardContent>
       </Card>
 
-      <Card className="border-l-4 border-l-amber-500">
+      <Card className="bg-warning/10">
         <CardHeader>
-          <CardTitle>Handoff trust checklist</CardTitle>
+          <CardTitle>Betrouwbaarheidschecklist voor overdracht</CardTitle>
           <CardDescription>
-            Quality score factors are source scope, allowed files, validation matrix, rollback plan, approved impact review and feedback path. The Handoff impact review is a simulated impact table - not a live git diff. Primary path: copy prompt, review impact, create the pack, then capture feedback. Download instructions/scripts ZIP and other exports stay secondary; Risk actions stay separated.
+            Factoren voor de kwaliteitsscore zijn bronbereik, toegestane bestanden, controlematrix, rollbackplan, goedgekeurde impactbeoordeling en feedbackpad. De impactbeoordeling van de overdracht is een gesimuleerde impacttabel en geen echte git-diff. Hoofdpad: prompt kopiëren, impact beoordelen, het pakket maken en daarna feedback vastleggen. Het downloaden van de zip met instructies en scripts en andere exports blijft secundair; risicovolle acties blijven gescheiden.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 md:grid-cols-3">
           {[
-            ["Scope first", "Choose a delivery package, work plan, repo snapshot or repository gap before generating the prompt."],
-            ["Review before running", "Generate and approve impact review before using the prompt in Codex."],
-            ["Draft session pack warning", "Early packs can expose safeguards, but do not run Codex from an unapproved pack."],
+            ["Eerst het bereik", "Kies een leveringspakket, werkplan, repositorymomentopname of repositoryhiaat voordat je de prompt maakt."],
+            ["Beoordelen vóór het uitvoeren", "Maak een impactbeoordeling en keur die goed voordat je de prompt in Codex gebruikt."],
+            ["Waarschuwing voor concept-sessiepakket", "Vroege pakketten kunnen waarborgen laten zien, maar voer Codex niet uit vanuit een niet-goedgekeurd pakket."],
           ].map(([label, detail]) => (
-            <div key={label} className="rounded-md border bg-background p-3 text-sm">
+            <div key={label} className="pb-tile p-3 text-sm">
               <p className="font-semibold">{label}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
             </div>
@@ -471,32 +473,32 @@ const CodexHandoffs = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Sparkles size={18} /> Generate handoff</CardTitle>
-          <CardDescription>Create a controlled Codex build instruction from a delivery package, work plan, repo state snapshot or repository gap.</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Sparkles size={18} /> Overdracht genereren</CardTitle>
+          <CardDescription>Maak een gecontroleerde Codex-buildinstructie vanuit een leveringspakket, werkplan, momentopname van de repositorytoestand of repositoryhiaat.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 lg:grid-cols-2">
           {deliveryPackages.slice(0, 4).map((item) => (
             <button key={item.id} type="button" onClick={() => createHandoff("delivery-package", item.id)} className="rounded-lg border bg-background p-3 text-left transition hover:border-primary/50">
-              <div className="flex items-start justify-between gap-2"><p className="font-semibold">{item.title}</p><Badge>delivery</Badge></div>
-              <p className="mt-1 text-xs text-muted-foreground">{item.fileManifest.length} files - {item.validationCommands.length} validation commands</p>
+              <div className="flex items-start justify-between gap-2"><p className="font-semibold">{item.title}</p><Badge>levering</Badge></div>
+              <p className="mt-1 text-xs text-muted-foreground">{item.fileManifest.length} bestanden - {item.validationCommands.length} controlecommando's</p>
             </button>
           ))}
           {workPlans.slice(0, 3).map((item) => (
             <button key={item.id} type="button" onClick={() => createHandoff("work-plan", item.id)} className="rounded-lg border bg-background p-3 text-left transition hover:border-primary/50">
-              <div className="flex items-start justify-between gap-2"><p className="font-semibold">{item.title}</p><Badge variant="secondary">work plan</Badge></div>
-              <p className="mt-1 text-xs text-muted-foreground">{item.roadmapItems.length} roadmap items - next {item.recommendedNextPackageId ?? "not set"}</p>
+              <div className="flex items-start justify-between gap-2"><p className="font-semibold">{item.title}</p><Badge variant="secondary">werkplan</Badge></div>
+              <p className="mt-1 text-xs text-muted-foreground">{item.roadmapItems.length} roadmapitems - volgende {item.recommendedNextPackageId ?? "niet ingesteld"}</p>
             </button>
           ))}
           {snapshots.slice(0, 2).map((item) => (
             <button key={item.id} type="button" onClick={() => createHandoff("repo-state-snapshot", item.id)} className="rounded-lg border bg-background p-3 text-left transition hover:border-primary/50">
-              <div className="flex items-start justify-between gap-2"><p className="font-semibold">{item.title}</p><Badge variant="outline">repo state</Badge></div>
-              <p className="mt-1 text-xs text-muted-foreground">{item.plannedFiles.length} files - {item.gaps.length} gaps</p>
+              <div className="flex items-start justify-between gap-2"><p className="font-semibold">{item.title}</p><Badge variant="outline">repositorytoestand</Badge></div>
+              <p className="mt-1 text-xs text-muted-foreground">{item.plannedFiles.length} bestanden - {item.gaps.length} hiaten</p>
             </button>
           ))}
           {repoGaps.slice(0, 6).map((gap) => (
             <button key={gap.id} type="button" onClick={() => createHandoff("repo-gap", gap.id)} className="rounded-lg border bg-background p-3 text-left transition hover:border-primary/50">
               <div className="flex items-start justify-between gap-2"><p className="font-semibold">{gap.title}</p><Badge variant={gap.severity === "blocking" ? "destructive" : "outline"}>{gap.severity}</Badge></div>
-              <p className="mt-1 text-xs text-muted-foreground">{gap.intakeTitle} - imported evidence boundary</p>
+              <p className="mt-1 text-xs text-muted-foreground">{gap.intakeTitle} - grens van geïmporteerd bewijs</p>
             </button>
           ))}
         </CardContent>
@@ -505,8 +507,8 @@ const CodexHandoffs = () => {
       <div className="grid gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><TerminalSquare size={18} /> Existing handoffs</CardTitle>
-            <CardDescription>Select the safest next Codex prompt.</CardDescription>
+            <CardTitle className="flex items-center gap-2"><TerminalSquare size={18} /> Bestaande overdrachten</CardTitle>
+            <CardDescription>Kies de veiligste volgende Codex-prompt.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {handoffs.length ? handoffs.map((handoff) => (
@@ -515,18 +517,18 @@ const CodexHandoffs = () => {
                   <p className="font-semibold">{handoff.title}</p>
                   <Badge>{handoff.qualityScore.score}%</Badge>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">{handoff.sourceType} - {handoff.allowedFiles.length} files - {handoff.warnings.length} warnings</p>
+                <p className="mt-1 text-xs text-muted-foreground">{valueLabel(handoff.sourceType)} - {handoff.allowedFiles.length} bestanden - {handoff.warnings.length} {handoff.warnings.length === 1 ? "waarschuwing" : "waarschuwingen"}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {(project.handoffReviews ?? []).some((review) => review.handoffId === handoff.id && !review.archived) ? "impact review ready" : "no impact review"}
+                  {(project.handoffReviews ?? []).some((review) => review.handoffId === handoff.id && !review.archived) ? "impactbeoordeling klaar" : "geen impactbeoordeling"}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {feedbackItems.find((feedback) => feedback.linkedHandoffId === handoff.id)?.evidenceStatus ?? "no feedback"}
+                  {feedbackItems.find((feedback) => feedback.linkedHandoffId === handoff.id)?.evidenceStatus ?? "geen feedback"}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {sessionPacks.find((pack) => pack.linkedHandoffId === handoff.id) ? "session pack ready" : "no session pack"}
+                  {sessionPacks.find((pack) => pack.linkedHandoffId === handoff.id) ? "sessiepakket klaar" : "geen sessiepakket"}
                 </p>
                 <p className="mt-1 text-xs font-medium text-primary">
-                  Stage: {handoffStage(
+                  Fase: {handoffStage(
                     handoff,
                     (project.handoffReviews ?? []).some((review) => review.handoffId === handoff.id && !review.archived),
                     feedbackItems.some((feedback) => feedback.linkedHandoffId === handoff.id),
@@ -535,13 +537,13 @@ const CodexHandoffs = () => {
               </button>
             )) : (
               <div className="space-y-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                <p>No handoff yet. Create a delivery package in Repo Builder, then create a Codex handoff, review impact, run it in Codex, and add execution feedback.</p>
+                <p>Nog geen overdracht. Maak een leveringspakket in de Repositorybouwer, maak daarna een Codex-overdracht, beoordeel de impact, voer die uit in Codex en voeg uitvoeringsresultaat toe.</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/repo-builder`)}>
-                    Open Repo Builder
+                    Repositorybouwer openen
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/build-loop`)}>
-                    View build-loop step
+                    Stap van de uitvoeringscyclus bekijken
                   </Button>
                 </div>
               </div>
@@ -567,21 +569,21 @@ const CodexHandoffs = () => {
                   {getSkillNames(selected.linkedSkillIds).slice(0, 8).map((name) => <Badge key={name} variant="secondary">{name}</Badge>)}
                 </div>
                 {selected.warnings.length ? (
-                  <div className="rounded-lg border border-amber-300 bg-background p-3 text-amber-800">
-                    <p className="font-semibold">Warnings</p>
+                  <div className="rounded-lg border border-warning/30 bg-background p-3 text-warning">
+                    <p className="font-semibold">Waarschuwingen</p>
                     <ul className="mt-2 list-disc space-y-1 pl-5">{selected.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
                   </div>
                 ) : null}
                 <Card className="bg-background/80">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-base">Quality score factors</CardTitle>
+                    <CardTitle className="text-base">Factoren van de kwaliteitsscore</CardTitle>
                     <CardDescription>
-                      This explains why the handoff scores {selected.qualityScore.score}% and what to fix before using it as Codex input.
+                      Dit legt uit waarom de overdracht scoort {selected.qualityScore.score}% en wat je moet herstellen voordat je de overdracht als Codex-invoer gebruikt.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                     {selectedQualityFactors.map((factor) => (
-                      <div key={factor.label} className="rounded-md border bg-background p-3">
+                      <div key={factor.label} className="pb-tile p-3">
                         <Badge variant={factor.state === "ready" ? "secondary" : factor.state === "missing" ? "destructive" : "outline"}>{factor.state}</Badge>
                         <p className="mt-2 text-sm font-semibold">{factor.label}</p>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">{factor.detail}</p>
@@ -590,52 +592,52 @@ const CodexHandoffs = () => {
                   </CardContent>
                 </Card>
                 {!selectedReviewApproved ? (
-                  <div className="rounded-lg border border-amber-300 bg-amber-50/80 p-3 text-sm text-amber-900">
-                    <p className="font-semibold">Draft session pack warning</p>
+                  <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+                    <p className="font-semibold">Waarschuwing voor concept-sessiepakket</p>
                     <p className="mt-1">
-                      You can create a session pack early to inspect safeguards, but treat it as draft until the impact review is approved. Do not run Codex from an unapproved pack.
+                      Je kunt vroeg een sessiepakket maken om waarborgen te bekijken, maar beschouw het als concept totdat de impactbeoordeling is goedgekeurd. Voer Codex niet uit vanuit een niet-goedgekeurd pakket.
                     </p>
                   </div>
                 ) : null}
                 <ActionGroup
                   primary={
                     <>
-                      <Button size="sm" onClick={() => copyHandoff(selected)} aria-label={`Copy Codex prompt for ${selected.title}`}>
-                        <ClipboardCopy size={14} className="mr-2" />Copy prompt
+                      <Button size="sm" onClick={() => copyHandoff(selected)} aria-label={`Codex-prompt kopiëren voor ${selected.title}`}>
+                        <ClipboardCopy size={14} className="mr-2" />Prompt kopiëren
                       </Button>
-                      <Button size="sm" variant="outline" onClick={refreshImpactReview} aria-label={`${selectedReview ? "Refresh" : "Generate"} impact review for ${selected.title}`}>
-                        <Table2 size={14} className="mr-2" />{selectedReview ? "Refresh impact review" : "Generate impact review"}
+                      <Button size="sm" variant="outline" onClick={refreshImpactReview} aria-label={`${selectedReview ? "Refresh" : "Generate"} impactbeoordeling voor ${selected.title}`}>
+                        <Table2 size={14} className="mr-2" />{selectedReview ? "Impactbeoordeling vernieuwen" : "Impactbeoordeling maken"}
                       </Button>
-                      <Button size="sm" variant="outline" onClick={createSessionPack} aria-label={`${selectedSessionPack ? "Refresh" : "Create"} session pack for ${selected.title}`}>
-                        <PackageCheck size={14} className="mr-2" />{selectedSessionPack ? "Refresh session pack" : "Create session pack"}
+                      <Button size="sm" variant="outline" onClick={createSessionPack} aria-label={`${selectedSessionPack ? "Refresh" : "Create"} sessiepakket voor ${selected.title}`}>
+                        <PackageCheck size={14} className="mr-2" />{selectedSessionPack ? "Sessiepakket vernieuwen" : "Sessiepakket maken"}
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/execution-feedback`)} aria-label={`${selectedFeedback ? "Open" : "Add"} execution feedback for ${selected.title}`}>
-                        <MessageCircleWarning size={14} className="mr-2" />{selectedFeedback ? "Open feedback" : "Add execution feedback"}
+                      <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${project.id}/execution-feedback`)} aria-label={`${selectedFeedback ? "Open" : "Add"} uitvoeringsresultaat voor ${selected.title}`}>
+                        <MessageCircleWarning size={14} className="mr-2" />{selectedFeedback ? "Feedback openen" : "Uitvoeringsresultaat toevoegen"}
                       </Button>
-                      <Button size="sm" variant="outline" onClick={runViaBrowserBridge} aria-label={`Run ${selected.title} through browser bridge`}>
-                        <MessageSquareText size={14} className="mr-2" />Run via Browser Bridge
-                      </Button>
+                      {labRoutesAvailable ? <Button size="sm" variant="outline" onClick={runViaBrowserBridge} aria-label={`Voer ${selected.title} uit via de browserkoppeling`}>
+                        <MessageSquareText size={14} className="mr-2" />Uitvoeren via Browserkoppeling
+                      </Button> : null}
                     </>
                   }
                   secondary={
                     <>
                       <Button size="sm" variant="outline" onClick={() => downloadHandoff(selected)} aria-label={`Download ${selected.title} markdown`}>
-                        <Download size={14} className="mr-2" />Download markdown
+                        <Download size={14} className="mr-2" />Markdown downloaden
                       </Button>
-                      <Button size="sm" variant="outline" disabled={!selectedSessionPack} onClick={() => navigate(`/projects/${project.id}/session-packs`)} aria-label={`Open session pack for ${selected.title}`}>
-                        <PackageCheck size={14} className="mr-2" />Open session pack
+                      <Button size="sm" variant="outline" disabled={!selectedSessionPack} onClick={() => navigate(`/projects/${project.id}/session-packs`)} aria-label={`Sessiepakket openen voor ${selected.title}`}>
+                        <PackageCheck size={14} className="mr-2" />Sessiepakket openen
                       </Button>
-                      <Button size="sm" variant="outline" onClick={copySessionPack} aria-label={`Copy session pack for ${selected.title}`}>
-                        <ClipboardCopy size={14} className="mr-2" />Copy session pack
+                      <Button size="sm" variant="outline" onClick={copySessionPack} aria-label={`Sessiepakket kopiëren voor ${selected.title}`}>
+                        <ClipboardCopy size={14} className="mr-2" />Sessiepakket kopiëren
                       </Button>
-                      <Button size="sm" variant="outline" onClick={downloadSessionPack} aria-label={`Download session pack markdown for ${selected.title}`}>
-                        <Download size={14} className="mr-2" />Download session pack
+                      <Button size="sm" variant="outline" onClick={downloadSessionPack} aria-label={`Markdown van sessiepakket downloaden voor ${selected.title}`}>
+                        <Download size={14} className="mr-2" />Sessiepakket downloaden
                       </Button>
-                      <Button size="sm" variant="outline" onClick={downloadSessionZip} aria-label={`Download instructions and scripts ZIP for ${selected.title}`}>
-                        <FileArchive size={14} className="mr-2" />Download instructions/scripts ZIP
+                      <Button size="sm" variant="outline" onClick={downloadSessionZip} aria-label={`Zip met instructies en scripts downloaden voor ${selected.title}`}>
+                        <FileArchive size={14} className="mr-2" />Zip met instructies en scripts downloaden
                       </Button>
-                      <Button size="sm" variant="outline" onClick={downloadSessionBundle} aria-label={`Export session pack files for ${selected.title}`}>
-                        <FileArchive size={14} className="mr-2" />Export session pack files
+                      <Button size="sm" variant="outline" onClick={downloadSessionBundle} aria-label={`Bestanden van sessiepakket exporteren voor ${selected.title}`}>
+                        <FileArchive size={14} className="mr-2" />Bestanden van sessiepakket exporteren
                       </Button>
                     </>
                   }
@@ -643,89 +645,89 @@ const CodexHandoffs = () => {
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button size="sm" variant="outline" aria-label={`Archive ${selected.title}`}>
-                          <Archive size={14} className="mr-2" />Archive
+                          <Archive size={14} className="mr-2" />Archiveren
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Archive this Codex handoff?</AlertDialogTitle>
+                          <AlertDialogTitle>Deze Codex-overdracht archiveren?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            The handoff will leave the active handoff list. Linked session packs, feedback and history remain available where they already exist.
+                            De overdracht verdwijnt uit de actieve lijst. Gekoppelde sessiepakketten, feedback en geschiedenis blijven beschikbaar waar ze al bestaan.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>Keep handoff</AlertDialogCancel>
-                          <AlertDialogAction onClick={archiveSelected}>Archive handoff</AlertDialogAction>
+                          <AlertDialogCancel>Overdracht behouden</AlertDialogCancel>
+                          <AlertDialogAction onClick={archiveSelected}>Overdracht archiveren</AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
                   }
-                  note="Primary path: copy prompt, review impact, create the pack, then capture feedback. Exports are secondary proof and handoff artifacts."
+                  note="Hoofdpad: prompt kopiëren, impact beoordelen, het pakket maken en daarna feedback vastleggen. Exports zijn secundair bewijs en overdrachtsartefacten."
                 />
-                <div className="rounded-lg border bg-background/80 p-3 text-sm text-muted-foreground">
-                  A session pack is controlled input for a Codex build session, not a repository backup. Use Download ZIP for the controlled handoff package or Export session pack files to download the markdown handoff, JSON pack, manifests, validation plan, rollback plan, README and feedback template separately.
+                <div className="pb-tile p-3 text-sm text-muted-foreground">
+                  Een sessiepakket is gecontroleerde invoer voor een Codex-buildsessie, geen back-up van een repository. Gebruik Zip downloaden voor het gecontroleerde overdrachtspakket of Bestanden van sessiepakket exporteren om de markdown-overdracht, het JSON-pakket, de manifesten, het controleplan, het rollbackplan, de README en het feedbacksjabloon apart te downloaden.
                 </div>
                 {selectedFeedback ? (
-                  <div className="rounded-lg border bg-background p-3">
-                    <p className="font-semibold">Feedback status: {selectedFeedback.evidenceStatus}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{selectedFeedback.outcome} - {selectedFeedback.changedFiles.length} claimed changed files - {selectedFeedback.validationResults.length} validation result(s)</p>
-                    {selectedFeedback.warnings.length ? <p className="mt-2 text-xs text-amber-800">{selectedFeedback.warnings.slice(0, 2).join(" ")}</p> : null}
+                  <div className="pb-tile p-3">
+                    <p className="font-semibold">Feedbackstatus: {selectedFeedback.evidenceStatus}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{selectedFeedback.outcome} - {selectedFeedback.changedFiles.length} opgegeven gewijzigde bestanden - {selectedFeedback.validationResults.length} controleresultaat/-resultaten</p>
+                    {selectedFeedback.warnings.length ? <p className="mt-2 text-xs text-warning">{selectedFeedback.warnings.slice(0, 2).join(" ")}</p> : null}
                   </div>
                 ) : null}
               </CardContent>
             </Card>
 
-            <Card className="border-l-4 border-l-violet-500">
+            <Card className="">
               <CardHeader>
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                   <div>
-                    <CardTitle className="flex items-center gap-2"><Table2 size={18} /> Handoff impact review</CardTitle>
+                    <CardTitle className="flex items-center gap-2"><Table2 size={18} /> Impactbeoordeling van overdracht</CardTitle>
                     <CardDescription>
-                      This is a ProjectBrain-derived impact simulation, not a live git diff.
+                      Dit is een door ProjectBrain afgeleide impactsimulatie, geen echte git-diff.
                     </CardDescription>
                   </div>
-                  <Badge className="w-fit">{selectedReview ? selectedReview.decision : "review needed"}</Badge>
+                  <Badge className="w-fit">{selectedReview ? selectedReview.decision : "beoordeling nodig"}</Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4 text-sm">
                 {!selectedReview ? (
                   <div className="rounded-lg border border-dashed p-4 text-muted-foreground">
-                    Generate impact review before execution to inspect simulated files, risk, validation coverage and rollback coverage.
+                    Maak een impactbeoordeling vóór de uitvoering om gesimuleerde bestanden, risico, controledekking en rollbackdekking te bekijken.
                   </div>
                 ) : (
                   <>
                     <div className="grid gap-3 md:grid-cols-4">
-                      <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Highest risk</p><p className="text-xl font-semibold">{selectedReview.riskSummary.highestRisk}</p></div>
-                      <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Validation</p><p className="text-xl font-semibold">{selectedReview.validationCoverage.coverageScore}%</p></div>
-                      <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Rollback</p><p className="text-xl font-semibold">{selectedReview.rollbackCoverage.coverageScore}%</p></div>
-                      <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Recommended</p><p className="text-xl font-semibold">{selectedReview.recommendedReviewDecision}</p></div>
+                      <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Hoogste risico</p><p className="text-xl font-semibold">{selectedReview.riskSummary.highestRisk}</p></div>
+                      <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Controle</p><p className="text-xl font-semibold">{selectedReview.validationCoverage.coverageScore}%</p></div>
+                      <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Rollback</p><p className="text-xl font-semibold">{selectedReview.rollbackCoverage.coverageScore}%</p></div>
+                      <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Aanbevolen</p><p className="text-xl font-semibold">{selectedReview.recommendedReviewDecision}</p></div>
                     </div>
                     {selectedReview.missingSafeguards.length ? (
-                      <div className="rounded-lg border border-amber-300 bg-amber-50/70 p-3 text-amber-900">
-                        <p className="font-semibold">Missing safeguards</p>
+                      <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-warning">
+                        <p className="font-semibold">Ontbrekende waarborgen</p>
                         <ul className="mt-2 list-disc space-y-1 pl-5">{selectedReview.missingSafeguards.map((item) => <li key={item}>{item}</li>)}</ul>
                       </div>
                     ) : null}
-                    <div className="rounded-lg border border-violet-300 bg-violet-50/70 p-3 text-violet-900">
-                      <p className="font-semibold">Simulated impact table - not a live git diff</p>
+                    <div className="pb-tile p-3 text-foreground">
+                      <p className="font-semibold">Gesimuleerde impacttabel, geen echte git-diff</p>
                       <p className="mt-1">
-                        These file impacts are derived from the handoff source and ProjectBrain state. Verify them against actual Codex output before accepting execution evidence.
+                        Deze bestandsimpact is afgeleid van de overdrachtsbron en de toestand van ProjectBrain. Controleer ze tegen de echte Codex-uitvoer voordat je uitvoeringsbewijs accepteert.
                       </p>
                     </div>
-                    <div className="grid gap-3 md:hidden" aria-label="Mobile impact review cards">
+                    <div className="grid gap-3 md:hidden" aria-label="Kaarten voor impactbeoordeling op mobiel">
                       {selectedReview.simulatedFileImpacts.map((impact) => (
-                        <div key={impact.path} className="rounded-lg border bg-background p-3 text-xs">
+                        <div key={impact.path} className="pb-tile p-3 text-xs">
                           <div className="flex items-start justify-between gap-3">
                             <p className="min-w-0 break-all font-mono font-semibold text-foreground">{impact.path}</p>
                             <Badge variant={impact.riskLevel === "high" ? "destructive" : impact.riskLevel === "medium" ? "default" : "secondary"}>{impact.riskLevel}</Badge>
                           </div>
                           <div className="mt-3 grid grid-cols-2 gap-2 text-muted-foreground">
                             <div>
-                              <p className="text-[11px] uppercase tracking-wide">Action</p>
+                              <p className="text-[11px]">Actie</p>
                               <p className="text-foreground">{impact.action}</p>
                             </div>
                             <div>
-                              <p className="text-[11px] uppercase tracking-wide">Confidence</p>
+                              <p className="text-[11px]">Zekerheid</p>
                               <p className="text-foreground">{impact.confidence}%</p>
                             </div>
                           </div>
@@ -733,15 +735,15 @@ const CodexHandoffs = () => {
                         </div>
                       ))}
                     </div>
-                    <div className="hidden overflow-auto rounded-lg border md:block" aria-label="Desktop impact review table">
+                    <div className="hidden overflow-auto rounded-lg border md:block" aria-label="Tabel voor impactbeoordeling op desktop">
                       <table className="w-full min-w-[720px] text-left text-xs">
                         <thead className="bg-muted/60">
                           <tr>
-                            <th className="p-2">File</th>
-                            <th className="p-2">Action</th>
-                            <th className="p-2">Risk</th>
-                            <th className="p-2">Confidence</th>
-                            <th className="p-2">Expected change</th>
+                            <th className="p-2">Bestand</th>
+                            <th className="p-2">Actie</th>
+                            <th className="p-2">Risico</th>
+                            <th className="p-2">Zekerheid</th>
+                            <th className="p-2">Verwachte wijziging</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -757,30 +759,30 @@ const CodexHandoffs = () => {
                         </tbody>
                       </table>
                     </div>
-                    <Textarea value={reviewerNotes || selectedReview.reviewerNotes} onChange={(event) => setReviewerNotes(event.target.value)} placeholder="Reviewer notes before execution..." className="min-h-24" />
+                    <Textarea value={reviewerNotes || selectedReview.reviewerNotes} onChange={(event) => setReviewerNotes(event.target.value)} placeholder="Notities van de beoordelaar vóór de uitvoering..." className="min-h-24" />
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={copyImpactReview}><ClipboardCopy size={14} className="mr-2" />Copy review</Button>
-                      <Button size="sm" variant="outline" onClick={downloadImpactReview}><Download size={14} className="mr-2" />Download review</Button>
-                      <Button size="sm" variant="outline" onClick={() => decideReview("approved")}>Approve</Button>
-                      <Button size="sm" variant="outline" onClick={() => decideReview("needs-changes")}>Needs changes</Button>
-                      <Button size="sm" variant="outline" onClick={() => decideReview("rejected")}>Reject</Button>
+                      <Button size="sm" variant="outline" onClick={copyImpactReview}><ClipboardCopy size={14} className="mr-2" />Beoordeling kopiëren</Button>
+                      <Button size="sm" variant="outline" onClick={downloadImpactReview}><Download size={14} className="mr-2" />Beoordeling downloaden</Button>
+                      <Button size="sm" variant="outline" onClick={() => decideReview("approved")}>Goedkeuren</Button>
+                      <Button size="sm" variant="outline" onClick={() => decideReview("needs-changes")}>Wijzigingen nodig</Button>
+                      <Button size="sm" variant="outline" onClick={() => decideReview("rejected")}>Afwijzen</Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button size="sm" variant="outline">
-                            <Archive size={14} className="mr-2" />Archive review
+                            <Archive size={14} className="mr-2" />Beoordeling archiveren
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Archive this impact review?</AlertDialogTitle>
+                            <AlertDialogTitle>Deze impactbeoordeling archiveren?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              The impact review will leave the active review path for this handoff. Generate a new review if the handoff needs to be checked again.
+                              De impactbeoordeling verdwijnt uit het actieve beoordelingspad van deze overdracht. Maak een nieuwe beoordeling als de overdracht opnieuw moet worden gecontroleerd.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Keep review</AlertDialogCancel>
+                            <AlertDialogCancel>Beoordeling behouden</AlertDialogCancel>
                             <AlertDialogAction onClick={() => archiveHandoffReview(project.id, selectedReview.id)}>
-                              Archive review
+                              Beoordeling archiveren
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
@@ -792,16 +794,16 @@ const CodexHandoffs = () => {
             </Card>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <Card><CardHeader><CardTitle className="text-sm">Allowed files</CardTitle></CardHeader><CardContent className="space-y-1 text-xs">{selected.allowedFiles.slice(0, 18).map((file) => <p key={file} className="font-mono">{file}</p>)}</CardContent></Card>
-              <Card><CardHeader><CardTitle className="text-sm">Forbidden changes</CardTitle></CardHeader><CardContent className="space-y-1 text-xs">{selected.forbiddenFiles.slice(0, 10).map((file) => <p key={file}>{file}</p>)}</CardContent></Card>
-              <Card><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><ShieldCheck size={15} /> Validation matrix</CardTitle></CardHeader><CardContent className="space-y-1 text-xs">{selected.validationMatrix.map((item) => <p key={item.id}><code>{item.command}</code> - {item.source}</p>)}</CardContent></Card>
+              <Card><CardHeader><CardTitle className="text-sm">Toegestane bestanden</CardTitle></CardHeader><CardContent className="space-y-1 text-xs">{selected.allowedFiles.slice(0, 18).map((file) => <p key={file} className="font-mono">{file}</p>)}</CardContent></Card>
+              <Card><CardHeader><CardTitle className="text-sm">Verboden wijzigingen</CardTitle></CardHeader><CardContent className="space-y-1 text-xs">{selected.forbiddenFiles.slice(0, 10).map((file) => <p key={file}>{file}</p>)}</CardContent></Card>
+              <Card><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><ShieldCheck size={15} /> Controlematrix</CardTitle></CardHeader><CardContent className="space-y-1 text-xs">{selected.validationMatrix.map((item) => <p key={item.id}><code>{item.command}</code> - {item.source}</p>)}</CardContent></Card>
               <Card><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><GitBranch size={15} /> Rollback</CardTitle></CardHeader><CardContent className="space-y-1 text-xs">{selected.rollbackPlan.map((item) => <p key={item}>- {item}</p>)}</CardContent></Card>
             </div>
 
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><FileCode2 size={18} /> Generated prompt</CardTitle>
-                <CardDescription>The prompt is intentionally explicit: scope, safety, validation, rollback and report format are all included.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><FileCode2 size={18} /> Gegenereerde prompt</CardTitle>
+                <CardDescription>De prompt is bewust expliciet: bereik, veiligheid, controle, rollback en rapportformaat zijn allemaal opgenomen.</CardDescription>
               </CardHeader>
               <CardContent>
                 <Textarea readOnly value={selected.promptText} className="min-h-[520px] font-mono text-xs" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { valueLabel } from "@/shared/lib/valueLabels";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Archive, BookOpen, FileUp, GitBranch, Image, Link2, Library, Loader2, RefreshCw, Send, Sparkles } from "lucide-react";
@@ -62,14 +63,14 @@ const SourceLibrary = () => {
   const submit = () => {
     if (!projectId) return;
     if (isLiveMode) {
-      showError("Source Library writes are unavailable in live mode until a database-backed source endpoint is enabled.");
+      showError("Schrijven naar Bronnen is in livemodus niet beschikbaar zolang er geen databasegedragen bronendpoint is ingeschakeld.");
       return;
     }
     if (!hasRequiredInput) {
       showError(sourceInputHint);
       return;
     }
-    const fallbackTitle = title || files[0]?.name || url || "Untitled source";
+    const fallbackTitle = title || files[0]?.name || url || "Bron zonder titel";
     const inputMode = files.length ? "upload" : url ? "url" : text ? "paste" : "manual";
     const source = addProjectSource(projectId, {
       title: fallbackTitle,
@@ -86,7 +87,7 @@ const SourceLibrary = () => {
       setText("");
       setFiles([]);
       setFileInputKey((current) => current + 1);
-      showSuccess("Source saved to the project library");
+      showSuccess("Bron opgeslagen in de projectbibliotheek");
     }
   };
 
@@ -97,7 +98,7 @@ const SourceLibrary = () => {
       const result = (await realClient.projects.syncGitSources(projectId)).data;
       await reloadProjectData();
       showSuccess(`${result.created} nieuwe en ${result.updated} gewijzigde Git-bronnen gesynchroniseerd`);
-      if (result.errors.length) showError(`${result.errors.length} repository(s) konden niet volledig worden gelezen.`);
+      if (result.errors.length) showError(`${result.errors.length} ${result.errors.length === 1 ? "repository" : "repository's"} konden niet volledig worden gelezen.`);
     } catch (caught) { showError(caught instanceof Error ? caught.message : "Git-bronnen konden niet worden gesynchroniseerd."); }
     finally { setSyncing(false); }
   };
@@ -105,12 +106,12 @@ const SourceLibrary = () => {
   const promote = (sourceId: string) => {
     if (!projectId) return;
     if (isLiveMode) {
-      showError("Queueing Source Library items is unavailable in live mode.");
+      showError("Bronnen in de wachtrij zetten is in livemodus niet beschikbaar.");
       return;
     }
     const source = sources.find((item) => item.id === sourceId);
     if (!source || source.createdReviewItemId) {
-      showError("Deze bron staat al in review of is niet meer beschikbaar.");
+      showError("Deze bron staat al in beoordeling of is niet meer beschikbaar.");
       return;
     }
     try {
@@ -124,7 +125,7 @@ const SourceLibrary = () => {
   const archive = (sourceId: string) => {
     if (!projectId) return;
     if (isLiveMode) {
-      showError("Archiving Source Library items is unavailable in live mode.");
+      showError("Bronnen archiveren is in livemodus niet beschikbaar.");
       return;
     }
     const source = sources.find((item) => item.id === sourceId);
@@ -147,13 +148,13 @@ const SourceLibrary = () => {
         subtitle="Bewaar eerst de oorspronkelijke input. Pas na beoordeling kan informatie doorstromen naar documentatie, kennis of contextpakketten."
       />
 
-      {isLiveMode ? <Card className="border-primary/30 bg-primary/5"><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="flex items-center gap-2 font-medium"><GitBranch className="h-4 w-4" /> Git-bronnen {gitSources.length ? "zijn gekoppeld" : "nog synchroniseren"}</p><p className="mt-1 text-sm text-muted-foreground">{gitSources.length ? `${gitSources.length} veilige repositorybronnen beschikbaar${lastGitSync ? ` · bijgewerkt ${new Date(lastGitSync).toLocaleString("nl-BE")}` : ""}.` : "README, architectuur, ADR's en documentatie worden veilig uit de gekoppelde Git-repository opgehaald."}</p></div><Button onClick={() => void syncGit()} disabled={syncing}>{syncing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />} {gitSources.length ? "Git-bronnen bijwerken" : "Git-bronnen ophalen"}</Button></CardContent></Card> : null}
+      {isLiveMode ? <Card><CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="flex items-center gap-2 font-medium"><GitBranch className="h-4 w-4" /> Git-bronnen {gitSources.length ? "zijn gekoppeld" : "nog synchroniseren"}</p><p className="mt-1 text-sm text-muted-foreground">{gitSources.length ? `${gitSources.length} veilige repositorybronnen beschikbaar${lastGitSync ? ` · bijgewerkt ${new Date(lastGitSync).toLocaleString("nl-BE")}` : ""}.` : "README, architectuur, ADR's en documentatie worden veilig uit de gekoppelde Git-repository opgehaald."}</p></div><Button onClick={() => void syncGit()} disabled={syncing}>{syncing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />} {gitSources.length ? "Git-bronnen bijwerken" : "Git-bronnen ophalen"}</Button></CardContent></Card> : null}
 
-      {!isLiveMode ? <Card className="border-l-4 border-l-primary">
+      {!isLiveMode ? <Card className="">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2"><FileUp className="h-5 w-5" /> Extra bron toevoegen</CardTitle>
-            <Badge variant="outline">{activeSources.length} actief · {queuedSources} in review</Badge>
+            <Badge variant="outline">{activeSources.length} actief · {queuedSources} in beoordeling</Badge>
           </div>
           <CardDescription>{isLiveMode ? "Git-bronnen staan hierboven. Handmatige uploads volgen in een volgende duurzame opslagstap." : "Kies het soort bron; het formulier toont alleen de invoer die daarvoor nodig is."}</CardDescription>
         </CardHeader>
@@ -192,24 +193,24 @@ const SourceLibrary = () => {
             <Label htmlFor="source-text">{kind === "text" ? "Brontekst" : "Tekst of extractienotities"}</Label>
             <Textarea id="source-text" value={text} onChange={(event) => setText(event.target.value)} className="min-h-32" placeholder={kind === "text" ? "Plak hier de oorspronkelijke tekst…" : "Plak relevante tekst, afbeeldingsbeschrijvingen of extractienotities…"} aria-describedby="source-input-hint" />
           </label> : null}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/20 p-3 text-sm">
+          <div className="pb-tile flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
             <div>
               <p className="font-medium">Hierna</p>
               <p id="source-input-hint" className="text-muted-foreground">{hasRequiredInput ? "De bron wordt bewaard en kan daarna afzonderlijk naar review." : sourceInputHint}</p>
             </div>
-            <Button onClick={submit} disabled={isLiveMode || !hasRequiredInput} title={isLiveMode ? "Durable Source Library writes are not available in live mode" : undefined}><Sparkles className="mr-2 h-4 w-4" /> Bron bewaren</Button>
+            <Button onClick={submit} disabled={isLiveMode || !hasRequiredInput} title={isLiveMode ? "Duurzaam schrijven naar Bronnen is in livemodus niet beschikbaar" : undefined}><Sparkles className="mr-2 h-4 w-4" /> Bron bewaren</Button>
           </div>
         </CardContent>
       </Card> : null}
 
-      <details className="rounded-xl border bg-card" data-audit-marker="Use this when:">
+      <details className="rounded-xl border bg-card" data-audit-marker="Gebruik dit wanneer:">
         <summary className="cursor-pointer list-none rounded-xl p-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Hoe bronnen doorstromen naar projectgeheugen
           <span className="mt-1 block text-xs font-normal text-muted-foreground">Handleiding, module-uitvoer en volgende stap.</span>
         </summary>
         <div className="border-t p-4 text-sm leading-6 text-muted-foreground">
           <p className="font-medium text-foreground">{moduleExplanation.title}</p>
-          <p className="mt-1">Gebruik dit wanneer: {moduleExplanation.useWhen}</p>
+          <p className="mt-1">Gebruik dit wanneer {moduleExplanation.useWhen}</p>
           <p>Resultaat: {moduleExplanation.outputs}</p>
           <p>Daarna: {moduleExplanation.nextStep}</p>
         </div>
@@ -218,7 +219,7 @@ const SourceLibrary = () => {
       <section className="space-y-3" aria-labelledby="active-sources-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Projectgeheugen</p>
+            <p className="text-xs font-semibold text-muted-foreground">Projectgeheugen</p>
             <h2 id="active-sources-title" className="mt-1 flex items-center gap-2 text-lg font-semibold"><Library className="h-5 w-5 text-primary" /> Actieve bronnen</h2>
           </div>
           <Badge variant="secondary">{activeSources.length} zichtbaar</Badge>
@@ -230,7 +231,7 @@ const SourceLibrary = () => {
               <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{source.title}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{source.kind} · {new Date(source.createdAt).toLocaleDateString("nl-BE")} · {linkedAssets.length} assets</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{valueLabel(source.kind)} · {new Date(source.createdAt).toLocaleDateString("nl-BE")} · {linkedAssets.length} assets</span>
                 </span>
                 <span className="flex shrink-0 flex-wrap justify-end gap-2">
                   <Badge variant={statusVariant(source.status)}>{source.status}</Badge>
@@ -245,7 +246,7 @@ const SourceLibrary = () => {
                   {source.suggestedContextPackIds.map((packId) => <Badge key={packId} variant="outline">pakket: {packId}</Badge>)}
                 </div>
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                  <Button size="sm" onClick={() => promote(source.id)} disabled={isLiveMode || Boolean(source.createdReviewItemId)} title={isLiveMode ? "Niet beschikbaar zonder duurzame bronopslag" : undefined}><Send className="mr-2 h-4 w-4" /> {source.createdReviewItemId ? "In reviewwachtrij" : "Naar review"}</Button>
+                  <Button size="sm" onClick={() => promote(source.id)} disabled={isLiveMode || Boolean(source.createdReviewItemId)} title={isLiveMode ? "Niet beschikbaar zonder duurzame bronopslag" : undefined}><Send className="mr-2 h-4 w-4" /> {source.createdReviewItemId ? "In beoordeling" : "Naar review"}</Button>
                   <Button size="sm" variant="outline" asChild><Link to={`/projects/${projectId}/documentation`}>Documentatie</Link></Button>
                   <Button size="sm" variant="outline" asChild><Link to={`/projects/${projectId}/context-packs`}>Contextpakketten</Link></Button>
                   <ConfirmActionButton
@@ -275,13 +276,13 @@ const SourceLibrary = () => {
         <div className="grid gap-4 border-t p-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-3">
             {assets.length ? assets.map((asset) => (
-              <div key={asset.id} className="rounded-lg border bg-muted/20 p-3">
+              <div key={asset.id} className="pb-tile p-3">
                 <div className="flex items-start justify-between gap-3"><div><p className="font-medium">{asset.filename}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{asset.description}</p></div><Badge variant="outline">{asset.assetType}</Badge></div>
                 <p className="mt-2 text-xs text-muted-foreground">Bron: {asset.extractedFrom} · relevantie {asset.relevance}</p>
               </div>
             )) : <p className="text-sm text-muted-foreground">Nog geen afgeleide media. Selecteer bestanden of plak afbeeldingsverwijzingen in de brontekst.</p>}
           </div>
-          <div className="rounded-lg border bg-muted/20 p-4 text-sm">
+          <div className="pb-tile p-4 text-sm">
             <p className="font-semibold">Veilige doorstroom</p>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
               <li>Bewaar de oorspronkelijke bron.</li>
@@ -289,7 +290,7 @@ const SourceLibrary = () => {
               <li>Stuur de bron naar review.</li>
               <li>Gebruik alleen goedgekeurde informatie verder.</li>
             </ol>
-            <Button asChild variant="outline" className="mt-4 w-full"><Link to={`/projects/${projectId}/review-queue`}>Reviewwachtrij openen</Link></Button>
+            <Button asChild variant="outline" className="mt-4 w-full"><Link to={`/projects/${projectId}/review-queue`}>Beoordelingen openen</Link></Button>
           </div>
         </div>
       </details>

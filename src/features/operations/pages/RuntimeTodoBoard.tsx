@@ -49,13 +49,13 @@ const RuntimeTodoBoard = ({ projectId, compact = false }: RuntimeTodoBoardProps)
     if (item) {
       setTitle("");
       setDescription("");
-      showSuccess("Runtime todo added");
+      showSuccess("Todo toegevoegd");
     }
   };
 
   const createReviewTodos = () => {
     const created = runtime.createTodosFromPendingReviews();
-    showSuccess(created.length ? `${created.length} Review Queue todo(s) created` : "No new pending review todos to create");
+    showSuccess(created.length ? `${created.length} todo's uit Beoordelingen aangemaakt` : "Geen nieuwe openstaande beoordelingstodo's om aan te maken");
   };
 
   const copyMarkdown = async () => {
@@ -63,29 +63,29 @@ const RuntimeTodoBoard = ({ projectId, compact = false }: RuntimeTodoBoardProps)
     setMarkdownPreview(markdown);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Runtime todo markdown copied");
+      showSuccess("Todo-markdown gekopieerd");
     } catch {
-      showSuccess("Runtime todo markdown prepared; clipboard unavailable");
+      showSuccess("Todo-markdown voorbereid; klembord niet beschikbaar");
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-sky-500">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <ListTodo size={18} />
-              Runtime Todo Board
+              Todobord van het systeem
             </CardTitle>
             <CardDescription>
-              Check off concrete follow-up work from captures, review decisions, handoffs and runtime gates.
+              Vink concreet vervolgwerk af uit vastleggingen, beoordelingsbeslissingen, overdrachten en poorten.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             <Badge>{openTodos.length} open</Badge>
-            <Badge variant="outline">{doneTodos.length} done</Badge>
-            <Badge variant="secondary">{completion}% complete</Badge>
+            <Badge variant="outline">{doneTodos.length} klaar</Badge>
+            <Badge variant="secondary">{completion}% voltooid</Badge>
           </div>
         </div>
       </CardHeader>
@@ -100,11 +100,11 @@ const RuntimeTodoBoard = ({ projectId, compact = false }: RuntimeTodoBoardProps)
               ))}
               <Button size="sm" variant="outline" onClick={createReviewTodos}>
                 <RefreshCcw size={14} className="mr-2" />
-                Create todos from reviews
+                Todo's maken uit beoordelingen
               </Button>
               <Button size="sm" variant="outline" onClick={copyMarkdown}>
                 <ClipboardCopy size={14} className="mr-2" />
-                Export todo markdown
+                Todo-markdown exporteren
               </Button>
             </div>
 
@@ -117,20 +117,20 @@ const RuntimeTodoBoard = ({ projectId, compact = false }: RuntimeTodoBoardProps)
                       className="flex min-w-0 flex-1 items-start gap-2 text-left"
                       onClick={() => runtime.toggleTodo(todo.id)}
                     >
-                      {todo.status === "done" ? <CheckCircle2 size={17} className="mt-0.5 text-green-600" /> : <Circle size={17} className="mt-0.5 text-muted-foreground" />}
+                      {todo.status === "done" ? <CheckCircle2 size={17} className="mt-0.5 text-info" /> : <Circle size={17} className="mt-0.5 text-muted-foreground" />}
                       <span className="min-w-0">
                         <span className="block font-medium">{todo.title}</span>
                         <span className="mt-1 block text-xs text-muted-foreground">{todo.description}</span>
                       </span>
                     </button>
-                    <div className="flex flex-wrap justify-end gap-2">
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
                       <Badge variant={todo.priority === "critical" ? "destructive" : todo.priority === "important" ? "default" : "outline"}>{todo.priority}</Badge>
                       <Badge variant="secondary">{todo.source}</Badge>
                       <ConfirmActionButton
-                        title="Remove this runtime todo?"
-                        description="The todo will leave the local runtime todo board. Operating log entries, review items and history stay available."
-                        confirmLabel="Remove todo"
-                        cancelLabel="Keep todo"
+                        title="Deze todo verwijderen?"
+                        description="De todo verdwijnt van het lokale todobord. Logboekitems, beoordelingsitems en geschiedenis blijven beschikbaar."
+                        confirmLabel="Todo verwijderen"
+                        cancelLabel="Todo behouden"
                         onConfirm={() => runtime.removeTodo(todo.id)}
                         buttonProps={{ size: "icon", variant: "ghost", "aria-label": `Remove ${todo.title}` }}
                       >
@@ -141,31 +141,31 @@ const RuntimeTodoBoard = ({ projectId, compact = false }: RuntimeTodoBoardProps)
                 </div>
               )) : (
                 <div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                  No todos in this filter. Create one manually or convert pending Review Queue items into actionable todos.
+                  Geen todo's in dit filter. Maak er handmatig een of zet openstaande items uit Beoordelingen om in todo's.
                 </div>
               )}
             </div>
           </div>
 
           {!compact ? (
-            <div className="space-y-3 rounded-md border bg-muted/20 p-3">
+            <div className="pb-tile space-y-3 p-3">
               <div>
-                <p className="text-sm font-medium">Add manual todo</p>
-                <p className="text-xs text-muted-foreground">Use this for runtime follow-up that is not yet captured elsewhere.</p>
+                <p className="text-sm font-medium">Handmatige todo toevoegen</p>
+                <p className="text-xs text-muted-foreground">Gebruik dit voor vervolgwerk dat nog nergens anders is vastgelegd.</p>
               </div>
-              <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Todo title" />
-              <Textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Short description" rows={3} />
+              <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Titel van de todo" />
+              <Textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Korte beschrijving" rows={3} />
               <Button size="sm" onClick={addManualTodo} disabled={!title.trim()}>
                 <Plus size={14} className="mr-2" />
-                Add todo
+                Todo toevoegen
               </Button>
             </div>
           ) : null}
         </div>
 
         {markdownPreview ? (
-          <div className="rounded-md border bg-muted/20 p-3">
-            <p className="text-sm font-medium">Todo markdown preview</p>
+          <div className="pb-tile p-3">
+            <p className="text-sm font-medium">Voorbeeld van todo-markdown</p>
             <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-background p-3 text-xs">{markdownPreview}</pre>
           </div>
         ) : null}

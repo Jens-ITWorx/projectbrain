@@ -52,9 +52,9 @@ export const buildReleaseCenterImproveAction = (
     if (item) {
       return {
         id: `improve-${dimension.id}-${item.id}`,
-        title: replacement ? `Replace blocked proof: ${item.label}` : `Resolve release blocker: ${item.label}`,
+        title: replacement ? `Geblokkeerd bewijs vervangen: ${item.label}` : `Releaseblokkade oplossen: ${item.label}`,
         summary: item.summary,
-        impact: `Improves ${dimension.label} and unblocks the final RC decision path.`,
+        impact: `Verbetert ${dimension.label} en maakt het pad naar de definitieve RC-beslissing vrij.`,
         route: item.primaryRoute,
         ctaLabel: item.primaryActionLabel,
         secondaryRoute: item.secondaryRoute,
@@ -68,9 +68,9 @@ export const buildReleaseCenterImproveAction = (
   if (dimension.id === "proof-completeness" && capture) {
     return {
       id: `improve-${dimension.id}-${capture.id}`,
-      title: `Capture missing proof: ${capture.label}`,
+      title: `Ontbrekend bewijs vastleggen: ${capture.label}`,
       summary: capture.summary,
-      impact: `Adds verified release evidence and improves ${dimension.label}.`,
+      impact: `Voegt gecontroleerd releasebewijs toe en verbetert ${dimension.label}.`,
       route: capture.primaryRoute,
       ctaLabel: capture.primaryActionLabel,
       secondaryRoute: capture.secondaryRoute,
@@ -83,9 +83,9 @@ export const buildReleaseCenterImproveAction = (
   if (dimension.id === "review-coverage" && review) {
     return {
       id: `improve-${dimension.id}-${review.id}`,
-      title: `Review proof: ${review.label}`,
+      title: `Bewijs beoordelen: ${review.label}`,
       summary: review.summary,
-      impact: `Adds an accepted/flagged/superseded decision and improves ${dimension.label}.`,
+      impact: `Voegt een beslissing (goedgekeurd, gemarkeerd of vervangen) toe en verbetert ${dimension.label}.`,
       route: review.primaryRoute,
       ctaLabel: review.primaryActionLabel,
       secondaryRoute: review.secondaryRoute,
@@ -98,13 +98,13 @@ export const buildReleaseCenterImproveAction = (
   if (dimension.id === "archive-state") {
     return {
       id: "improve-archive-state",
-      title: "Save a release archive snapshot",
-      summary: "Preserve the current RC verdict, proof list, tag checklist and build metadata as a release archive.",
-      impact: `Completes ${dimension.label} and gives History a durable release record.`,
+      title: "Releasearchief opslaan",
+      summary: "Bewaar het huidige RC-oordeel, de bewijslijst, de tagchecklist en de buildmetadata als releasearchief.",
+      impact: `Voltooit ${dimension.label} en geeft Geschiedenis een duurzaam releaserecord.`,
       route: `/projects/${projectId}/release`,
-      ctaLabel: "Save archive snapshot",
+      ctaLabel: "Archiefmomentopname opslaan",
       secondaryRoute: `/projects/${projectId}/history?proofFilter=release-proof&releaseEvidenceScope=operator`,
-      secondaryLabel: "Inspect archive history",
+      secondaryLabel: "Archiefgeschiedenis bekijken",
       dimension,
     };
   }
@@ -112,13 +112,13 @@ export const buildReleaseCenterImproveAction = (
   if (dimension.id === "build-metadata") {
     return {
       id: "improve-build-metadata",
-      title: "Provide build metadata",
-      summary: "Set release tag, commit, branch, build time and source env values before the final deploy build.",
-      impact: `Improves ${dimension.label} so archives and release notes identify the exact build.`,
+      title: "Buildmetadata aanleveren",
+      summary: "Stel releasetag, commit, branch, buildtijd en bronomgevingswaarden in vóór de definitieve deploybuild.",
+      impact: `Verbetert ${dimension.label} zodat archieven en releasenotities de exacte build identificeren.`,
       route: `/projects/${projectId}/runtime`,
-      ctaLabel: "Open runtime readiness",
+      ctaLabel: "Gereedheid van het systeem openen",
       secondaryRoute: `/projects/${projectId}/history?proofFilter=release-proof`,
-      secondaryLabel: "Review release proof",
+      secondaryLabel: "Releasebewijs beoordelen",
       command: "VITE_PROJECTBRAIN_RELEASE_TAG=rc-x VITE_PROJECTBRAIN_COMMIT=$(git rev-parse --short HEAD) pnpm run build",
       dimension,
     };
@@ -131,7 +131,7 @@ export const buildReleaseCenterImproveAction = (
     id: `improve-${dimension.id}-${item.id}`,
     title: item.label,
     summary: item.summary,
-    impact: `Improves ${dimension.label}.`,
+    impact: `Verbetert ${dimension.label}.`,
     route: item.primaryRoute,
     ctaLabel: item.primaryActionLabel,
     secondaryRoute: item.secondaryRoute,

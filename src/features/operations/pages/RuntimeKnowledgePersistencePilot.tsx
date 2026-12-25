@@ -40,7 +40,7 @@ const RuntimeKnowledgePersistencePilot = ({ projectId, compact = false }: Runtim
   };
 
   const createKnowledge = async () => {
-    if (!isRealMode) return showSuccess("Local data mode preview: knowledge creation stays local until real mode is enabled");
+    if (!isRealMode) return showSuccess("Voorbeeld in lokale modus: kennis blijft lokaal totdat live modus is ingeschakeld");
     setBusy("knowledge");
     try {
       await realClient.knowledge.createKnowledge(projectId, {
@@ -51,14 +51,14 @@ const RuntimeKnowledgePersistencePilot = ({ projectId, compact = false }: Runtim
         confidence: 86,
       });
       await knowledge.reload();
-      showSuccess("Knowledge item persisted through real API");
+      showSuccess("Kennisitem opgeslagen via de echte API");
     } finally {
       setBusy(undefined);
     }
   };
 
   const createMemoryRule = async () => {
-    if (!isRealMode) return showSuccess("Local data mode preview: memory rule creation stays local until real mode is enabled");
+    if (!isRealMode) return showSuccess("Voorbeeld in lokale modus: geheugenregels blijven lokaal totdat live modus is ingeschakeld");
     setBusy("memory");
     try {
       await realClient.memory.createMemoryRule(projectId, {
@@ -70,14 +70,14 @@ const RuntimeKnowledgePersistencePilot = ({ projectId, compact = false }: Runtim
         includeInContextPacks: [],
       });
       await memoryRules.reload();
-      showSuccess("Memory rule persisted through real API");
+      showSuccess("Geheugenregel opgeslagen via de echte API");
     } finally {
       setBusy(undefined);
     }
   };
 
   const createDocumentation = async () => {
-    if (!isRealMode) return showSuccess("Local data mode preview: documentation creation stays local until real mode is enabled");
+    if (!isRealMode) return showSuccess("Voorbeeld in lokale modus: documentatie blijft lokaal totdat live modus is ingeschakeld");
     setBusy("documentation");
     try {
       await realClient.documentation.createDocumentationItem(projectId, {
@@ -89,38 +89,38 @@ const RuntimeKnowledgePersistencePilot = ({ projectId, compact = false }: Runtim
         approvalState: "pending",
       });
       await documentation.reload();
-      showSuccess("Documentation item persisted through real API");
+      showSuccess("Documentatie-item opgeslagen via de echte API");
     } finally {
       setBusy(undefined);
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-indigo-500">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <BookOpenCheck size={18} />
-              Runtime Knowledge Persistence Pilot
+              Pilot voor opslag van kennis
             </CardTitle>
             <CardDescription>
-              P8 bridge for documentation, knowledge, and memory writes. Real mode writes through Fastify; mock mode stays preview-only.
+              P8-koppeling voor het schrijven van documentatie, kennis en geheugen. Live modus schrijft via Fastify; de testmodus blijft alleen voorbeeld.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={isRealMode ? "default" : "secondary"}>{isRealMode ? "Live data" : "Local data"}</Badge>
+            <Badge variant={isRealMode ? "default" : "secondary"}>{isRealMode ? "Live gegevens" : "Lokale gegevens"}</Badge>
             <Button size="sm" variant="outline" onClick={reloadAll} className="gap-2">
-              <RefreshCw size={14} /> Reload
+              <RefreshCw size={14} /> Opnieuw laden
             </Button>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Documentation</p><p className="text-2xl font-semibold">{totals.docs}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Knowledge</p><p className="text-2xl font-semibold">{totals.knowledge}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Memory rules</p><p className="text-2xl font-semibold">{totals.rules}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Documentatie</p><p className="text-2xl font-semibold">{totals.docs}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Kennis</p><p className="text-2xl font-semibold">{totals.knowledge}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Geheugenregels</p><p className="text-2xl font-semibold">{totals.rules}</p></div>
         </div>
 
         {!compact && (
@@ -128,14 +128,14 @@ const RuntimeKnowledgePersistencePilot = ({ projectId, compact = false }: Runtim
         )}
 
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={createDocumentation} disabled={busy === "documentation"} className="gap-2"><FileText size={14} /> Persist documentation</Button>
-          <Button size="sm" variant="outline" onClick={createKnowledge} disabled={busy === "knowledge"} className="gap-2"><Database size={14} /> Persist knowledge</Button>
-          <Button size="sm" variant="outline" onClick={createMemoryRule} disabled={busy === "memory"} className="gap-2"><ShieldCheck size={14} /> Persist memory rule</Button>
+          <Button size="sm" onClick={createDocumentation} disabled={busy === "documentation"} className="gap-2"><FileText size={14} /> Documentatie opslaan</Button>
+          <Button size="sm" variant="outline" onClick={createKnowledge} disabled={busy === "knowledge"} className="gap-2"><Database size={14} /> Kennis opslaan</Button>
+          <Button size="sm" variant="outline" onClick={createMemoryRule} disabled={busy === "memory"} className="gap-2"><ShieldCheck size={14} /> Geheugenregel opslaan</Button>
         </div>
 
         {(documentation.error || knowledge.error || memoryRules.error) && (
           <div className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            Real-mode P8 data could not be loaded. Check API, database mode, migration, and seed status.
+            P8-gegevens in live modus konden niet worden geladen. Controleer de API, de databasemodus, de migratie en de seedstatus.
           </div>
         )}
       </CardContent>

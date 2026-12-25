@@ -1,5 +1,6 @@
 "use client";
 
+import { labRoutesAvailable } from "@/shared/lib/labRoutes";
 import { Link, useParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
 import { Download, FileText, Gauge, ListChecks, Radar, ShieldCheck } from "lucide-react";
@@ -58,7 +59,7 @@ const copyText = async (content: string, success: string) => {
     await navigator.clipboard.writeText(content);
     showSuccess(success);
   } catch {
-    showError("Clipboard is unavailable. Use export instead.");
+    showError("Klembord is niet beschikbaar. Gebruik in plaats daarvan exporteren.");
   }
 };
 
@@ -109,133 +110,133 @@ const Insights = () => {
 
   const cards: InsightCard[] = [
     {
-      title: "Coverage gaps",
-      value: `${featureEvidenceMissing} feature(s)`,
-      detail: "Features with no code evidence mapped.",
+      title: "Hiaten in dekking",
+      value: `${featureEvidenceMissing} ${featureEvidenceMissing === 1 ? "functie" : "functies"}`,
+      detail: "Functies zonder gekoppeld codebewijs.",
       link: `/projects/${project.id}/features`,
-      source: "feature coverage scan",
+      source: "scan van functiedekking",
       confidence: 84,
       approvalState: "approved",
     },
     {
-      title: "Verification gaps",
-      value: `${openChecks.length} open checks`,
-      detail: "Pending checks still need review and inclusion.",
-      link: `/projects/${project.id}/checks`,
-      source: "checks pipeline",
+      title: "Hiaten in controle",
+      value: `${openChecks.length} open controles`,
+      detail: "Openstaande controles moeten nog beoordeeld en opgenomen worden.",
+      link: labRoutesAvailable ? `/projects/${project.id}/checks` : `/projects/${project.id}/findings`,
+      source: "controlepijplijn",
       confidence: 90,
       approvalState: "pending",
     },
     {
-      title: "Stale memory",
-      value: `${staleMemoryRules} stale rule(s)`,
-      detail: "Rules without verified state.",
+      title: "Verouderd geheugen",
+      value: `${staleMemoryRules} verouderde ${staleMemoryRules === 1 ? "regel" : "regels"}`,
+      detail: "Regels zonder geverifieerde status.",
       link: `/projects/${project.id}/memory`,
-      source: "memory state scan",
+      source: "scan van geheugenstatus",
       confidence: 76,
       approvalState: "pending",
     },
     {
-      title: "Conflicts",
-      value: `${conflictRelations} conflict link(s)`,
-      detail: "Conflict relationships found in topology.",
+      title: "Conflicten",
+      value: `${conflictRelations} ${conflictRelations === 1 ? "conflictkoppeling" : "conflictkoppelingen"}`,
+      detail: "Conflicterende relaties gevonden in de structuur.",
       link: `/projects/${project.id}/relationships`,
-      source: "relationship analyzer",
+      source: "relatieanalyse",
       confidence: 88,
       approvalState: "approved",
     },
     {
-      title: "Review pressure",
-      value: `${pendingReview} item(s)`,
-      detail: "Candidates waiting before they can become truth.",
+      title: "Beoordelingsdruk",
+      value: `${pendingReview} ${pendingReview === 1 ? "item" : "items"}`,
+      detail: "Kandidaten die wachten voordat ze vastgestelde projectkennis kunnen worden.",
       link: `/projects/${project.id}/review-queue`,
-      source: "review queue",
+      source: "beoordelingen",
       confidence: 91,
       approvalState: pendingReview > 0 ? "pending" : "approved",
     },
     {
-      title: "Initiative execution",
-      value: `${initiativeLinkedFeatures} feature(s)`,
-      detail: "Features already linked to roadmap initiatives.",
+      title: "Uitvoering van opdrachten",
+      value: `${initiativeLinkedFeatures} ${initiativeLinkedFeatures === 1 ? "functie" : "functies"}`,
+      detail: "Functies die al aan roadmap-opdrachten gekoppeld zijn.",
       link: `/projects/${project.id}/initiatives`,
-      source: "roadmap analyzer",
+      source: "roadmap-analyse",
       confidence: 86,
       approvalState: "approved",
     },
   ];
 
   const coverageData = [
-    { name: "Features", current: verifiedFeatures, remaining: Math.max(0, allFeatures.length - verifiedFeatures) },
-    { name: "Docs", current: approvedDocs, remaining: Math.max(0, docs.length - approvedDocs) },
-    { name: "Review", current: Math.max(0, reviewItems.length - pendingReview), remaining: pendingReview },
-    { name: "Evidence", current: evidence.length, remaining: featureEvidenceMissing },
+    { name: "Functies", current: verifiedFeatures, remaining: Math.max(0, allFeatures.length - verifiedFeatures) },
+    { name: "Documenten", current: approvedDocs, remaining: Math.max(0, docs.length - approvedDocs) },
+    { name: "Beoordeling", current: Math.max(0, reviewItems.length - pendingReview), remaining: pendingReview },
+    { name: "Bewijs", current: evidence.length, remaining: featureEvidenceMissing },
   ];
 
   const reviewData = [
-    { name: "Accepted", value: reviewItems.filter((item) => item.attribution.approvalState === "approved").length },
-    { name: "Rejected", value: reviewItems.filter((item) => item.attribution.approvalState === "rejected").length },
-    { name: "Pending", value: pendingReview },
+    { name: "Geaccepteerd", value: reviewItems.filter((item) => item.attribution.approvalState === "approved").length },
+    { name: "Afgewezen", value: reviewItems.filter((item) => item.attribution.approvalState === "rejected").length },
+    { name: "In afwachting", value: pendingReview },
   ].filter((item) => item.value > 0);
 
   const readinessTrend = rcReport.sections.map((section, index) => ({
-    name: section.area.replace("Technical quality", "Tech").replace("Result processing", "Results"),
+    name: section.area.replace("Technische kwaliteit", "Tech").replace("Verwerking van resultaten", "Results"),
     score: section.score,
     target: section.target,
     order: index + 1,
   }));
 
   const reportSummary = [
-    `RC score: ${rcReport.overallScore}/100`,
+    `RC-score: ${rcReport.overallScore}/100`,
     `Verdict: ${rcReport.rcVerdict}`,
-    `Feature coverage: ${verifiedFeatures}/${allFeatures.length}`,
-    `Approved/current docs: ${approvedDocs}/${docs.length}`,
-    `Pending review: ${pendingReview}`,
-    `Open checks: ${openChecks.length}`,
-    `Operating log entries: ${operatingLog.length}`,
+    `Functiedekking: ${verifiedFeatures}/${allFeatures.length}`,
+    `Goedgekeurde of actuele documenten: ${approvedDocs}/${docs.length}`,
+    `In afwachting van beoordeling: ${pendingReview}`,
+    `Open controles: ${openChecks.length}`,
+    `Logboekitems: ${operatingLog.length}`,
   ];
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Insights & Reports"
-        subtitle="Release-candidate intelligence, charts, evidence and exportable reporting for the whole project flow."
+        title="Inzichten en rapporten"
+        subtitle="Inzichten over de release candidate, grafieken, bewijs en exporteerbare rapportage voor de hele projectflow."
         actions={
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" size="sm" className="gap-2" onClick={() => copyText(rcMarkdown, "RC report copied") }>
-              <FileText size={14} /> Copy RC report
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => copyText(rcMarkdown, "RC-rapport gekopieerd") }>
+              <FileText size={14} /> RC-rapport kopiëren
             </Button>
             <Button size="sm" className="gap-2" onClick={() => downloadTextFile(`${project.id}-rc-report.md`, rcMarkdown)}>
-              <Download size={14} /> Export report
+              <Download size={14} /> Rapport exporteren
             </Button>
           </div>
         }
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Card className="border-l-4 border-l-primary">
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">RC score</CardTitle></CardHeader>
+        <Card className="">
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">RC-score</CardTitle></CardHeader>
           <CardContent><p className="text-3xl font-semibold">{rcReport.overallScore}/100</p><p className="text-xs text-muted-foreground">{rcReport.rcVerdict}</p></CardContent>
         </Card>
-        <Card className="border-l-4 border-l-emerald-500">
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Flow coverage</CardTitle></CardHeader>
-          <CardContent><p className="text-3xl font-semibold">{Math.round(((verifiedFeatures + approvedDocs) / Math.max(1, allFeatures.length + docs.length)) * 100)}%</p><p className="text-xs text-muted-foreground">features + docs</p></CardContent>
+        <Card className="">
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Dekking van de flow</CardTitle></CardHeader>
+          <CardContent><p className="text-3xl font-semibold">{Math.round(((verifiedFeatures + approvedDocs) / Math.max(1, allFeatures.length + docs.length)) * 100)}%</p><p className="text-xs text-muted-foreground">functies + documenten</p></CardContent>
         </Card>
-        <Card className="border-l-4 border-l-amber-500">
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Review pressure</CardTitle></CardHeader>
-          <CardContent><p className="text-3xl font-semibold">{pendingReview}</p><p className="text-xs text-muted-foreground">pending candidates</p></CardContent>
+        <Card className="bg-warning/10">
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Beoordelingsdruk</CardTitle></CardHeader>
+          <CardContent><p className="text-3xl font-semibold">{pendingReview}</p><p className="text-xs text-muted-foreground">openstaande kandidaten</p></CardContent>
         </Card>
-        <Card className="border-l-4 border-l-sky-500">
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Report health</CardTitle></CardHeader>
-          <CardContent><p className="text-3xl font-semibold">{rcReport.reportHealth.filter((item) => item.value >= item.target).length}/{rcReport.reportHealth.length}</p><p className="text-xs text-muted-foreground">signals above target</p></CardContent>
+        <Card className="">
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Rapportstatus</CardTitle></CardHeader>
+          <CardContent><p className="text-3xl font-semibold">{rcReport.reportHealth.filter((item) => item.value >= item.target).length}/{rcReport.reportHealth.length}</p><p className="text-xs text-muted-foreground">signalen boven doel</p></CardContent>
         </Card>
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList className="flex h-auto flex-wrap justify-start">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="charts">Charts</TabsTrigger>
-          <TabsTrigger value="rc">RC Report</TabsTrigger>
-          <TabsTrigger value="evidence">Evidence</TabsTrigger>
+          <TabsTrigger value="overview">Overzicht</TabsTrigger>
+          <TabsTrigger value="charts">Grafieken</TabsTrigger>
+          <TabsTrigger value="rc">RC-rapport</TabsTrigger>
+          <TabsTrigger value="evidence">Bewijs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -249,15 +250,15 @@ const Insights = () => {
                   <p className="text-2xl font-semibold">{card.value}</p>
                   <p className="text-sm text-muted-foreground mt-1">{card.detail}</p>
                   <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-                    <p>Source: {card.source}</p>
-                    <p>Confidence: {card.confidence}%</p>
+                    <p>Bron: {card.source}</p>
+                    <p>Zekerheid: {card.confidence}%</p>
                     <div className="flex items-center gap-2">
-                      <span>Approval:</span>
+                      <span>Goedkeuring:</span>
                       <Badge variant={trustBadge(card.approvalState)}>{card.approvalState}</Badge>
                     </div>
                   </div>
                   <Link to={card.link} className="text-xs underline mt-3 inline-block">
-                    Open in context
+                    Openen in context
                   </Link>
                 </CardContent>
               </Card>
@@ -269,8 +270,8 @@ const Insights = () => {
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Gauge size={18} /> Coverage by artifact type</CardTitle>
-                <CardDescription>Shows what is already verified/approved versus what still needs attention.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><Gauge size={18} /> Dekking per type artefact</CardTitle>
+                <CardDescription>Toont wat al gecontroleerd of goedgekeurd is en wat nog aandacht nodig heeft.</CardDescription>
               </CardHeader>
               <CardContent className="h-80">
                 <ResponsiveContainer width="100%" height="100%">
@@ -279,8 +280,8 @@ const Insights = () => {
                     <XAxis dataKey="name" />
                     <YAxis allowDecimals={false} />
                     <Tooltip />
-                    <Bar dataKey="current" stackId="a" fill="hsl(var(--primary))" name="Current" />
-                    <Bar dataKey="remaining" stackId="a" fill="hsl(var(--muted-foreground))" name="Remaining" />
+                    <Bar dataKey="current" stackId="a" fill="hsl(var(--primary))" name="Actueel" />
+                    <Bar dataKey="remaining" stackId="a" fill="hsl(var(--muted-foreground))" name="Resterend" />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -288,8 +289,8 @@ const Insights = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><ListChecks size={18} /> Review distribution</CardTitle>
-                <CardDescription>Review pressure across accepted, rejected and pending candidates.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><ListChecks size={18} /> Verdeling van beoordelingen</CardTitle>
+                <CardDescription>Beoordelingsdruk over geaccepteerde, afgewezen en openstaande kandidaten.</CardDescription>
               </CardHeader>
               <CardContent className="h-80">
                 {reviewData.length ? (
@@ -304,7 +305,7 @@ const Insights = () => {
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <EmptyState title="No review data yet" description="Capture or generate candidates to start measuring review pressure." />
+                  <EmptyState title="Nog geen beoordelingsgegevens" description="Leg kandidaten vast of genereer ze om de beoordelingsdruk te meten." />
                 )}
               </CardContent>
             </Card>
@@ -312,8 +313,8 @@ const Insights = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Radar size={18} /> RC readiness by area</CardTitle>
-              <CardDescription>Compares current area scores with target RC thresholds.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Radar size={18} /> RC-gereedheid per gebied</CardTitle>
+              <CardDescription>Vergelijkt de huidige scores per gebied met de doeldrempels voor de RC.</CardDescription>
             </CardHeader>
             <CardContent className="h-96">
               <ResponsiveContainer width="100%" height="100%">
@@ -334,20 +335,20 @@ const Insights = () => {
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <Card className="xl:col-span-2">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Release-candidate area audit</CardTitle>
-                <CardDescription>Design feel, usability, flow, robustness, reporting, charts and technical quality reviewed separately.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><ShieldCheck size={18} /> Audit van de release candidate per gebied</CardTitle>
+                <CardDescription>Ontwerpgevoel, bruikbaarheid, flow, robuustheid, rapportage, grafieken en technische kwaliteit worden apart beoordeeld.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {rcReport.sections.map((section) => (
-                  <div key={section.area} className="rounded-md border p-3">
+                  <div key={section.area} className="pb-tile p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="font-semibold">{section.area}</p>
                       <Badge variant={section.score >= section.target ? "default" : "secondary"}>{section.score}/{section.target}</Badge>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">{section.verdict}</p>
                     <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-muted-foreground">
-                      <p><span className="font-medium text-foreground">Strength:</span> {section.strengths[0]}</p>
-                      <p><span className="font-medium text-foreground">Risk:</span> {section.risks[0]}</p>
+                      <p><span className="font-medium text-foreground">Sterkte:</span> {section.strengths[0]}</p>
+                      <p><span className="font-medium text-foreground">Risico:</span> {section.risks[0]}</p>
                       <p><span className="font-medium text-foreground">V76:</span> {section.fixesApplied[0]}</p>
                     </div>
                   </div>
@@ -357,12 +358,12 @@ const Insights = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>RC gates</CardTitle>
-                <CardDescription>What blocks or warns before final release sign-off.</CardDescription>
+                <CardTitle>RC-poorten</CardTitle>
+                <CardDescription>Wat blokkeert of waarschuwt vóór de definitieve goedkeuring van de release.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {rcReport.releaseGates.map((gate) => (
-                  <div key={gate.label} className="rounded-md border p-3">
+                  <div key={gate.label} className="pb-tile p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-semibold">{gate.label}</p>
                       <Badge variant={gateVariant(gate.status)}>{gate.status}</Badge>
@@ -376,17 +377,17 @@ const Insights = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle>Exportable RC summary</CardTitle>
-              <CardDescription>Copy this to a release note, QA ticket or handoff.</CardDescription>
+              <CardTitle>Exporteerbare RC-samenvatting</CardTitle>
+              <CardDescription>Kopieer dit naar een releasenote, QA-ticket of overdracht.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="rounded-md border bg-muted/30 p-3 text-sm">
+              <div className="pb-tile p-3 text-sm">
                 {reportSummary.map((line) => <p key={line}>{line}</p>)}
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => copyText(rcMarkdown, "RC report copied")}>Copy full report</Button>
-                <Button size="sm" variant="outline" onClick={() => downloadTextFile(`${project.id}-rc-report.md`, rcMarkdown)}>Download markdown</Button>
-                <Button size="sm" variant="outline" asChild><Link to={`/projects/${project.id}/audit`}>Open Audit Center</Link></Button>
+                <Button size="sm" onClick={() => copyText(rcMarkdown, "RC-rapport gekopieerd")}>Volledig rapport kopiëren</Button>
+                <Button size="sm" variant="outline" onClick={() => downloadTextFile(`${project.id}-rc-report.md`, rcMarkdown)}>Markdown downloaden</Button>
+                <Button size="sm" variant="outline" asChild><Link to={`/projects/${project.id}/audit`}>Audit openen</Link></Button>
               </div>
             </CardContent>
           </Card>
@@ -395,8 +396,8 @@ const Insights = () => {
         <TabsContent value="evidence" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Knowledge-backed signals</CardTitle>
-              <CardDescription>Connect insights to architecture, checks and memory context.</CardDescription>
+              <CardTitle>Signalen op basis van kennis</CardTitle>
+              <CardDescription>Koppel inzichten aan architectuur, controles en geheugencontext.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {knowledge.filter((item) => item.projectId === project.id).slice(0, 6).map((entry) => (
@@ -407,33 +408,33 @@ const Insights = () => {
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">{entry.summary}</p>
                   <div className="text-xs text-muted-foreground mt-1">
-                    Source: {entry.source} • Confidence: {entry.confidence} • Last updated {entry.lastUpdated}
+                    Bron: {entry.source} • Zekerheid: {entry.confidence} • Laatst bijgewerkt {entry.lastUpdated}
                   </div>
                 </Card>
               ))}
               {knowledge.filter((item) => item.projectId === project.id).length === 0 && (
-                <EmptyState title="No knowledge signals yet" description="Add knowledge items or accept reviewed documentation to strengthen the report." />
+                <EmptyState title="Nog geen kennissignalen" description="Voeg kennisitems toe of keur beoordeelde documentatie goed om het rapport te versterken." />
               )}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Evidence in scope</CardTitle>
-              <CardDescription>Evidence links are what keep reports grounded instead of speculative.</CardDescription>
+              <CardTitle>Bewijs binnen bereik</CardTitle>
+              <CardDescription>Bewijskoppelingen houden rapporten onderbouwd in plaats van speculatief.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
               {evidence.slice(0, 5).map((item) => (
-                <div key={item.id} className="rounded border p-2 text-sm">
+                <div key={item.id} className="pb-tile p-2 text-sm">
                   <p className="font-semibold">{item.linkedEntity.label}</p>
                   <p className="text-xs text-muted-foreground">
-                    Type: {item.type} • Source: {item.source} • Confidence: {item.confidence}%
+                    Type: {item.type} • Bron: {item.source} • Zekerheid: {item.confidence}%
                   </p>
-                  {item.route && <Link className="text-xs underline" to={item.route}>Open linked target</Link>}
+                  {item.route && <Link className="text-xs underline" to={item.route}>Gekoppeld doel openen</Link>}
                 </div>
               ))}
               {evidence.length === 0 && (
-                <EmptyState title="No evidence yet" description="Map code, docs or review evidence before this report can be considered release-grade." />
+                <EmptyState title="Nog geen bewijs" description="Koppel code, documenten of beoordelingsbewijs voordat dit rapport als releasewaardig kan gelden." />
               )}
             </CardContent>
           </Card>

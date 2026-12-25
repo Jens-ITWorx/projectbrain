@@ -58,148 +58,148 @@ const RuntimeMissionControl = ({ projectId, compact = false }: RuntimeMissionCon
 
   const runGuidedSlice = () => {
     const result = runtime.runGuidedVerticalSlice();
-    showSuccess(result?.message ?? "Guided runtime slice could not be created");
+    showSuccess(result?.message ?? "Begeleide doorsnede kon niet worden gemaakt");
   };
 
   const prepareProjectUpdates = () => {
     const created = runtime.materializeAcceptedTruth();
-    showSuccess(created.length ? `${created.length} project update(s) prepared from accepted truth` : "No new accepted truth to prepare");
+    showSuccess(created.length ? `${created.length} ${created.length === 1 ? "projectupdate" : "projectupdates"} voorbereid op basis van vastgestelde projectkennis` : "Geen nieuwe vastgestelde projectkennis om voor te bereiden");
   };
 
   const applyReadyProjectUpdates = () => {
     if (!readyUpdates.length) {
-      showSuccess("No ready project updates to apply");
+      showSuccess("Geen klare projectupdates om toe te passen");
       return;
     }
     readyUpdates.forEach((item) => runtime.applyProjectUpdate(item.id));
-    showSuccess(`${readyUpdates.length} project update(s) marked applied`);
+    showSuccess(`${readyUpdates.length} ${readyUpdates.length === 1 ? "projectupdate" : "projectupdates"} als toegepast gemarkeerd`);
   };
 
   const createCodexHandoff = () => {
     if (!runtime.truthItems.length) {
-      showSuccess("Accept or convert a review item before creating a Codex handoff");
+      showSuccess("Accepteer of zet eerst een beoordelingsitem om voordat je een Codex-overdracht maakt");
       return;
     }
-    const bundle = runtime.createHandoffBundle("codex-task", "Mission Control Codex handoff");
-    showSuccess(bundle ? `${bundle.title} created` : "Codex handoff could not be created");
+    const bundle = runtime.createHandoffBundle("codex-task", "Codex-overdracht van controlepaneel");
+    showSuccess(bundle ? `${bundle.title} created` : "Codex-overdracht kon niet worden gemaakt");
   };
 
   const exportMissionMarkdown = async () => {
     const markdown = runtimeSummaryMarkdown(runtime);
     try {
       await navigator.clipboard?.writeText(markdown);
-      showSuccess("Mission Control markdown copied");
+      showSuccess("Markdown van controlepaneel gekopieerd");
     } catch {
-      showSuccess("Mission Control markdown prepared; clipboard unavailable in this browser context");
+      showSuccess("Markdown van controlepaneel voorbereid; klembord niet beschikbaar in deze browser");
     }
   };
 
   const importCodexOutput = () => {
     const capture = runtime.addCapture({
       type: "codex output",
-      content: "Codex output import from Mission Control. Review changed files, regressions, decisions, documentation updates and memory-rule candidates before accepting project truth.",
+      content: "Import van Codex-uitvoer vanuit het controlepaneel. Beoordeel gewijzigde bestanden, regressies, beslissingen, documentatie-updates en kandidaten voor geheugenregels voordat je projectkennis accepteert.",
     });
     if (capture) {
       runtime.addReviewItem({
         type: "documentation update",
-        title: "Review Mission Control Codex output import",
-        description: "Imported Codex output should be reviewed before it becomes project memory, documentation or accepted truth.",
+        title: "Beoordeel import van Codex-uitvoer uit controlepaneel",
+        description: "Geïmporteerde Codex-uitvoer moet worden beoordeeld voordat het projectgeheugen, documentatie of vastgestelde projectkennis wordt.",
         source: "mission-control",
         priority: "important",
         confidence: 82,
         evidenceStrength: "medium",
         linkedCaptureItemId: capture.id,
       });
-      runtime.addOperatingLog("Mission Control Codex output imported", `Capture ${capture.id} was queued for review from Mission Control.`, [capture.id], "codex run");
-      showSuccess("Codex output queued for review");
+      runtime.addOperatingLog("Codex-uitvoer uit controlepaneel geïmporteerd", `Vastlegging ${capture.id} is vanuit het controlepaneel klaargezet voor beoordeling.`, [capture.id], "codex run");
+      showSuccess("Codex-uitvoer klaargezet voor beoordeling");
     }
   };
 
   return (
-    <Card className="border-l-4 border-l-emerald-500">
+    <Card className="">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck size={18} />
-              Runtime Mission Control
+              Controlepaneel
             </CardTitle>
             <CardDescription>
-              One operational panel for proving Capture → Review → Accepted Truth → Handoff → Current State without leaving the cockpit.
+              Eén paneel om de keten Vastleggen → Beoordeling → Vastgestelde projectkennis → Overdracht → Codex of Huidige toestand te bewijzen zonder de cockpit te verlaten.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge>{readyForCodex ? "Codex-ready" : "Needs accepted truth"}</Badge>
-            <Badge variant="outline">{pendingReviews.length} pending</Badge>
-            <Badge variant="secondary">{openTodos.length} todos</Badge>
+            <Badge>{readyForCodex ? "Codex-ready" : "Vastgestelde projectkennis nodig"}</Badge>
+            <Badge variant="outline">{pendingReviews.length} openstaand</Badge>
+            <Badge variant="secondary">{openTodos.length} taken</Badge>
             <Badge variant="outline">{readyUpdates.length} updates</Badge>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className={`grid gap-3 ${compact ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 md:grid-cols-4 xl:grid-cols-8"} text-sm`}>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Captures</p><p className="text-2xl font-semibold">{runtime.captureItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Pending</p><p className="text-2xl font-semibold">{pendingReviews.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Truth</p><p className="text-2xl font-semibold">{runtime.truthItems.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Handoffs</p><p className="text-2xl font-semibold">{runtime.handoffBundles.length}</p></div>
-          <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Updates</p><p className="text-2xl font-semibold">{runtime.projectUpdates.length}</p></div>
-          {!compact ? <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">AI runs</p><p className="text-2xl font-semibold">{runtime.aiActionRuns.length}</p></div> : null}
-          {!compact ? <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Trace</p><p className="text-2xl font-semibold">{runtime.operatingLog.length}</p></div> : null}
-          {!compact ? <div className="rounded-md border p-3"><p className="text-xs text-muted-foreground">Open todos</p><p className="text-2xl font-semibold">{openTodos.length}</p></div> : null}
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Vastleggingen</p><p className="text-2xl font-semibold">{runtime.captureItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">In afwachting</p><p className="text-2xl font-semibold">{pendingReviews.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Projectkennis</p><p className="text-2xl font-semibold">{runtime.truthItems.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Overdrachten</p><p className="text-2xl font-semibold">{runtime.handoffBundles.length}</p></div>
+          <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Updates</p><p className="text-2xl font-semibold">{runtime.projectUpdates.length}</p></div>
+          {!compact ? <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">AI-uitvoeringen</p><p className="text-2xl font-semibold">{runtime.aiActionRuns.length}</p></div> : null}
+          {!compact ? <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Spoor</p><p className="text-2xl font-semibold">{runtime.operatingLog.length}</p></div> : null}
+          {!compact ? <div className="pb-tile p-3"><p className="text-xs text-muted-foreground">Open taken</p><p className="text-2xl font-semibold">{openTodos.length}</p></div> : null}
         </div>
 
         <div className="grid gap-3 lg:grid-cols-2">
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">Latest accepted truth</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Laatste vastgestelde projectkennis</p>
             <p className="mt-1 text-muted-foreground">
-              {latestTruth ? `${latestTruth.title} · ${latestTruth.kind} · ${latestTruth.confidence}% confidence` : "No accepted truth yet. Run the guided slice or accept a Review Queue item."}
+              {latestTruth ? `${latestTruth.title} · ${latestTruth.kind} · ${latestTruth.confidence}% zekerheid` : "Nog geen vastgestelde projectkennis. Voer de begeleide doorsnede uit of accepteer een item in Beoordelingen."}
             </p>
           </div>
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">Latest handoff</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Laatste overdracht</p>
             <p className="mt-1 text-muted-foreground">
-              {latestHandoff ? `${latestHandoff.title} · ${latestHandoff.target} · ${latestHandoff.qualityScore}% quality` : "No handoff yet. Create one from accepted truth."}
+              {latestHandoff ? `${latestHandoff.title} · ${latestHandoff.target} · ${latestHandoff.qualityScore}% kwaliteit` : "Nog geen overdracht. Maak er een van vastgestelde projectkennis."}
             </p>
           </div>
         </div>
 
-        <div className="rounded-md border bg-muted/20 p-3 text-sm">
-          <p className="font-medium">Project update readiness</p>
-          <p className="mt-1 text-muted-foreground">{readyUpdates.length} ready update(s), {appliedUpdates.length} applied update(s). Prepare accepted truth into project updates before moving to persistent DB-backed flows.</p>
+        <div className="pb-tile p-3 text-sm">
+          <p className="font-medium">Gereedheid van projectupdates</p>
+          <p className="mt-1 text-muted-foreground">{readyUpdates.length} klare {readyUpdates.length === 1 ? "update" : "updates"}, {appliedUpdates.length} toegepaste {appliedUpdates.length === 1 ? "update" : "updates"}. Bereid vastgestelde projectkennis voor als projectupdates voordat je overstapt op blijvende stromen met database.</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={runGuidedSlice}>
             <PlayCircle size={14} className="mr-2" />
-            Run full local flow
+            Volledige lokale flow uitvoeren
           </Button>
           <Button size="sm" variant="outline" onClick={prepareProjectUpdates} disabled={!runtime.truthItems.length}>
             <PackagePlus size={14} className="mr-2" />
-            Prepare project updates
+            Projectupdates voorbereiden
           </Button>
           <Button size="sm" variant="outline" onClick={applyReadyProjectUpdates} disabled={!readyUpdates.length}>
             <FileDown size={14} className="mr-2" />
-            Apply ready updates
+            Klare updates toepassen
           </Button>
           <Button size="sm" variant="outline" onClick={createCodexHandoff} disabled={!runtime.truthItems.length}>
             <PackagePlus size={14} className="mr-2" />
-            Create Codex handoff
+            Codex-overdracht maken
           </Button>
           <Button size="sm" variant="outline" onClick={exportMissionMarkdown} disabled={!readyForState}>
             <ClipboardCopy size={14} className="mr-2" />
-            Copy mission markdown
+            Markdown van controlepaneel kopiëren
           </Button>
           <Button size="sm" variant="outline" onClick={importCodexOutput}>
             <FileDown size={14} className="mr-2" />
-            Import Codex output preview
+            Voorbeeld van Codex-uitvoer importeren
           </Button>
         </div>
 
         {latestCodexHandoff ? (
-          <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">
-            <p className="font-medium">Codex handoff is ready</p>
+          <div className="pb-tile p-3 text-sm">
+            <p className="font-medium">Codex-overdracht is klaar</p>
             <p className="mt-1 text-muted-foreground">
-              {latestCodexHandoff.title} includes {latestCodexHandoff.sourceTruthItemIds.length} accepted truth item(s) and can be copied from Codex Task Preview.
+              {latestCodexHandoff.title} bevat {latestCodexHandoff.sourceTruthItemIds.length} {latestCodexHandoff.sourceTruthItemIds.length === 1 ? "item" : "items"} met vastgestelde projectkennis en kan worden gekopieerd uit het voorbeeld van de Codex-taak.
             </p>
           </div>
         ) : null}

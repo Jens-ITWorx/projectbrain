@@ -9,7 +9,7 @@ type WhyNothingHappeningProps = {
 
 const toneClass: Record<ProjectWorkDiagnosis["severity"], string> = {
   info: "border-slate-200 bg-slate-50/60",
-  warning: "border-amber-300 bg-amber-50/60",
+  warning: "border-warning/30 bg-warning/10",
   critical: "border-destructive/40 bg-destructive/5",
 };
 

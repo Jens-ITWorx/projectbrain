@@ -3,98 +3,254 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * ProjectBrain itself is paper and ink; projects bring the colour. Inside a
+   * project the top bar and page header carry a light tint of that project's colour. A circle is
+   * always a project. Colour is a tint or a thin line, never a loud field.
+   *   oranje (--warning, amber-*)  = alleen: jij bent aan zet
+   *   cyaan  (--info / --success)  = ProjectBrain werkt of heeft bewezen
+   *   rood   (--destructive)       = alleen echte fouten en blokkades
+   *   inkt   (--primary)           = knoppen, actieve keuze, links
+   *   --pb-line-1..10              = identiteit van een project, nooit een status
+   * Tailwind palette utilities (amber, emerald, red, slate, ...) are remapped to
+   * these ramps in tailwind.config.ts so every module follows the same contract.
+   */
   :root {
-    --background: 220 33% 98%;
-    --foreground: 224 42% 11%;
-
+    --background: 220 16% 98%;
+    --foreground: 224 16% 13%;
     --card: 0 0% 100%;
-    --card-foreground: 224 42% 11%;
-
+    --card-foreground: 224 16% 13%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-
-    --primary: 227 78% 53%;
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 222 38% 95%;
-    --secondary-foreground: 224 35% 18%;
-
-    --muted: 220 30% 95%;
-    --muted-foreground: 218 16% 43%;
-
-    --accent: 224 44% 94%;
-    --accent-foreground: 225 45% 20%;
-
-    --destructive: 0 72% 45%;
-    --destructive-foreground: 210 40% 98%;
-
-    --info: 217 91% 55%;
-    --info-foreground: 221 55% 24%;
-    --success: 158 64% 38%;
-    --success-foreground: 160 62% 20%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 30 82% 24%;
-
-    --border: 220 24% 88%;
-    --input: 220 24% 86%;
-    --ring: 227 78% 53%;
-
-    --radius: 0.72rem;
-
-    --sidebar-background: 222 38% 97%;
-    --sidebar-foreground: 220 19% 35%;
-    --sidebar-primary: 227 78% 53%;
+    --popover-foreground: 224 16% 13%;
+    --primary: 224 16% 13%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 13% 94%;
+    --secondary-foreground: 224 16% 13%;
+    --muted: 220 13% 94%;
+    --muted-foreground: 221 9% 38%;
+    --accent: 220 13% 94%;
+    --accent-foreground: 224 16% 13%;
+    --destructive: 4 52% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --info: 188 42% 29%;
+    --info-foreground: 190 84% 18%;
+    --success: 188 42% 29%;
+    --success-foreground: 190 84% 18%;
+    --warning: 33 70% 31%;
+    --warning-foreground: 30 92% 19%;
+    --border: 220 12% 90%;
+    --input: 220 10% 81%;
+    --ring: 219 45% 48%;
+    --sidebar-background: 220 22% 98.5%;
+    --sidebar-foreground: 220 9% 40%;
+    --sidebar-primary: 224 24% 11%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 225 47% 93%;
-    --sidebar-accent-foreground: 225 46% 21%;
-    --sidebar-border: 220 24% 88%;
-    --sidebar-ring: 227 78% 53%;
+    --sidebar-accent: 220 16% 92.5%;
+    --sidebar-accent-foreground: 224 24% 11%;
+    --sidebar-border: 220 14% 90%;
+    --sidebar-ring: 221 72% 52%;
+    --pb-copper: 30 92% 31%;
+    --pb-sys: 190 84% 27%;
+    --pb-signal: 4 72% 44%;
+    --pb-you-fill: 38 72% 56%;
+    --pb-you-ink: 224 16% 13%;
+    --pb-station: 0 0% 100%;
+    --pb-hairline: 220 12% 90%;
+    --pb-hairline-strong: 220 10% 81%;
+    --radius: 0.5rem;
+    --pb-line-1: #45639f;
+    --pb-line-2: #34506b;
+    --pb-line-3: #695a9c;
+    --pb-line-4: #80507b;
+    --pb-line-5: #676c3c;
+    --pb-line-6: #3d7594;
+    --pb-line-7: #33736f;
+    --pb-field: 0 0% 100%;
+    --pb-sheen: transparent;
+    --pb-elevate: 0 1px 2px hsl(224 20% 20% / 0.04);
+    --pb-line-8: #42765a;
+    --pb-line-9: #86633f;
+    --pb-line-10: #a14f68;
+
+
+
+
+
+
+
+
+
+
+    --pb-on-line: #ffffff;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 222 9% 12%;
+    --foreground: 220 12% 93%;
+    --card: 222 8% 15%;
+    --card-foreground: 220 12% 93%;
+    --popover: 222 8% 18%;
+    --popover-foreground: 220 20% 96%;
+    --primary: 220 12% 93%;
+    --primary-foreground: 225 14% 12%;
+    --secondary: 222 7% 20%;
+    --secondary-foreground: 220 18% 95%;
+    --muted: 222 7% 20%;
+    --muted-foreground: 220 7% 68%;
+    --accent: 222 7% 21%;
+    --accent-foreground: 220 18% 95%;
+    --destructive: 5 70% 73%;
+    --destructive-foreground: 8 58% 10%;
+    --info: 188 36% 64%;
+    --info-foreground: 188 60% 84%;
+    --success: 188 36% 64%;
+    --success-foreground: 188 60% 84%;
+    --warning: 37 66% 68%;
+    --warning-foreground: 36 80% 84%;
+    --border: 222 7% 22%;
+    --input: 222 7% 32%;
+    --ring: 219 92% 72%;
+    --sidebar-background: 225 14% 5.5%;
+    --sidebar-foreground: 221 9% 66%;
+    --sidebar-primary: 220 18% 95%;
+    --sidebar-primary-foreground: 225 12% 7%;
+    --sidebar-accent: 223 10% 14%;
+    --sidebar-accent-foreground: 220 18% 95%;
+    --sidebar-border: 223 9% 18%;
+    --sidebar-ring: 219 92% 72%;
+    --pb-copper: 36 88% 63%;
+    --pb-sys: 188 58% 58%;
+    --pb-signal: 4 88% 71%;
+    --pb-you-fill: 38 68% 62%;
+    --pb-you-ink: 224 16% 13%;
+    --pb-station: 225 11% 15%;
+    --pb-hairline: 222 7% 22%;
+    --pb-hairline-strong: 222 7% 33%;
+    --pb-line-1: #9cb0dc;
+    --pb-line-2: #a6bacf;
+    --pb-line-3: #b6abde;
+    --pb-line-4: #cfa6ca;
+    --pb-line-5: #c2c695;
+    --pb-line-6: #98c2d9;
+    --pb-line-7: #90c5c0;
+    --pb-field: 222 9% 13%;
+    --pb-sheen: transparent;
+    --pb-elevate: none;
+    --pb-line-8: #9bcbad;
+    --pb-line-9: #d1b291;
+    --pb-line-10: #dda6b5;
+    --pb-on-line: #14161f;
+  }
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+  /* Presentatiemodus: hoger contrast, grotere basisletter, geen ambient gloed. */
+  .dark[data-presentation="on"] {
+    --background: 225 14% 4%;
+    --card: 224 12% 8%;
+    --foreground: 0 0% 100%;
+    --muted-foreground: 213 14% 80%;
+    --border: 222 10% 36%;
+    --pb-hairline: 222 10% 36%;
+    --pb-hairline-strong: 222 10% 48%;
+  }
+  :root[data-presentation="on"]:not(.dark) {
+    --foreground: 0 0% 0%;
+    --muted-foreground: 215 14% 22%;
+    --border: 216 16% 70%;
+  }
+  html[data-presentation="on"] { font-size: 106.25%; }
+  [data-presentation="on"] body { font-size: 17px; }
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --info: 217 91% 64%;
-    --info-foreground: 214 100% 91%;
-    --success: 158 64% 48%;
-    --success-foreground: 152 68% 90%;
-    --warning: 38 92% 58%;
-    --warning-foreground: 42 96% 88%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
-
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+  :root {
+      --pb-copper-50: 245 237 230;
+      --pb-copper-100: 238 227 215;
+      --pb-copper-200: 228 209 190;
+      --pb-copper-300: 212 181 151;
+      --pb-copper-400: 185 135 86;
+      --pb-copper-500: 152 79 6;
+      --pb-copper-600: 131 70 11;
+      --pb-copper-700: 109 61 16;
+      --pb-copper-800: 87 52 21;
+      --pb-copper-900: 66 43 25;
+      --pb-copper-950: 50 37 29;
+      --pb-sys-50: 231 240 242;
+      --pb-sys-100: 216 231 234;
+      --pb-sys-200: 192 217 222;
+      --pb-sys-300: 153 193 201;
+      --pb-sys-400: 89 155 168;
+      --pb-sys-500: 11 107 127;
+      --pb-sys-600: 13 94 112;
+      --pb-sys-700: 14 80 96;
+      --pb-sys-800: 16 66 81;
+      --pb-sys-900: 18 53 66;
+      --pb-sys-950: 19 43 55;
+      --pb-sig-50: 249 234 233;
+      --pb-sig-100: 245 221 219;
+      --pb-sig-200: 239 200 197;
+      --pb-sig-300: 229 166 161;
+      --pb-sig-400: 213 110 103;
+      --pb-sig-500: 193 42 31;
+      --pb-sig-600: 166 39 32;
+      --pb-sig-700: 136 36 33;
+      --pb-sig-800: 107 34 33;
+      --pb-sig-900: 80 31 34;
+      --pb-sig-950: 59 29 34;
+      --pb-neutral-50: 246 246 246;
+      --pb-neutral-100: 234 234 235;
+      --pb-neutral-200: 218 218 220;
+      --pb-neutral-300: 194 195 198;
+      --pb-neutral-400: 157 158 163;
+      --pb-neutral-500: 119 122 127;
+      --pb-neutral-600: 91 94 101;
+      --pb-neutral-700: 68 71 79;
+      --pb-neutral-800: 49 53 61;
+      --pb-neutral-900: 33 36 46;
+      --pb-neutral-950: 21 25 35;
+  }
+  .dark {
+      --pb-copper-50: 46 41 35;
+      --pb-copper-100: 59 50 37;
+      --pb-copper-200: 81 65 42;
+      --pb-copper-300: 116 89 50;
+      --pb-copper-400: 173 129 62;
+      --pb-copper-500: 244 177 78;
+      --pb-copper-600: 243 188 104;
+      --pb-copper-700: 242 198 133;
+      --pb-copper-800: 242 209 161;
+      --pb-copper-900: 241 220 188;
+      --pb-copper-950: 241 227 208;
+      --pb-sys-50: 30 42 48;
+      --pb-sys-100: 34 52 59;
+      --pb-sys-200: 40 69 77;
+      --pb-sys-300: 50 96 105;
+      --pb-sys-400: 66 140 152;
+      --pb-sys-500: 86 193 210;
+      --pb-sys-600: 110 201 216;
+      --pb-sys-700: 137 209 221;
+      --pb-sys-800: 163 217 227;
+      --pb-sys-900: 188 225 233;
+      --pb-sys-950: 206 231 237;
+      --pb-sig-50: 46 35 38;
+      --pb-sig-100: 59 41 44;
+      --pb-sig-200: 82 51 52;
+      --pb-sig-300: 117 67 66;
+      --pb-sig-400: 175 93 88;
+      --pb-sig-500: 246 125 116;
+      --pb-sig-600: 245 143 137;
+      --pb-sig-700: 244 163 158;
+      --pb-sig-800: 243 183 180;
+      --pb-sig-900: 242 202 201;
+      --pb-sig-950: 241 216 216;
+      --pb-neutral-50: 32 34 38;
+      --pb-neutral-100: 43 45 49;
+      --pb-neutral-200: 58 60 64;
+      --pb-neutral-300: 80 82 86;
+      --pb-neutral-400: 115 116 120;
+      --pb-neutral-500: 149 151 154;
+      --pb-neutral-600: 175 177 180;
+      --pb-neutral-700: 197 198 202;
+      --pb-neutral-800: 214 216 219;
+      --pb-neutral-900: 229 231 234;
+      --pb-neutral-950: 240 241 245;
   }
 }
 
@@ -113,7 +269,8 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-weight: 400;
+    letter-spacing: 0;
     text-rendering: optimizeLegibility;
   }
 
@@ -156,7 +313,7 @@
     border: 1px solid hsl(var(--border));
     border-radius: calc(var(--radius) + 0.35rem);
     background: hsl(var(--card));
-    box-shadow: 0 22px 55px -42px hsl(224 55% 18% / 0.55), 0 1px 2px hsl(224 45% 18% / 0.05);
+    box-shadow: none;
   }
 
   .workspace-command-main {
@@ -166,10 +323,6 @@
     flex-direction: column;
     gap: 1.35rem;
     padding: 1.5rem;
-    background-image:
-      linear-gradient(hsl(var(--primary) / 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(var(--primary) / 0.035) 1px, transparent 1px);
-    background-size: 28px 28px;
   }
 
   .workspace-connection-panel {
@@ -185,8 +338,7 @@
   .workspace-kicker {
     color: hsl(var(--primary));
     font-size: 0.68rem;
-    font-weight: 750;
-    letter-spacing: 0.14em;
+    font-weight: 600;
     line-height: 1.2;
   }
 
@@ -264,24 +416,24 @@
     width: 0.55rem;
     height: 0.55rem;
     border-radius: 999px;
-    background: hsl(38 92% 52%);
-    box-shadow: 0 0 0 4px hsl(38 92% 52% / 0.12);
+    background: hsl(var(--pb-copper));
+    box-shadow: 0 0 0 4px hsl(var(--pb-copper) / 0.12);
   }
 
   .workspace-status-row[data-ready="true"] .workspace-status-dot {
-    background: hsl(158 64% 40%);
-    box-shadow: 0 0 0 4px hsl(158 64% 40% / 0.12);
+    background: hsl(var(--pb-sys));
+    box-shadow: 0 0 0 4px hsl(var(--pb-sys) / 0.12);
   }
 
   .workspace-inline-alert {
     display: flex;
     align-items: flex-start;
     gap: 0.55rem;
-    border: 1px solid hsl(38 84% 72%);
+    border: 1px solid rgb(var(--pb-copper-300));
     border-radius: var(--radius);
-    background: hsl(42 96% 93%);
+    background: rgb(var(--pb-copper-50));
     padding: 0.75rem;
-    color: hsl(30 80% 28%);
+    color: rgb(var(--pb-copper-800));
     font-size: 0.78rem;
     line-height: 1.4;
   }
@@ -314,7 +466,7 @@
     border-radius: calc(var(--radius) + 0.2rem);
     background: hsl(var(--card));
     padding: 1.25rem;
-    box-shadow: 0 12px 30px -28px hsl(224 55% 18% / 0.45);
+    box-shadow: none;
   }
 
   .project-flow-map {
@@ -391,7 +543,7 @@
     border-radius: 0.78rem;
     background: hsl(var(--card));
     color: hsl(var(--muted-foreground));
-    box-shadow: 0 4px 15px -12px hsl(224 55% 18% / 0.65);
+    box-shadow: none;
   }
 
   .project-flow-icon svg {
@@ -418,9 +570,9 @@
   }
 
   .project-flow-stage[data-state="complete"] .project-flow-icon {
-    border-color: hsl(158 54% 70%);
-    background: hsl(152 68% 95%);
-    color: hsl(158 64% 32%);
+    border-color: rgb(var(--pb-sys-300));
+    background: rgb(var(--pb-sys-50));
+    color: rgb(var(--pb-sys-800));
   }
 
   .project-flow-stage[data-state="current"] .project-flow-icon {
@@ -447,7 +599,7 @@
 
   .workspace-card,
   .workspace-module-card {
-    box-shadow: 0 12px 28px -28px hsl(224 55% 18% / 0.55);
+    box-shadow: none;
   }
 
   .workspace-empty-state {
@@ -515,14 +667,10 @@
     border-radius: calc(var(--radius) + 0.25rem);
     background: hsl(var(--card));
     padding: 1.35rem;
-    box-shadow: 0 18px 42px -38px hsl(224 55% 18% / 0.55);
+    box-shadow: none;
   }
 
   .portfolio-hero {
-    background-image:
-      linear-gradient(hsl(var(--primary) / 0.025) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(var(--primary) / 0.025) 1px, transparent 1px);
-    background-size: 30px 30px;
   }
 
   .portfolio-current {
@@ -632,7 +780,7 @@
 
   .portfolio-project-card:hover {
     border-color: hsl(var(--primary) / 0.3);
-    box-shadow: 0 18px 38px -34px hsl(224 55% 18% / 0.5);
+    box-shadow: none;
     transform: translateY(-1px);
   }
 
@@ -848,12 +996,256 @@
   }
 }
 
+/* ───────────── Leveringslijn primitives ───────────── */
+@layer components {
+  /* Small descriptive label: sentence case, quiet. */
+  .pb-label {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .pb-surface { position: relative; border-color: hsl(var(--pb-hairline)); }
+  .pb-surface:where(.bg-card) { box-shadow: var(--pb-elevate); }
+
+  /* The one panel per view that carries the line. */
+  .pb-panel {
+    border: 1px solid hsl(var(--pb-hairline));
+    border-radius: 10px;
+    box-shadow: var(--pb-elevate);
+    background: hsl(var(--card));
+    padding: 1.5rem;
+  }
+
+  /* ProjectBrain waits for a person: the only place with an amber edge and button. */
+  .pb-you {
+    --pb-you-wash: color-mix(in srgb, hsl(var(--pb-you-fill)) 7%, hsl(var(--card)));
+    --border: 38 45% 55% / 0.35;
+    --pb-hairline: 38 45% 55% / 0.35;
+    border: 1px solid hsl(var(--pb-you-fill) / 0.45);
+    border-radius: 10px;
+    background: var(--pb-you-wash);
+    padding: 1.5rem;
+  }
+  .pb-section { position: relative; min-width: 0; }
+  .pb-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.75rem;
+    min-width: 0;
+  }
+  .pb-section-head > :not(.pb-section-title) { margin-left: auto; }
+  .pb-section-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.014em;
+  }
+
+  .pb-num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* Breathing live indicator. */
+  .pb-live-dot {
+    position: relative;
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .pb-live-dot[data-live="true"]::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    opacity: 0;
+    animation: pb-breathe 2.8s ease-out infinite;
+  }
+
+  /* Rows: flat, hairline-separated, interactive. */
+  .pb-row {
+    position: relative;
+    transition: background-color 140ms ease;
+  }
+  .pb-row:hover { background: hsl(var(--foreground) / 0.025); }
+  .pb-row[data-selected="true"] { background: hsl(var(--primary) / 0.06); }
+  .pb-row[data-selected="true"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: hsl(var(--primary));
+  }
+
+  /* Lens bar: one segmented filter whose counts come from the same model. */
+  .pb-lens { display: flex; gap: 0.125rem; width: fit-content; border-radius: 9px; background: hsl(var(--muted)); padding: 3px; }
+  .pb-lens button { display: inline-flex; min-height: 32px; align-items: center; gap: 0.5rem; border-radius: 7px; padding: 0 0.75rem; font-size: 13.5px; font-weight: 500; white-space: nowrap; color: hsl(var(--muted-foreground)); transition: color 160ms ease, background-color 160ms ease; }
+  .pb-lens button:hover { color: hsl(var(--foreground)); }
+  .pb-lens button[aria-pressed="true"] { background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: 0 1px 2px hsl(224 20% 20% / 0.08); }
+  .dark .pb-lens button[aria-pressed="true"] { background: hsl(var(--foreground) / 0.12); }
+  .pb-lens button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+  .pb-lens .pb-lens-count { opacity: 0.7; }
+}
+
+/* ───────────── Motion ───────────── */
+@keyframes pb-breathe {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  70%, 100% { transform: scale(1.6); opacity: 0; }
+}
+/* A block inside a card: one step of tone, no extra outline. */
+.pb-tile { border-radius: 0.5rem; background: hsl(var(--card)); }
+/* Tone alternates with depth, so nesting reads without outlines. */
+:is(.pb-panel, .pb-you, .pb-surface.bg-card, .bg-card) .pb-tile { background: hsl(var(--background)); }
+:where([data-slot="card-title"], .pb-section-title) > svg:first-child:not([class*="text-"]) { display: none; }
+.pb-you.bg-card { background: var(--pb-you-wash); }
+.pb-you:is(div, section, ul).border { border-color: hsl(var(--pb-you-fill) / 0.45); }
+html[data-presentation="on"] .pb-tile { outline: 1px solid hsl(var(--border)); }
+
+
+/* One quiet chevron for every disclosure that does not bring its own. */
+summary:not(.list-none) { list-style: none; }
+summary:not(.list-none)::-webkit-details-marker { display: none; }
+summary:not(.list-none)::before {
+  content: ""; display: inline-block; flex: none; width: 0.42em; height: 0.42em; margin: 0 0.7em 0.12em 0.15em;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; opacity: 0.6; transform: rotate(-45deg); transition: transform 160ms ease;
+}
+details[open] > summary:not(.list-none)::before { transform: rotate(45deg); }
+
+[data-sonner-toaster] { font-family: inherit; }
+
+/* ───────────── Projectteken ───────────── */
+.pb-sign-tile {
+  display: inline-grid; flex: none; place-items: center;
+  border-radius: 999px; background: var(--pb-sign); color: var(--pb-on-line);
+}
+
+/* ───────────── Projecttint: a project tints the top of its own pages ───────────── */
+[data-livery], .pb-ticket { --pb-wash: color-mix(in srgb, var(--pb-livery) 8%, hsl(var(--card))); }
+.dark [data-livery], .dark .pb-ticket { --pb-wash: color-mix(in srgb, var(--pb-livery) 9%, hsl(var(--background))); }
+.pb-bar { position: relative; z-index: 20; display: flex; height: 60px; flex: none; align-items: center; gap: 0.5rem; padding: 0 1rem; background: hsl(var(--background)); transition: background-color 260ms ease; }
+[data-livery] .pb-bar { background: var(--pb-wash); }
+@media (min-width: 1024px) { .pb-bar { padding: 0 2.5rem; } }
+@media (max-width: 1023px) { .pb-bar { height: 56px; } }
+.pb-tab { position: relative; display: inline-flex; height: 60px; align-items: center; padding: 0 0.75rem; font-size: 14px; font-weight: 500; white-space: nowrap; color: hsl(var(--muted-foreground)); transition: color 140ms ease; }
+.pb-tab:hover, .pb-tab[data-active="true"] { color: hsl(var(--foreground)); }
+.pb-tab[data-active="true"]::after { content: ""; position: absolute; inset: auto 0.75rem 12px; height: 2px; border-radius: 2px; background: var(--pb-livery, hsl(var(--foreground))); }
+.pb-tab:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -8px; border-radius: 14px; }
+/* The bar's status. Amber keeps its one meaning on every project. */
+.pb-state { display: inline-flex; height: 30px; align-items: center; gap: 0.5rem; border-radius: 999px; padding: 0 0.75rem; font-size: 13px; font-weight: 500; white-space: nowrap; color: hsl(var(--muted-foreground)); }
+.pb-state[data-tone="running"] { color: hsl(var(--info)); }
+.pb-state[data-tone="attention"] { background: hsl(var(--pb-you-fill) / 0.2); color: hsl(var(--warning)); }
+.pb-state[data-tone="fault"] { background: hsl(var(--destructive) / 0.1); color: hsl(var(--destructive)); }
+
+.pb-page-head { position: relative; margin-bottom: 1.75rem; }
+.pb-page-title { font-size: clamp(26px, 2.6vw, 34px); font-weight: 600; line-height: 1.15; letter-spacing: -0.028em; text-wrap: balance; overflow-wrap: anywhere; }
+/* One project in its own tint. */
+.pb-ticket { position: relative; overflow: hidden; border: 1px solid color-mix(in srgb, var(--pb-livery) 22%, transparent); border-radius: 10px; background: var(--pb-wash); padding: 1.5rem; }
+.pb-ticket > * { position: relative; z-index: 1; }
+/* Full-bleed tint without breaking out of the content column. */
+[data-livery] .pb-page-head { padding: 0.25rem 0 1.75rem; margin-bottom: 1.75rem; background: var(--pb-wash); box-shadow: 0 0 0 100vmax var(--pb-wash); clip-path: inset(-80px -100vmax 0 -100vmax); }
+.pb-page-head > * { position: relative; z-index: 1; }
+
+/* ───────────── Projectlijn ───────────── */
+.pb-line { display: grid; margin: 0; padding: 0.25rem 0 0; list-style: none; --pb-line-rest: hsl(var(--pb-hairline-strong)); --pb-line-paper: hsl(var(--card)); --pb-line-ink: var(--pb-on-line); }
+[data-livery] .pb-page-head .pb-line { --pb-line-rest: color-mix(in srgb, var(--pb-livery) 26%, var(--pb-wash)); --pb-line-paper: var(--pb-wash); }
+.pb-line-stage { position: relative; min-width: 0; }
+.pb-line-track { position: relative; display: grid; height: 40px; align-items: center; justify-items: start; }
+.pb-line-rail { position: absolute; left: 4px; top: 50%; width: 100%; height: 3px; background: var(--pb-line-rest); transform: translateY(-50%); }
+.pb-line-stage[data-passed] .pb-line-rail { background: var(--pb-line-color); }
+.pb-line-rail[data-flow="true"] { overflow: hidden; }
+.pb-line-rail[data-flow="true"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pb-line-paper) 70%, transparent), transparent) 0 0 / 90px 100% no-repeat; animation: pb-line-flow 2.6s linear infinite; }
+@keyframes pb-line-flow { from { background-position: -90px 0; } to { background-position: 320px 0; } }
+.pb-line-node { position: relative; z-index: 1; display: grid; width: 13px; height: 13px; place-items: center; border: 3px solid var(--pb-line-rest); border-radius: 999px; background: var(--pb-line-paper); background-clip: padding-box; }
+.pb-line-stage[data-passed] .pb-line-node { border-color: var(--pb-line-color); }
+.pb-line-stage[data-current] .pb-line-node { width: 40px; height: 40px; border: 0; background: var(--pb-line-color); color: var(--pb-line-ink); }
+.pb-line-stage[data-current][data-tone="human"] .pb-line-node { box-shadow: 0 0 0 3px var(--pb-line-paper), 0 0 0 5px hsl(var(--pb-you-fill)); }
+.pb-line-stage[data-current][data-tone="signal"] .pb-line-node { box-shadow: 0 0 0 3px var(--pb-line-paper), 0 0 0 5px hsl(var(--destructive)); }
+.pb-line-text { display: block; padding: 0.5rem 1rem 0 0; }
+.pb-line-label { display: block; font-size: 14px; font-weight: 500; line-height: 1.4; }
+.pb-line-stage[data-current] .pb-line-label { font-weight: 600; }
+.pb-line-stage:not([data-passed], [data-current]) .pb-line-label { color: hsl(var(--muted-foreground)); }
+.pb-line-detail { display: block; font-size: 13px; line-height: 1.45; color: hsl(var(--muted-foreground)); text-wrap: balance; }
+/* Phone: the line stays one compact strip and only names the current station, so the next action stays in view. */
+@media (max-width: 767px) {
+  .pb-line { position: relative; padding-bottom: 3.25rem; }
+  .pb-line-stage { position: static; }
+  .pb-line-track { position: relative; }
+  .pb-line-stage[data-current] .pb-line-node { width: 38px; height: 38px; }
+  .pb-line-stage[data-current] .pb-line-text { position: absolute; inset: auto 0 0; padding: 0; }
+  .pb-line-stage:not([data-current]) .pb-line-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ───────────── Netkaart ───────────── */
+.pb-net { position: relative; }
+.pb-net-name { display: flex; width: 100%; height: 100%; align-items: center; gap: 0.9rem; border-radius: 10px; transition: background-color 140ms ease; }
+.pb-net-name:hover .pb-net-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.pb-net-name:focus-visible, .pb-net-station:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.pb-net-title { font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.pb-net-station { position: absolute; top: 0; transform: translateX(-50%); border-radius: 8px; padding: 0.35rem 0; text-align: center; white-space: nowrap; transition: background-color 140ms ease; }
+.pb-net-station:hover { background: hsl(var(--foreground) / 0.07); }
+.pb-net-station[aria-pressed="true"] { background: hsl(var(--foreground) / 0.07); }
+.pb-net-rest { stroke: hsl(var(--pb-hairline)); stroke-width: 4; stroke-linecap: round; }
+.pb-net-done { stroke-width: 4; stroke-linecap: round; }
+/* One platform per station: every line that calls there runs through the same capsule. */
+.pb-net-platform { fill: hsl(var(--card)); stroke: hsl(var(--pb-hairline-strong)); stroke-width: 1.5; }
+.pb-net-platform[data-selected="true"] { fill: hsl(var(--foreground) / 0.12); }
+.pb-net-stop { fill: hsl(var(--pb-hairline-strong)); }
+.pb-net-flow { stroke: hsl(var(--card) / 0.85); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 14 206; animation: pb-net-flow 2.8s linear infinite; }
+.pb-net-train { position: absolute; z-index: 1; display: flex; align-items: center; gap: 8px; pointer-events: none; transform: translate(-17px, -50%); transition: left 900ms cubic-bezier(.3,.7,.2,1); }
+/* Solid: in motion or waiting for you. Open: waiting for something else. */
+.pb-net-head { position: relative; z-index: 1; display: grid; width: 34px; height: 34px; flex: none; place-items: center; border: 2px solid var(--pb-sign); border-radius: 999px; background: var(--pb-sign); color: var(--pb-on-line); }
+.pb-net-train[data-tone="holding"] .pb-net-head, .pb-net-train[data-tone="waiting"] .pb-net-head { background: hsl(var(--card)); color: var(--pb-sign); }
+.pb-net-train[data-tone="you"] .pb-net-head { box-shadow: 0 0 0 2px hsl(var(--card)), 0 0 0 4px hsl(var(--pb-you-fill)); }
+.pb-net-train[data-tone="stuck"] .pb-net-head { box-shadow: 0 0 0 2px hsl(var(--card)), 0 0 0 4px hsl(var(--destructive)); }
+.pb-net-state { color: hsl(var(--muted-foreground)); }
+.pb-net-train .pb-net-state { border-radius: 999px; background: hsl(var(--card)); padding: 2px 8px; font-size: 13px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+.pb-net-state[data-tone="holding"], .pb-net-state[data-tone="moving"] { color: hsl(var(--foreground)); }
+.pb-net-state[data-tone="you"] { color: hsl(var(--warning)); }
+.pb-net-train .pb-net-state[data-tone="you"] { background: color-mix(in srgb, hsl(var(--pb-you-fill)) 20%, hsl(var(--card))); color: hsl(var(--warning)); }
+.pb-net-state[data-tone="stuck"] { color: hsl(var(--destructive)); }
+@keyframes pb-net-flow { from { stroke-dashoffset: 220; } to { stroke-dashoffset: 0; } }
+[data-motion="off"] .pb-net-flow { display: none; }
+@media (prefers-reduced-motion: reduce) { .pb-net-flow { display: none; } }
+
+/* Projects that are not moving: compact, always with their name. */
+.pb-rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 2px 12px; }
+.pb-rest a { display: flex; min-width: 0; min-height: 44px; align-items: center; gap: 10px; border-radius: 8px; padding: 5px 8px; margin-left: -8px; transition: background-color 140ms ease; }
+.pb-rest a:hover { background: hsl(var(--foreground) / 0.045); }
+.pb-rest a:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -1px; }
+
 .glass-panel {
   @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-sm;
 }
 
 .dark .glass-panel {
   @apply bg-black/40 backdrop-blur-md border border-white/10 shadow-sm;
+}
+
+/* Motion off: every animation jumps to its end state and loops stop. Pausing instead
+   would freeze one-shot entrances (inspector, hints) on their invisible first frame. */
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -866,3 +1258,71 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Progressive disclosure: secondary text that only appears when its row or section
+   is hovered or holds focus. Space stays reserved so nothing shifts. Touch screens
+   and presentation mode always show it, because they have no hover. */
+@layer components {
+  .pb-quiet {
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+  :is(.pb-row, .pb-scope):is(:hover, :focus-within) .pb-quiet,
+  .pb-quiet:focus-visible {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .pb-quiet { opacity: 1; }
+  }
+  html[data-presentation="on"] .pb-quiet { opacity: 1; }
+}
+
+/* ───────────── Inspector motion ───────────── */
+/* Dialog (narrow): slides in from the right over a fading backdrop.
+   Column (≥1400px): grows from zero width, so the content makes room smoothly
+   instead of jumping. Both reverse on close. */
+.pb-inspector { animation: pb-inspector-in 220ms cubic-bezier(.2,.7,.2,1) both; }
+.pb-inspector[data-leaving] { animation: pb-inspector-out 180ms ease-in both; }
+.pb-inspector-backdrop { animation: pb-fade-in 200ms ease-out both; }
+.pb-inspector-backdrop[data-leaving] { animation: pb-fade-out 180ms ease-in both; }
+.pb-inspector-body { animation: pb-fade-in 200ms ease-out both; }
+@media (min-width: 1400px) {
+  .pb-inspector { overflow: hidden; animation-name: pb-inspector-grow; }
+  .pb-inspector[data-leaving] { animation-name: pb-inspector-shrink; }
+}
+@keyframes pb-inspector-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes pb-inspector-out { to { transform: translateX(24px); opacity: 0; } }
+@keyframes pb-inspector-grow { from { width: 0; opacity: 0; } }
+@keyframes pb-inspector-shrink { to { width: 0; opacity: 0; } }
+@keyframes pb-fade-in { from { opacity: 0; } }
+@keyframes pb-fade-out { to { opacity: 0; } }
+.pb-hint { animation: pb-hint-in 140ms ease-out both; }
+@keyframes pb-hint-in { from { opacity: 0; transform: translateY(-2px); } }
+
+/* ───────────── Live change feedback ───────────── */
+/* A value that just changed lights up once and fades back. */
+[data-flash] { animation: pb-flash 1.4s ease-out; border-radius: 3px; }
+@keyframes pb-flash {
+  0% { color: hsl(var(--info)); text-shadow: none; }
+  100% { text-shadow: 0 0 0 transparent; }
+}
+.pb-row[data-flash], tr[data-flash] { animation: pb-row-flash 1.6s ease-out; }
+@keyframes pb-row-flash {
+  0% { background-color: hsl(var(--primary) / 0.12); }
+  100% { background-color: transparent; }
+}
+/* Loading placeholders: a soft light sweeps across instead of a blink. */
+.pb-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: hsl(var(--muted) / 0.5);
+}
+.pb-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+  animation: pb-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes pb-shimmer { to { transform: translateX(100%); } }

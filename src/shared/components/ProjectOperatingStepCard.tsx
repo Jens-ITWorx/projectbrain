@@ -6,10 +6,10 @@ import type { Project } from "@/shared/lib/model";
 import { getProjectOperatingStep, type ProjectOperatingStepTone } from "@/shared/lib/projectOperatingStep";
 
 const toneClasses: Record<ProjectOperatingStepTone, string> = {
-  blocked: "border-l-destructive bg-destructive/5",
-  watch: "border-l-amber-500 bg-amber-500/5",
-  active: "border-l-primary bg-primary/5",
-  ready: "border-l-emerald-500 bg-emerald-500/5",
+  blocked: "bg-destructive/5",
+  watch: "bg-warning/10",
+  active: "bg-primary/5",
+  ready: "bg-info/10",
 };
 
 const toneBadgeVariant: Record<ProjectOperatingStepTone, "default" | "secondary" | "outline" | "destructive"> = {
@@ -75,12 +75,12 @@ export const ProjectOperatingStepCard = ({
 
       {!compact ? (
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-lg border bg-background/70 p-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Waarom nu</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs font-medium text-muted-foreground">Waarom nu</p>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">{step.rationale}</p>
           </div>
-          <div className="rounded-lg border bg-background/70 p-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Bewijs om verder te gaan</p>
+          <div className="pb-tile p-3">
+            <p className="text-xs font-medium text-muted-foreground">Bewijs om verder te gaan</p>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">{step.proof}</p>
           </div>
         </div>
@@ -90,14 +90,14 @@ export const ProjectOperatingStepCard = ({
 
   if (compact) {
     return (
-      <div className={`min-w-0 overflow-hidden rounded-lg border-l-4 ${toneClasses[step.tone]} ${className}`}>
+      <div className={`min-w-0 overflow-hidden rounded-lg ${toneClasses[step.tone]} ${className}`}>
         {content}
       </div>
     );
   }
 
   return (
-    <Card className={`min-w-0 overflow-hidden border-l-4 ${toneClasses[step.tone]} ${className}`}>
+    <Card className={`min-w-0 overflow-hidden ${toneClasses[step.tone]} ${className}`}>
       <CardContent className="p-0">{content}</CardContent>
     </Card>
   );

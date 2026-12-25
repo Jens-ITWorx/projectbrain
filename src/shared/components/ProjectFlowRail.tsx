@@ -21,15 +21,15 @@ type FlowStep = {
 const stateLabel: Record<NonNullable<FlowStep["state"]>, string> = {
   active: "Active",
   ready: "Ready",
-  attention: "Needs attention",
+  attention: "Heeft aandacht nodig",
   done: "Done",
 };
 
 const stateClass: Record<NonNullable<FlowStep["state"]>, string> = {
   active: "border-primary bg-primary/5 text-primary",
-  ready: "border-blue-200 bg-blue-50 text-blue-700",
-  attention: "border-amber-200 bg-amber-50 text-amber-700",
-  done: "border-green-200 bg-green-50 text-green-700",
+  ready: "border-info/30 bg-info/10 text-info",
+  attention: "border-warning/30 bg-warning/10 text-warning",
+  done: "border-info/30 bg-info/10 text-info",
 };
 
 export const ProjectFlowRail = ({ projectId, steps }: { projectId: string; steps?: Partial<FlowStep>[] }) => {
@@ -37,40 +37,40 @@ export const ProjectFlowRail = ({ projectId, steps }: { projectId: string; steps
   const defaultSteps: FlowStep[] = [
     {
       id: "workspace",
-      title: "Orient",
-      description: "Open Workspace and decide what matters now.",
+      title: "Oriënteren",
+      description: "Open de werkruimte en bepaal wat nu telt.",
       path: `/projects/${projectId}/workspace`,
       state: "active",
       icon: LayoutGrid,
     },
     {
       id: "build-loop",
-      title: "Build Loop",
-      description: "Central cockpit for repo status and next safe action.",
+      title: "Uitvoeringscyclus",
+      description: "Centrale cockpit voor repositorystatus en de volgende veilige actie.",
       path: `/projects/${projectId}/build-loop`,
       state: "active",
       icon: Workflow,
     },
     {
       id: "capture",
-      title: "Capture",
-      description: "Drop raw notes, build output, bugs, and ideas.",
+      title: "Vastleggen",
+      description: "Zet ruwe notities, buildoutput, bugs en ideeën hier neer.",
       path: `/projects/${projectId}/capture`,
       state: "ready",
       icon: Inbox,
     },
     {
       id: "review",
-      title: "Review",
-      description: "Approve before anything becomes project truth.",
+      title: "Beoordeling",
+      description: "Keur goed voordat iets vastgestelde projectkennis wordt.",
       path: `/projects/${projectId}/review-queue`,
       state: "attention",
       icon: ListChecks,
     },
     {
       id: "source-library",
-      title: "Source Library",
-      description: "Preserve original docs, links, text and media assets.",
+      title: "Bronnen",
+      description: "Bewaar originele documenten, links, tekst en media.",
       path: `/projects/${projectId}/source-library`,
       state: "ready",
       icon: Library,
@@ -78,55 +78,55 @@ export const ProjectFlowRail = ({ projectId, steps }: { projectId: string; steps
     {
       id: "blueprint",
       title: "Blueprint",
-      description: "Generate and export design documentation.",
+      description: "Genereer en exporteer ontwerpdocumentatie.",
       path: `/projects/${projectId}/blueprint`,
       state: "ready",
       icon: Route,
     },
     {
       id: "docs",
-      title: "Design docs",
-      description: "Keep approved design documentation available as repo input.",
+      title: "Ontwerpdocumenten",
+      description: "Houd goedgekeurde ontwerpdocumentatie beschikbaar als repositoryinput.",
       path: `/projects/${projectId}/documentation`,
       state: "ready",
       icon: FileText,
     },
     {
       id: "skills",
-      title: "Codex Skills",
-      description: "Choose reusable build profiles before repo handoff.",
+      title: "Uitvoeringsprofielen",
+      description: "Kies herbruikbare bouwprofielen voor de repository-overdracht.",
       path: `/projects/${projectId}/skills`,
       state: "ready",
       icon: Terminal,
     },
     {
       id: "repo-builder",
-      title: "Repo Builder",
-      description: "Import repo evidence, derive repo state, resolve gaps, then package delivery.",
+      title: "Repositorybouwer",
+      description: "Importeer repositorybewijs, leid de repositorystatus af, los hiaten op en verpak dan de levering.",
       path: `/projects/${projectId}/repo-builder#repository-intake`,
       state: "ready",
       icon: FolderGit2,
     },
     {
       id: "handoffs",
-      title: "Handoffs",
-      description: "Copy controlled Codex prompts with scope, validation and rollback.",
+      title: "Overdrachten",
+      description: "Kopieer gecontroleerde Codex-prompts met scope, controle en rollback.",
       path: `/projects/${projectId}/handoffs`,
       state: "ready",
       icon: TerminalSquare,
     },
     {
       id: "session-packs",
-      title: "Session Pack",
-      description: "Bundle handoff, review, validation and feedback template.",
+      title: "Sessiepakket",
+      description: "Bundel overdracht, beoordeling, controle en feedbacksjabloon.",
       path: `/projects/${projectId}/session-packs`,
       state: "ready",
       icon: PackageCheck,
     },
     {
       id: "execution",
-      title: "Execute",
-      description: "Run the selected repo slice or handoff.",
+      title: "Uitvoeren",
+      description: "Voer het gekozen repositorydeel of de overdracht uit.",
       path: `/projects/${projectId}/execution`,
       state: "ready",
       icon: PlayCircle,
@@ -134,15 +134,15 @@ export const ProjectFlowRail = ({ projectId, steps }: { projectId: string; steps
     {
       id: "execution-feedback",
       title: "Feedback",
-      description: "Capture Codex report, changed files and validation evidence.",
+      description: "Leg het Codex-rapport, gewijzigde bestanden en controlebewijs vast.",
       path: `/projects/${projectId}/execution-feedback`,
       state: "ready",
       icon: MessageCircleWarning,
     },
     {
       id: "history",
-      title: "History",
-      description: "Reopen, export or remove earlier runs and records.",
+      title: "Geschiedenis",
+      description: "Heropen, exporteer of verwijder eerdere uitvoeringen en records.",
       path: `/projects/${projectId}/history`,
       state: "ready",
       icon: History,
@@ -152,14 +152,14 @@ export const ProjectFlowRail = ({ projectId, steps }: { projectId: string; steps
   const mergedSteps = defaultSteps.map((step) => ({ ...step, ...(steps?.find((item) => item.id === step.id) ?? {}) }));
 
   return (
-    <Card className="overflow-hidden border-primary/20 bg-gradient-to-r from-primary/5 via-background to-background">
+    <Card className="overflow-hidden">
       <CardContent className="p-4">
         <div className="mb-3 flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-sm font-semibold">Project operating flow</p>
-            <p className="text-xs text-muted-foreground">One logical route through the platform: orient, capture, review, document, shape the repo, then deliver.</p>
+            <p className="text-sm font-semibold">Werkstroom van het project</p>
+            <p className="text-xs text-muted-foreground">Eén logische route door het platform: oriënteren, vastleggen, beoordelen, documenteren, de repository vormgeven en dan opleveren.</p>
           </div>
-          <Badge variant="outline" className="w-fit text-[10px] uppercase tracking-wide">Recommended path</Badge>
+          <Badge variant="outline" className="w-fit text-[10px]">Aanbevolen route</Badge>
         </div>
         <div className="grid gap-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12">
           {mergedSteps.map((step, index) => {
@@ -193,18 +193,18 @@ export const ProjectFlowRail = ({ projectId, steps }: { projectId: string; steps
           })}
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => navigate(`/projects/${projectId}/capture`)}>Start with capture</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/build-loop`)}>Open Build Loop</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/source-library`)}>Open Source Library</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/blueprint`)}>Open Blueprint Engine</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/review-queue`)}>Open Review Queue</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/skills`)}>Open Codex Skills</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/repo-builder#repository-intake`)}>Open Repo Builder</Button>
+          <Button size="sm" onClick={() => navigate(`/projects/${projectId}/capture`)}>Begin met vastleggen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/build-loop`)}>Uitvoeringscyclus openen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/source-library`)}>Bronnen openen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/blueprint`)}>Blauwdruk openen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/review-queue`)}>Beoordelingen openen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/skills`)}>Uitvoeringsprofielen openen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/repo-builder#repository-intake`)}>Repositorybouwer openen</Button>
           <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/handoffs`)}>Open Handoffs</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/session-packs`)}>Open Session Packs</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/execution`)}>Open Execution Center</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/execution-feedback`)}>Open Execution Feedback</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/history`)}>Open History</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/session-packs`)}>Sessiepakketten openen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/execution`)}>Uitvoering openen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/execution-feedback`)}>Uitvoeringsresultaat openen</Button>
+          <Button size="sm" variant="outline" onClick={() => navigate(`/projects/${projectId}/history`)}>Geschiedenis openen</Button>
         </div>
       </CardContent>
     </Card>

@@ -229,4 +229,47 @@ databaseDescribe("bidirectional ProjectBrain and Gitea repository sync", () => {
     expect(await syncGitSources(env(), { repositoryLinkId: link.id })).toMatchObject({ archived: 1, errors: [] });
     expect((await rows()).map((row) => [row.path, row.status])).toEqual([["AGENTS.md", "archived"], ["README.md", "processed"]]);
   }, 15_000);
+
+  it("lists git sources with one tree request and coalesces concurrent syncs of the same repository", async () => {
+    const slug = `git-tree-${Date.now().toString(36)}`;
+    const repo = `tree-${Date.now().toString(36)}`;
+    createdProjectSlugs.push(slug);
+    await createProject({ id: slug, name: "Git tree proof", description: "Verifies tree-based git source sync.", primaryGoal: "One tree request" });
+    const project = await prisma.project.findUniqueOrThrow({ where: { slug } });
+    const link = await prisma.giteaRepositoryLink.create({ data: { projectId: project.id, owner, repository: repo, defaultBranch: "main", linkedBy: "database:git-tree-proof", syncStatus: "ready" } });
+    const files: Record<string, { sha: string; text: string }> = { "README.md": { sha: "r1", text: "# Readme" }, "docs/adr/0001.md": { sha: "d1", text: "ADR" }, "src/index.ts": { sha: "s1", text: "code" } };
+    let head = "tree-commit-1";
+    const requests: string[] = [];
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(String(input instanceof Request ? input.url : input));
+      const base = `/api/v1/repos/${owner}/${repo}`;
+      requests.push(url.pathname.slice(base.length));
+      if (url.pathname === `${base}/branches/main`) return json({ name: "main", commit: { id: head } });
+      if (url.pathname === `${base}/git/trees/${head}`) return json({ sha: head, truncated: false, total_count: 4, tree: [
+        { path: "README.md", type: "blob", sha: files["README.md"]!.sha, size: 8 },
+        { path: "docs", type: "tree", sha: "t" },
+        { path: "docs/adr/0001.md", type: "blob", sha: files["docs/adr/0001.md"]!.sha, size: 3 },
+        { path: "src/index.ts", type: "blob", sha: "s1", size: 4 },
+      ] });
+      const path = decodeURIComponent(url.pathname.slice(`${base}/contents/`.length));
+      if (files[path]) return json({ type: "file", path, name: path, sha: files[path]!.sha, size: files[path]!.text.length, html_url: `https://gitea.example.com/${repo}/${path}`, content: Buffer.from(files[path]!.text).toString("base64") });
+      return new Response(JSON.stringify({ message: "not found" }), { status: 404, headers: { "content-type": "application/json" } });
+    }));
+
+    const [first, second] = await Promise.all([
+      syncGitSources(env(), { repositoryLinkId: link.id }),
+      syncGitSources(env(), { repositoryLinkId: link.id }),
+    ]);
+    expect(first).toMatchObject({ created: 2, errors: [] });
+    expect(second).toEqual(first);
+    // No per-directory walk; the coalesced follow-up pass sees an unchanged head.
+    expect(requests.filter((path) => path === "/contents")).toHaveLength(0);
+    expect(requests.filter((path) => path.startsWith("/git/trees/"))).toHaveLength(1);
+    expect(requests.filter((path) => path.startsWith("/contents/")).sort()).toEqual(["/contents/README.md", "/contents/docs/adr/0001.md"]);
+    expect((await prisma.projectSource.findMany({ where: { repositoryLinkId: link.id }, orderBy: { path: "asc" } })).map((row) => [row.path, row.commitSha])).toEqual([
+      ["README.md", "tree-commit-1"],
+      ["docs/adr/0001.md", "tree-commit-1"],
+    ]);
+  }, 15_000);
 });
